@@ -28,11 +28,12 @@ To start your own books instead: `python3 setup_admin.py` (creates the admin use
 - **Zero dependencies.** Only the Python standard library and SQLite. No pip install, no database server.
 - **Offline first.** A shop computer runs everything on the local network; an online copy can sync with it.
 - **Your language.** English, اردو, العربية, हिन्दी, বাংলা, Türkçe, Bahasa Indonesia, Español, Français and Kiswahili. Urdu and Arabic turn the whole screen right to left.
+- **Your region.** Currency ($, €, £, ₹, Rs, AED, ...), date format and time zone are set once in Settings > Region.
 - **Built for credit trade.** Credit days per bill and per item, purchase and sale aging, recovery lists, post-dated cheques.
 - **Fast counters.** Keyboard-only POS with barcode scanning, several counters with their own rate lists, cash closing per user.
 - **Two-step approvals.** Staff entries wait for checking and final approval before they hit the books.
 - **Godown and stock.** Loading slips from the phone, goods received notes, daily stock counts, multiple godowns.
-- **Trading extras.** Mill direct trips, transport fares, gate passes, purchase/sale contracts, payroll.
+- **Trading extras.** Transport fares, gate passes, purchase/sale contracts, payroll; flour-trade menus (mill direct trips, bardana) turn on in Settings > Region.
 - **Full accounts.** Cash book, journal vouchers, ledgers, trial balance, profit and loss, balance sheet.
 
 ## Screenshots
@@ -51,7 +52,7 @@ Every screen is written in English; `static/i18n.js` swaps the words for the use
 
 ## Status
 
-Karvaan is young as an open project. It is being cleaned up from a live business system, so some screens still carry Pakistan-specific defaults (Rs currency, Pakistan time) and a few notes in Roman Urdu. See [ROADMAP.md](ROADMAP.md) for what is next.
+Karvaan is young as an open project. It comes from a live business system and is being cleaned up for everyone: some longer screens are only partly translated so far, and the WhatsApp / Telegram bot still writes amounts as Rs. See [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## License
 

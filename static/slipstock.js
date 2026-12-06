@@ -27,9 +27,9 @@
         h += '<div class="muted">No godown slip is waiting for a bill: the stock below is the stock in the godown.</div></div>';
       } else {
         h += '<h3 style="margin-top:0">Godown mein asal stock (khuli slips ke saath)</h3>' +
-          '<p class="muted" style="margin:0 0 6px">' + d.open_slips + ' godown slip ka bill abhi nahi bana. Neeche ka "Total" sirf bill wala stock hai; ' +
-          'in items ka godown mein asal maal ye hai. Bill bante hi ye farq khatam ho jata hai.</p><div style="overflow-x:auto"><table><tr><th>Item</th><th>Godown</th>' +
-          '<th class="r">Books (bill wala)</th><th class="r">Khuli slips</th><th class="r">Godown mein</th><th>Slips</th></tr>' +
+          '<p class="muted" style="margin:0 0 6px">' + d.open_slips + ' godown slips are not billed yet. The "Total" below is only the billed stock; ' +
+          'the real goods in the godown for these items are shown here. The difference goes away once the bill is made.</p><div style="overflow-x:auto"><table><tr><th>Item</th><th>Godown</th>' +
+          '<th class="r">Books (billed)</th><th class="r">Open slips</th><th class="r">In the godown</th><th>Slips</th></tr>' +
           it.map(function (x) {
             return '<tr><td>' + esc(x.item) + '</td><td>' + esc(x.godown) + '</td><td class="r">' + fq(x.books) + '</td><td class="r" style="color:' + (x.slips < 0 ? '#b91c1c' : '#15803d') + '"><b>' +
               sg(x.slips) + '</b></td><td class="r"><b>' + fq(x.godown_qty) + '</b></td><td class="muted" style="font-size:12px">' + esc(x.nums.join(', ')) + '</td></tr>';
@@ -51,10 +51,10 @@
       var L = (R.lines || []).filter(function (l) { return l.slip_nums && l.slip_nums.length; });
       if (!L.length) return;
       var box = tb.closest('.card') || tb;
-      box.insertAdjacentHTML('beforebegin', '<div class="card" id="ssk-ct" style="border-left:4px solid #b45309"><h3 style="margin-top:0">Khuli godown slips ka hisaab shamil hai</h3>' +
-        '<p class="muted" style="margin:0 0 6px">Ginti ke waqt in items ki godown slip ka bill nahi bana tha: maal godown se nikal / aa chuka tha magar books mein nahi. ' +
-        'Neeche ki table ke "Books" mein ye slips shamil hain, farq aur Post bhi isi se hain. Slip ka bill banne ke baad stock theek ginti par aa jayega.</p>' +
-        '<div style="overflow-x:auto"><table><tr><th>Item</th><th class="r">Books (bill wala)</th><th class="r">Khuli slips</th><th class="r">Hona chahiye</th><th class="r">Gina</th><th class="r">Farq</th><th>Slips</th></tr>' +
+      box.insertAdjacentHTML('beforebegin', '<div class="card" id="ssk-ct" style="border-left:4px solid #b45309"><h3 style="margin-top:0">Open godown slips are included</h3>' +
+        '<p class="muted" style="margin:0 0 6px">At the time of counting, the godown slips of these items were not billed: the goods had left / come into the godown but were not in the books. ' +
+        'The "Books" in the table below include these slips, and so do the difference and Post. Once the slip is billed the stock will match the count.</p>' +
+        '<div style="overflow-x:auto"><table><tr><th>Item</th><th class="r">Books (billed)</th><th class="r">Open slips</th><th class="r">Should be</th><th class="r">Counted</th><th class="r">Difference</th><th>Slips</th></tr>' +
         L.map(function (l) {
           return '<tr><td>' + esc(l.item) + '</td><td class="r">' + fq(l.book_books) + '</td><td class="r" style="color:' + (l.slips < 0 ? '#b91c1c' : '#15803d') + '">' + sg(l.slips) + '</td>' +
             '<td class="r"><b>' + fq(l.book) + '</b></td><td class="r">' + (l.counted == null ? '-' : fq(l.counted)) + '</td><td class="r" style="color:' + (l.diff < 0 ? '#b91c1c' : l.diff > 0 ? '#15803d' : 'inherit') + '"><b>' +

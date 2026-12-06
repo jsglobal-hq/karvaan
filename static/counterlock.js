@@ -32,10 +32,10 @@
     var c = CL();
     if (e.key === 'F4' && c.returns === false) {
       e.preventDefault(); e.stopImmediatePropagation();
-      say('Return yahan se nahi hota. Return sirf Accountant karta hai (admin ki approval se): customer ko accountant ke paas bhejein.', false);
+      say('Returns are not done here. Only the Accountant does returns (with the admin\'s approval): send the customer to the accountant.', false);
     } else if (e.key === 'F8' && c.blind) {
       e.preventDefault(); e.stopImmediatePropagation();
-      say('Reprint band hai. Bill dobara chahiye to admin ya accountant se nikalwayein.', false);
+      say('Reprint is off. If the bill is needed again, ask the admin or accountant to print it.', false);
     } else if (e.key === 'F6' && c.blind) {
       e.preventDefault(); e.stopImmediatePropagation(); toggleCash();
     } else if (e.key === 'Escape' && c.blind && $('p2cash') && $('p2cash').querySelector('.cl-cash')) {
@@ -54,19 +54,19 @@
       var pk = (c.entries || []).filter(function (x) { return x.kind === 'pickup'; });
       el.innerHTML = '<div class="p2-cash cl-cash"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Counter cash - ' + esc(c.user) + '</h3>' +
         '<a class="l" id="clx">Band karein (F6 / Esc)</a></div>' +
-        '<div class="p2-rule" style="margin:8px 0 0;font-size:15px">BEECH MEIN CASH DENA = &quot;Cash taken out now&quot; mein raqam aur kis ne liya likhein. Counter band NAHI hota.<br>&quot;Close counter&quot; sirf raat ko - din ki AAKHRI closing.</div>' +
+        '<div class="p2-rule" style="margin:8px 0 0;font-size:15px">GIVING CASH DURING THE DAY = write the amount and who took it in &quot;Cash taken out now&quot;. The counter is NOT closed.<br>&quot;Close counter&quot; only at night - the LAST closing of the day.</div>' +
         '<div class="row" style="align-items:flex-start;gap:28px;margin-top:8px">' +
-        '<div><b>' + (c.opened ? 'Opening cash (diya gaya)' : 'Opening cash') + '</b><table><tr><td>Ab tak</td><td class="r"><b>' + f2(c.opening) + '</b></td></tr>' +
-        '<tr><td><input id="clop" inputmode="decimal" placeholder="' + (c.opened ? 'aur' : '0') + '"></td><td><button type="button" id="clops" class="sec2">' + (c.opened ? 'Add' : 'Save') + '</button></td></tr></table></div>' +
+        '<div><b>' + (c.opened ? 'Opening cash (given)' : 'Opening cash') + '</b><table><tr><td>Ab tak</td><td class="r"><b>' + f2(c.opening) + '</b></td></tr>' +
+        '<tr><td><input id="clop" inputmode="decimal" placeholder="' + (c.opened ? 'more' : '0') + '"></td><td><button type="button" id="clops" class="sec2">' + (c.opened ? 'Add' : 'Save') + '</button></td></tr></table></div>' +
         '<div><b>Cash taken out now</b><div class="row" style="margin-top:4px"><label>Amount<input id="clpk" inputmode="decimal"></label><label>Kis ne liya<input id="clpkby" placeholder="e.g. Seth Sunny"></label>' +
         '<label>Note<input id="clpkn"></label><button type="button" id="clpks">Save</button></div>' +
         (pk.length ? '<table style="margin-top:6px">' + pk.map(function (x) { return '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.taken_by) + '</td><td class="r">' + f2(x.amount) + '</td><td class="muted">' + esc(x.note) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>' +
-        '<div><b>Close the counter</b> <b style="color:#b45309">(sirf raat ko)</b><table style="margin-top:4px"><tr><td colspan="3"><label><b>Total cash counted</b><br><input id="cltot" inputmode="decimal" placeholder="e.g. 45200" style="width:150px;font-size:18px"></label>' +
+        '<div><b>Close the counter</b> <b style="color:#b45309">(only at night)</b><table style="margin-top:4px"><tr><td colspan="3"><label><b>Total cash counted</b><br><input id="cltot" inputmode="decimal" placeholder="e.g. 45200" style="width:150px;font-size:18px"></label>' +
         '<div class="muted" style="font-size:11.5px">Ya note gin kar likhein - total khud ban jayega.</div></td></tr>' +
         DN.map(function (d) { return '<tr><td class="r">' + fm(d) + ' x</td><td><input class="cldn" data-d="' + d + '" inputmode="numeric" placeholder="0" style="width:70px"></td><td class="r" id="cldv' + d + '"></td></tr>'; }).join('') +
         '<tr><td><b>Counted</b></td><td colspan="2" class="r"><b id="clcnt">0</b></td></tr></table>' +
         '<button type="button" id="clcl">Close counter and print</button></div></div>' +
-        '<p class="muted" style="margin:6px 0 0">Din ka hisaab (kitna hona chahiye) admin / accountant dekhte hain.</p><div id="clcm">' +
+        '<p class="muted" style="margin:6px 0 0">The day\'s account (how much there should be) is seen by the admin / accountant.</p><div id="clcm">' +
         (note ? '<div class="msg ' + (ok ? 'k' : 'e') + '">' + note + '</div>' : '') + '</div></div>';
       $('clx').onclick = closeCash;
       var upd = function () {
@@ -90,31 +90,31 @@
     if (busy) return;
     var b = {kind: kind, counter: counter()}, m = $('clcm');
     var bad = function (t) { if (m) m.innerHTML = '<div class="msg e">' + esc(t) + '</div>'; };
-    if (kind === 'open') { b.amount = n0($('clop').value); if (!(b.amount > 0)) return bad('Opening cash likhein'); }
+    if (kind === 'open') { b.amount = n0($('clop').value); if (!(b.amount > 0)) return bad('Write the opening cash'); }
     if (kind === 'pickup') {
       b.amount = n0($('clpk').value); b.taken_by = $('clpkby').value.trim(); b.note = $('clpkn').value.trim();
-      if (!(b.amount > 0)) return bad('Kitna cash nikala, woh likhein');
-      if (!b.taken_by) return bad('Kis ne liya? Naam likhein');
+      if (!(b.amount > 0)) return bad('Write how much cash was taken out');
+      if (!b.taken_by) return bad('Who took it? Write the name');
     }
     if (kind === 'close') {
       if (!W.confirm('Is this the LAST closing of the day?\n\nTo give cash to the owner during the day, do NOT close: write it in "Cash taken out now".\n\nOK = yes, close the counter.')) return;
       var typed = $('cltot').value.trim() !== '', cnt = 0;
-      if (typed) { cnt = n0($('cltot').value); if (cnt < 0) return bad('Cash minus nahi ho sakta'); b.amount = cnt; }
+      if (typed) { cnt = n0($('cltot').value); if (cnt < 0) return bad('Cash cannot be minus'); b.amount = cnt; }
       else {
         b.denoms = {};
         D.querySelectorAll('.cldn').forEach(function (i) { var n = Math.max(Math.floor(n0(i.value)), 0); if (n) { b.denoms[i.dataset.d] = n; cnt += (+i.dataset.d) * n; } });
-        if (!Object.keys(b.denoms).length) return bad('Cash gin kar likhein (total ya note)');
+        if (!Object.keys(b.denoms).length) return bad('Count the cash and write it (total or notes)');
       }
     }
-    busy = true; if (m) m.innerHTML = '<div class="msg k">Save ho raha hai...</div>';
+    busy = true; if (m) m.innerHTML = '<div class="msg k">Saving...</div>';
     api('POST', '/api/pos2/cash', b).then(function (r) {
       busy = false;
       if (kind === 'close' && r && r.saved_id) {
         var fr = $('p2f'); if (!fr) { fr = D.createElement('iframe'); fr.id = 'p2f'; fr.style.cssText = 'position:fixed;width:0;height:0;border:0'; D.body.appendChild(fr); }
         fr.src = '/print/pos2-close/' + r.saved_id + '?print=1';
       }
-      drawCash(kind === 'open' ? 'Opening cash save ho gaya.' : kind === 'pickup' ? 'Save: Rs ' + fm(b.amount) + ' nikala (' + esc(b.taken_by) + ').' :
-        'Counter band ho gaya. Rs ' + fm(cnt) + ' jama hua.', true);
+      drawCash(kind === 'open' ? 'Opening cash saved.' : kind === 'pickup' ? 'Save: Rs ' + fm(b.amount) + ' nikala (' + esc(b.taken_by) + ').' :
+        'Counter closed. Rs ' + fm(cnt) + ' deposited.', true);
     }).catch(function (er) { busy = false; bad(er.message); });
   }
 
@@ -143,10 +143,10 @@
     W.api = function (m, u, b) {
       if (m === 'POST' && /^\/api\/pos2\/return(\?|$)/.test(String(u || '')) && b && typeof b === 'object' && CL().returns) {
         var s = $('cldrs'); b.drawer = s ? s.value : (ls('cl_drawer') || '');
-        if (!CL().full && !b.drawer) return Promise.reject(new Error('Pehle chunein: cash kis counter user ke drawer se wapas jayega (upar wali list).'));
+        if (!CL().full && !b.drawer) return Promise.reject(new Error('First choose which counter user\'s drawer the cash goes back from (the list above).'));
         return api0.apply(this, arguments).then(function (r) {
-          if (r && r.pending) throw new Error('Return approval ke liye bhej diya (' + (r.number || '') + '). Admin approve kare to cash ' + b.drawer +
-            ' ke drawer se wapas hoga. Approve hone se pehle customer ko cash na dein.');
+          if (r && r.pending) throw new Error('Return sent for approval (' + (r.number || '') + '). Admin approve kare to cash ' + b.drawer +
+            ' will be refunded from the drawer of this user. Do not give the customer cash before it is approved.');
           return r;
         });
       }

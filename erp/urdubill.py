@@ -2,7 +2,7 @@
 delivery chalan, sale order. Purchase bills and other papers stay as they are.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
-Setting 'bill_urdu' = '0' prints them in English again (as before)."""
+Off by default (English bills). Setting 'bill_urdu' = '1' turns the Roman Urdu + Urdu bills on."""
 from html import escape as e
 
 from .db import setting, rs
@@ -19,16 +19,25 @@ TITLES = {"SI": ("Bill", "فروخت کا بل"), "MS": ("Bill", "فروخت ک�
 
 
 def on(db):
-    return setting(db, "bill_urdu", "1") != "0"
+    return setting(db, "bill_urdu", "0") != "0"
+
+
+def _urdu():
+    """True when the owner turned the Roman Urdu + Urdu bills on (setting bill_urdu = 1)."""
+    db = _G.get("DB")
+    try:
+        return bool(db) and on(db)
+    except Exception:
+        return False
 
 
 EN = {"Adaigi kab": "Payment due", "Adaigi ki tareekh": "Due date", "Asal bill": "Against invoice", "Banaya": "Prepared by", "Band": "CLOSED", "Baqaya": "Balance",
       "Baqi": "Still to send", "Bill ban gaya": "Billed", "Cancel": "CANCELLED", "Chalan": "Chalan", "Check kiya": "Checked by", "Driver": "Driver", "Gaari": "Vehicle",
       "Gahak": "Customer", "Godown se": "From godown", "Godown wala": "Store keeper", "Godown": "Godown", "Haalat": "Status", "Kul raqam": "Total", "Kul": "Total",
-      "Load ho gaya, bill baqi": "Loaded, bill not made", "Load hona hai": "To load", "Load hua": "Loaded", "Load kiya": "Loaded by", "Maal ki raqam": "Subtotal",
+      "Loaded, bill not made": "Loaded, bill not made", "Load hona hai": "To load", "Load hua": "Loaded", "Load kiya": "Loaded by", "Maal ki raqam": "Subtotal",
       "Maal theek haalat mein bheja gaya hai. Bill baad mein aayega.": "Goods are sent in good condition. The bill will follow.", "Maal": "Item", "Note": "Note",
       "Order liya": "Taken by", "Order": "Order", "Raqam": "Amount", "Rate": "Rate", "Riayat": "Discount", "Sauda": "Contract", "Shukriya": "Thank you", "Tadaad": "Qty",
-      "Tareekh": "Date", "Tin / gallon": "Tins / gallons", "Udhaar din": "Credit days", "Wazan kg": "Weight kg", "Wusool kiya (gahak)": "Received by (customer)",
+      "Tareekh": "Date", "Tin / gallon": "Tins / gallons", "Credit days": "Credit days", "Wazan kg": "Weight kg", "Wusool kiya (gahak)": "Received by (customer)",
       "Wusool kiya": "Received by", "har maal ke alag, neeche dekhein": "Different for each item (see below)", "Wusool hua": "Paid", "Wapas kiye": "Refunded",
       "Bill": "Sale invoice", "Wapsi ka bill": "Sale return", "Delivery chalan": "Delivery chalan", "Khata": "Account statement"}
 
@@ -36,6 +45,8 @@ EN = {"Adaigi kab": "Payment due", "Adaigi ki tareekh": "Due date", "Asal bill":
 def L(r, u, en=None):
     """English first, then the Roman Urdu and the Urdu (smaller). Without an English word: Roman Urdu with the Urdu beside it."""
     en = EN.get(r) if en is None else en
+    if not _urdu():                                   # Urdu bills off (the default): plain English
+        return e(en or r)
     if not en:
         return "%s <span class='ur'>%s</span>" % (e(r), u)
     return "%s <span class='t2i'>%s<span class='ur'>%s</span></span>" % (e(en), "" if en.lower() == r.lower() else e(r) + " &middot; ", u)
@@ -52,8 +63,11 @@ def fm(x):
 
 
 def head(db, r, u, number, date):
-    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "Karachi")); ph = e(setting(db, "phone", ""))
+    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "")); ph = e(setting(db, "phone", ""))
     en = EN.get(r, r)
+    if not _urdu():
+        return ("<div class='top'><div><div class='co'>%s</div><div class='sub'>%s%s</div></div>"
+                "<div class='doc'><b>%s</b>%s<br>Date: %s</div></div>") % (co, ad, (" &middot; " + ph) if ph else "", e(en), e(number), e(dmy(date)))
     return ("<div class='top'><div><div class='co'>%s</div><div class='sub'>%s%s</div></div>"
             "<div class='doc'><b>%s</b><span class='urt'>%s<span class='ur'>%s</span></span>%s<br>%s: %s</div></div>") % (
         co, ad, (" &middot; " + ph) if ph else "", e(en), "" if en.lower() == r.lower() else e(r) + " &middot; ", u, e(number), L("Tareekh", "تاریخ"), e(dmy(date)))
@@ -62,6 +76,8 @@ def head(db, r, u, number, date):
 def page(body, auto):
     from .printing import page as P
     out = P(body, auto)
+    if not _urdu():
+        return out
     return out.replace(b"<style>", (FONT + "<style>" + CSS).encode(), 1).replace(b"<html>", b"<html lang='ur'>", 1)
 
 
@@ -69,7 +85,7 @@ def _table(lines, with_amount=True, with_rate=True, with_days=False):
     from .printing import disc_text
     with_disc = with_amount and any((l.get("disc") or 0) for l in lines)      # v13b: riayat (discount) on the items
     h = ("<table><tr><th>#</th><th>%s</th><th class='r'>%s</th><th class='r'>%s</th>" % (L("Maal", "مال"), L("Tadaad", "تعداد"), L("Wazan kg", "وزن کلو"))
-         + ("<th class='r'>%s</th>" % L("Rate", "ریٹ") if with_rate else "") + ("<th class='r'>%s</th>" % L("Udhaar din", "ادھار دن") if with_days else "")
+         + ("<th class='r'>%s</th>" % L("Rate", "ریٹ") if with_rate else "") + ("<th class='r'>%s</th>" % L("Credit days", "ادھار دن") if with_days else "")
          + ("<th class='r'>%s</th>" % L("Riayat", "رعایت") if with_disc else "") + ("<th class='r'>%s</th>" % L("Raqam", "رقم") if with_amount else "") + "</tr>")
     tq = tk = ta = td = 0
     for i, l in enumerate(lines, 1):
@@ -94,9 +110,9 @@ def invoice(db, iid, auto=False):
         b += "<div class='void'>VOID &middot; %s</div>" % L("Mansookh", "منسوخ")
     m = ["<div><span>%s:</span> <b>%s</b></div>" % (L("Gahak", "گاہک"), e(v["party"] or "")), "<div><span>%s:</span> %s</div>" % (L("Godown", "گودام"), e(v["godown"]))]
     if v.get("due_parts"):
-        m.append("<div><span>%s:</span> %s</div>" % (L("Udhaar din", "ادھار دن"), L("har maal ke alag, neeche dekhein", "ہر مال کے الگ، نیچے دیکھیں")))
+        m.append("<div><span>%s:</span> %s</div>" % (L("Credit days", "ادھار دن"), L("har maal ke alag, neeche dekhein", "ہر مال کے الگ، نیچے دیکھیں")))
     elif v["due_date"]:
-        m.append("<div><span>%s:</span> %s &middot; <span>%s:</span> <b>%s</b></div>" % (L("Udhaar din", "ادھار دن"), v["credit_days"] or 0,
+        m.append("<div><span>%s:</span> %s &middot; <span>%s:</span> <b>%s</b></div>" % (L("Credit days", "ادھار دن"), v["credit_days"] or 0,
                                                                                     L("Adaigi ki tareekh", "ادائیگی کی تاریخ"), e(dmy(v["due_date"]))))
     if v["narration"]:
         m.append("<div><span>%s:</span> %s</div>" % (L("Note", "نوٹ"), e(v["narration"])))
@@ -114,7 +130,7 @@ def invoice(db, iid, auto=False):
     b += _table(v["lines"], with_days=bool(v.get("due_parts")))
     if v.get("due_parts"):
         b += ("<table style='width:74%%'><tr><th>%s</th><th>%s</th><th class='r'>%s</th><th class='r'>%s</th></tr>" % (
-            L("Adaigi kab", "ادائیگی کب"), L("Maal", "مال"), L("Udhaar din", "ادھار دن"), L("Raqam", "رقم"))
+            L("Adaigi kab", "ادائیگی کب"), L("Maal", "مال"), L("Credit days", "ادھار دن"), L("Raqam", "رقم"))
               + "".join("<tr><td><b>%s</b></td><td>%s</td><td class='r'>%s</td><td class='r'>%s</td></tr>" % (
                   e(dmy(p["due_date"])), e(p["items"]), "" if p["days"] is None else p["days"], fm(p["amount"])) for p in v["due_parts"]) + "</table>")
     paid_r, paid_u = ("Wapas kiye", "واپس کیے") if v["type"] == "SR" else ("Wusool hua", "وصول ہوا")
@@ -200,12 +216,12 @@ SLIP_CSS = (".t2{display:block;font-size:10.5px;font-weight:400;line-height:1.5}
 SLIP = [  # (English as printed, Roman Urdu, Urdu) - the English stays, the other two go under it
     ("<div class='band'>Sale Receipt</div>", "<div class='band'>Sale Receipt" + two("Bill", "بل") + "</div>"),
     ("<div class='band'>Sale Return</div>", "<div class='band'>Sale Return" + two("Wapsi", "واپسی") + "</div>"),
-    ("<div class='band'>UDHAAR BILL</div>", "<div class='band'>UDHAAR BILL" + two("Udhaar bill", "ادھار بل") + "</div>"),
-    ("<div class='band'>UDHAAR RETURN</div>", "<div class='band'>UDHAAR RETURN" + two("Udhaar wapsi", "ادھار واپسی") + "</div>"),
+    ("<div class='band'>CREDIT BILL</div>", "<div class='band'>CREDIT BILL" + two("Udhaar bill", "ادھار بل") + "</div>"),
+    ("<div class='band'>CREDIT RETURN</div>", "<div class='band'>CREDIT RETURN" + two("Udhaar wapsi", "ادھار واپسی") + "</div>"),
     ("<div class='band'>MILL PICKUP</div>", "<div class='band'>MILL PICKUP" + two("Mill se maal uthayein", "مل سے مال اٹھائیں") + "</div>"),
     ("<div class='c'>These goods are not given from the shop.</div>", "<div class='c'>These goods are not given from the shop." + two("Ye maal dukan se nahi milega", "یہ مال دکان سے نہیں ملے گا") + "</div>"),
     ("<div class='band'>MILL COPY - LOAD THESE GOODS</div>", "<div class='band'>MILL COPY - LOAD THESE GOODS" + two("Ye maal load karein", "یہ مال لوڈ کریں") + "</div>"),
-    ("<div class='band'>UDHAAR RECEIVED</div>", "<div class='band'>UDHAAR RECEIVED" + two("Udhaar wusool hua", "ادھار وصول ہوا") + "</div>"),
+    ("<div class='band'>CREDIT RECEIVED</div>", "<div class='band'>CREDIT RECEIVED" + two("Udhaar wusool hua", "ادھار وصول ہوا") + "</div>"),
     ("<td>Bill No:</td>", "<td>Bill No:" + two("Bill number", "بل نمبر") + "</td>"),
     ("<td>Return No:</td>", "<td>Return No:" + two("Wapsi number", "واپسی نمبر") + "</td>"),
     ("<td>Receipt No:</td>", "<td>Receipt No:" + two("Raseed number", "رسید نمبر") + "</td>"),
@@ -221,16 +237,16 @@ SLIP = [  # (English as printed, Roman Urdu, Urdu) - the English stays, the othe
     ("<td>Bill discount:</td>", "<td>Bill discount:" + two("Bill pe riayat", "بل پر رعایت") + "</td>"),
     ("<td>Net Total:</td>", "<td>Net Total:" + two("Kul raqam", "کل رقم") + "</td>"),
     ("<td>Refund:</td>", "<td>Refund:" + two("Wapas kiye", "واپس کیے") + "</td>"),
-    ("<td>Taken off udhaar:</td>", "<td>Taken off udhaar:" + two("Udhaar se kam kiye", "ادھار سے کم کیے") + "</td>"),
+    ("<td>Taken off credit:</td>", "<td>Taken off credit:" + two("Udhaar se kam kiye", "ادھار سے کم کیے") + "</td>"),
     ("<td>Cash paid now:</td>", "<td>Cash paid now:" + two("Abhi naqad diye", "ابھی نقد دیے") + "</td>"),
-    ("<td>Udhaar on this bill:</td>", "<td>Udhaar on this bill:" + two("Is bill ka udhaar", "اس بل کا ادھار") + "</td>"),
-    ("<td>Total udhaar now:</td>", "<td>Total udhaar now:" + two("Ab kul udhaar", "اب کل ادھار") + "</td>"),
+    ("<td>Credit on this bill:</td>", "<td>Credit on this bill:" + two("Is bill ka udhaar", "اس بل کا ادھار") + "</td>"),
+    ("<td>Total credit now:</td>", "<td>Total credit now:" + two("Ab kul udhaar", "اب کل ادھار") + "</td>"),
     ("<td>Cash Due:</td>", "<td>Cash Due:" + two("Dena hai", "دینا ہے") + "</td>"),
     ("<td>Cash Back:</td>", "<td>Cash Back:" + two("Wapas", "واپس") + "</td>"),
     ("<td>Paid by:</td>", "<td>Paid by:" + two("Adaigi", "ادائیگی") + "</td>"),
     ("<td>Cash Received:</td>", "<td>Cash Received:" + two("Wusool hue", "وصول ہوئے") + "</td>"),
     ("<td>Cash received:</td>", "<td>Cash received:" + two("Wusool hue", "وصول ہوئے") + "</td>"),
-    ("<td>Udhaar left now:</td>", "<td>Udhaar left now:" + two("Baqi udhaar", "باقی ادھار") + "</td>"),
+    ("<td>Credit left now:</td>", "<td>Credit left now:" + two("Baqi udhaar", "باقی ادھار") + "</td>"),
     ("<td>Mill:</td>", "<td>Mill:" + two("Mill", "مل") + "</td>"),
     ("<td>Counter bill:</td>", "<td>Counter bill:" + two("Counter ka bill", "کاؤنٹر کا بل") + "</td>"),
     ("<div class='c' style='margin-top:6px'>Paid at the counter.</div>", "<div class='c' style='margin-top:6px'>Paid at the counter." + two("Paise counter pe diye gaye", "پیسے کاؤنٹر پر دیے گئے") + "</div>"),

@@ -100,9 +100,9 @@
     var h = '<h2>Stock count ' + esc(CS.number) + '</h2><div class="card"><div class="row" style="align-items:center"><b>' + esc(CS.godown || '') + '</b><span class="muted">' + dmy(CS.date) + '</span>' +
       '<span style="flex:1"></span><a class="l" href="/print/count/' + CS.id + '" target="_blank">Print the list (paper)</a></div>' +
       '<div class="cn-bar"><i id="cnp" style="width:0"></i></div><div id="cnpt" class="muted"></div>' +
-      (open ? (CS.kind === 'verify' ? '<p class="muted" style="margin:6px 0"><b>Stock confirm:</b> har item ke saamne books ka stock likha hai. Shelf / godown mein utna hi hai to <b>OK</b> dabayein. ' +
-        'Kam ya zyada ho to jo asal mein hai wo likh kar <b>Save</b> karein (nahi hai to 0). ' +
-        'Jo item shelf / godown mein pada hai magar list mein nahi: neeche <b>Find an item</b> mein naam likhein ya barcode scan karein, phir <b>Add it and count</b> dabayein.</p>' : '') +
+      (open ? (CS.kind === 'verify' ? '<p class="muted" style="margin:6px 0"><b>Stock confirm:</b> each item shows the stock in the books. If the shelf / godown has the same, press <b>OK</b>. ' +
+        'If it is less or more, write what is really there and press <b>Save</b> (0 if there is none). ' +
+        'An item on the shelf / in the godown that is not on the list: type its name in <b>Find an item</b> below or scan its barcode, then press <b>Add it and count</b>.</p>' : '') +
         '<p class="muted" style="margin:6px 0">Count what is on the shelf and in the godown. <b>Full</b> = closed cartons / bags. <b>Loose</b> = open pieces / kg. ' +
         'Type 0 when there is none. Press Save on each item.</p><div class="row"><label style="flex:1">Find an item<input id="cnq" placeholder="Scan barcode or type item name" autocomplete="off"></label></div><div id="cnx"></div>'
         : '<div class="msg k">' + (CS.status === 'submitted' ? 'Sent for checking. The owner / manager checks it now.' : 'This list is ' + esc(CS.status) + '.') + '</div>') +
@@ -116,8 +116,8 @@
       $('cnsend').onclick = async function () {
         var left = CS.lines.filter(function (l) { return l.counted == null; }).length, dn = CS.lines.length - left;
         if (left && CS.kind !== 'verify') return msg($('cnsm'), left + ' item(s) are not counted yet. Count them (type 0 when there is none).');
-        if (left && !dn) return msg($('cnsm'), 'Abhi koi item OK / gina nahi gaya. Kuch items karke phir bhejein.');
-        if (!confirm(left ? dn + ' items checking ke liye bhejein? Baqi ' + left + ' items isi list mein rahenge (kal shaam phir aayenge).'
+        if (left && !dn) return msg($('cnsm'), 'No item has been OK\'d / counted yet. Do some items, then send.');
+        if (!confirm(left ? dn + ' items for checking? Left ' + left + ' items will stay on this list (they will come again tomorrow evening).'
           : 'Send ' + CS.number + ' for checking? After this the counts cannot be changed.')) return;
         this.disabled = true;
         try { var sr = await post('/api/count/sheet/' + CS.id + '/submit'); await countSheet(CS.id); W.scrollTo(0, 0);
@@ -283,7 +283,7 @@
       if (l.status === 'adjusted') notes.push('<span class="cn-tag g">adjusted</span>');
       if (l.status === 'wait_approval') notes.push('<span class="cn-tag y">not adjusted: an entry was waiting for approval</span>');
       if (l.status === 'wait_bill') notes.push('<span class="cn-tag y">not adjusted: purchase bill not entered</span>');
-      if (l.close && R.status !== 'posted') notes.push('<span class="cn-tag y">Post par item band hoga (books 0, gina 0, 30 din se koi len-den nahi)</span>');
+      if (l.close && R.status !== 'posted') notes.push('<span class="cn-tag y">The item will close on posting (books 0, counted 0, no movement for 30 days)</span>');
       if (l.status === 'closed') notes.push('<span class="cn-tag y">item band kiya</span>' + (can('approve') ? ' <a class="l ck-reo" data-i="' + l.item_id + '">Dobara chalu</a>' : ''));
       h += '<tr class="' + (big ? 'big' : '') + (sk ? ' skip' : '') + '">' + (sub ? '<td><input type="checkbox" class="ckl" value="' + l.id + '"></td>' : '') +
         '<td><b>' + esc(l.item) + '</b>' + (l.abc ? '<span class="cn-tag b">' + esc(l.abc) + '</span>' : '') + (l.reason ? '<div class="cn-why">' + esc(l.reason) + '</div>' : '') + '</td>' +

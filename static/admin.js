@@ -1129,7 +1129,7 @@
 /* Karvaan v12h - customer rating and credit days of each item on a sale bill.
    Rating: A Excellent ... E Risky, from how each customer really paid his bills (on time, late, still unpaid, bounced cheques).
    It shows on Sales > Customer ratings, next to the customer on sale bills, chalans and contracts, in the parties list,
-   sale aging, mill trip parties and the counter udhaar. Sale invoice: credit days for the whole bill, or for each item. */
+   sale aging, mill trip parties and the counter credit. Sale invoice: credit days for the whole bill, or for each item. */
 (function () {
   'use strict';
   var W = window, D = document;
@@ -1242,9 +1242,9 @@
       if (nx && nx.classList.contains('cr-sel')) { if ((nx.getAttribute('data-p') || '') === s.value) return; nx.remove(); }
       if (r) s.insertAdjacentHTML('afterend', '<span class="cr-sel" data-p="' + esc(s.value) + '">' + badge(r, true) + '</span>');
     });
-    D.querySelectorAll('.p2-udbar > b').forEach(function (b) {                              // counter: udhaar bill for a customer
+    D.querySelectorAll('.p2-udbar > b').forEach(function (b) {                              // counter: credit bill for a customer
       if (b.parentNode.querySelector('.cr')) return;
-      var m = b.textContent.match(/Udhaar bill for (.+?)(?: \(|$)/); var r = m && R.byName[m[1].trim().toUpperCase()];
+      var m = b.textContent.match(/(?:Credit|Credit) bill for (.+?)(?: \(|$)/); var r = m && R.byName[m[1].trim().toUpperCase()];
       if (r) b.insertAdjacentHTML('afterend', badge(r, true));
     });
     if ($('dp') && ['SI', 'DC', 'SC'].indexOf(W.DT) >= 0 && !$('cr-card') && R.byId[$('dp').value]) card();

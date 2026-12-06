@@ -20,9 +20,9 @@ from .db import ErpError, audit, setting, rs
 _G = {}
 FULL = {"owner", "admin"}
 OPEN = {"owner", "admin", "manager", "accountant", "accounts", "approver", "viewer"}     # these still see the money
-NO_RETURN = "Return sirf Accountant kar sakta hai (admin ki approval se). Customer ko accountant ke paas bhejein."
-SHORT_MSG = ("Cash poora nahi hai, is liye counter band nahi hua. Note dobara ginein (aur dekhein: kisi ko cash diya ho to "
-             "'Cash taken out' mein likhein). Phir bhi kam ho to admin ya accountant ko batayein.")
+NO_RETURN = "Only the Accountant can do a return (with the admin's approval). Send the customer to the accountant."
+SHORT_MSG = ("The cash is not complete, so the counter was not closed. Count the notes again (and check: if cash was given to someone, "
+             "write it in 'Cash taken out'). If it is still short, tell the admin or accountant.")
 MONEY = ("sales", "returns", "received", "moved", "short_over", "expected", "close_expected", "difference", "udhaar_given")
 RET_PATHS = ("^/api/pos2/return$", "^/api/returns/vendor$")
 
@@ -89,7 +89,7 @@ def _approve_wrap(fn):
             body = {}
         pat = "^" + str(p["path"] or "") + "$"
         if _is_return(pat, body) and not is_full(ctx.get("user")):
-            raise ErpError("Return ki approval sirf admin / owner de sakta hai")
+            raise ErpError("Only the admin / owner can approve a return")
         return fn(ctx)
     return approve
 
@@ -133,11 +133,11 @@ def _pos_return(fn):
         drawer = str(b.get("drawer") or "").strip().lower()
         if not is_full(u):
             if (b.get("mode") or "cash") == "exchange":
-                raise ErpError("Approval wale return mein exchange nahi hota. Pehle return (cash back) karein; admin approve kare to naya bill banayein.")
+                raise ErpError("A return that needs approval cannot be an exchange. First do the return (cash back); once the admin approves, make a new bill.")
             if not drawer:
-                raise ErpError("Pehle chunein: cash kis counter user ke drawer se wapas jayega.")
+                raise ErpError("First choose which counter user's drawer the cash goes back from.")
         if drawer and drawer not in {d["username"] for d in drawers(db)} and drawer != str(u.get("username") or "").lower():
-            raise ErpError("%s counter user nahi hai" % drawer)
+            raise ErpError("%s is not a counter user" % drawer)
         res = fn(ctx)
         if drawer and isinstance(res, dict) and res.get("id") and drawer != str(u.get("username") or "").lower():
             db.execute("UPDATE invoice SET created_by=?, narration=COALESCE(narration,'') || ? WHERE id=?",
@@ -153,13 +153,13 @@ def _no_ret_delete(fn):
     def w(ctx):
         u = ctx.get("user")
         if blind(u):                                         # v17pv2: a counter user deletes no bill and no return
-            raise ErpError("Bill delete sirf admin / Accountant kar sakta hai. Galat bill ho to accountant ko batayein.")
+            raise ErpError("Only the admin / Accountant can delete a bill. If a bill is wrong, tell the accountant.")
         if not may_return(_db(), u):
             b = ctx.get("body") or {}
             iid = b.get("id") or b.get("invoice_id") or b.get("bill_id")
             r = _db().execute("SELECT kind_note FROM invoice WHERE id=?", (int(iid),)).fetchone() if str(iid or "").isdigit() else None
             if r and r[0] == "POSR":
-                raise ErpError("Return delete sirf admin / Accountant kar sakta hai")
+                raise ErpError("Only the admin / Accountant can delete a return")
         return fn(ctx)
     return w
 
@@ -239,7 +239,7 @@ def _bills_get(fn):
     return w
 
 
-REPRINT = "Reprint sirf admin / Accountant kar sakta hai."
+REPRINT = "Only the admin / Accountant can reprint."
 
 
 def _print_once(fn):
@@ -267,7 +267,7 @@ def _print_once(fn):
 def _no_summary(fn):
     def w(ctx):
         if blind(ctx.get("user")):
-            raise ErpError("Yeh hisaab admin dekhta hai. Aap ke bills F10 (mere bills) mein hain.")
+            raise ErpError("The admin sees this account. Your bills are in F10 (my bills).")
         return fn(ctx)
     return w
 
@@ -282,7 +282,7 @@ def _print_close(fn):
         if not e:
             raise KeyError
         if e["username"] != u.get("username"):
-            raise ErpError("Yeh aap ke counter ki closing nahi hai")
+            raise ErpError("This is not your counter's closing")
         from .db import local_ts
         ctx["ctype"] = "text/html; charset=utf-8"
         auto = "<script>window.onload=function(){try{window.print()}catch(x){}}</script>" if ((ctx.get("q") or {}).get("print") or [""])[0] == "1" else ""
@@ -386,7 +386,7 @@ def _mywork():
     def w_close(db, u, P):
         r = old(db, u, P)
         if r and blind(u):
-            r = dict(r, amount=None, rows=[dict(x, amount=None, title="Aaj ka counter band karna hai") for x in r.get("rows") or []])
+            r = dict(r, amount=None, rows=[dict(x, amount=None, title="Close today's counter") for x in r.get("rows") or []])
         return r
     w_close._v17pv = True
     M.w_close = w_close

@@ -80,29 +80,29 @@
     m.innerHTML = '<h2>Update Product Price</h2>' +
       '<div class="card"><div class="pt-bar">' +
       '<label>Naam / barcode<br><input id="ptq" class="w3" placeholder="Item ka naam ya barcode, Enter"></label>' +
-      '<label>Vendor (jis se maal liya)<br><select id="ptv" class="w3"><option value="">Sab vendors</option>' + sup.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Brand<br><input id="ptb" class="w2" list="ptbl" placeholder="Sab"><datalist id="ptbl">' + Object.keys(brands).sort().map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist></label>' +
+      '<label>Vendor (bought from)<br><select id="ptv" class="w3"><option value="">All vendors</option>' + sup.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Brand<br><input id="ptb" class="w2" list="ptbl" placeholder="All"><datalist id="ptbl">' + Object.keys(brands).sort().map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist></label>' +
       '<label>Category<br><select id="ptc"><option value="">Sab</option>' + Object.keys(cats).sort().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
-      '<label><input type="checkbox" id="pts"' + (lget('stock', '1') === '1' ? ' checked' : '') + '> Sirf stock wale</label>' +
+      '<label><input type="checkbox" id="pts"' + (lget('stock', '1') === '1' ? ' checked' : '') + '> Only items in stock</label>' +
       '<button type="button" id="ptgo">Show items</button></div>' +
-      '<div class="pt-bar" style="margin-top:8px"><label>Ya purchase bill ke items (60 din)<br><select id="ptpi" class="w3"><option value="">Purchase bill chunein</option>' +
+      '<div class="pt-bar" style="margin-top:8px"><label>Or the items of a purchase bill (60 days)<br><select id="ptpi" class="w3"><option value="">Choose a purchase bill</option>' +
       bills.map(function (r) { return '<option value="' + r.id + '">' + esc(dmy(r.date) + ' ' + r.number + ' - ' + r.party) + '</option>'; }).join('') + '</select></label>' +
       '<button type="button" class="sec2" id="ptgb">Get purchase bill items</button></div>' +
       '<div class="pt-sec pt-bar">' +
       '<label>Set<br><select id="pttg">' + COLS.map(function (k) { return '<option value="' + k + '">' + CNAME[k] + '</option>'; }).join('') + '</select></label>' +
       '<label>=<br><select id="ptfr"><option value="cost">Cost (purchase + transport)</option><option value="tp">TP</option><option value="last">Last purchase</option>' +
-      '<option value="mrp">M.R.P.</option><option value="retail">Retail now</option><option value="wholesale">Wholesale now</option><option value="fix">Sirf yeh value</option></select></label>' +
+      '<option value="mrp">M.R.P.</option><option value="retail">Retail now</option><option value="wholesale">Wholesale now</option><option value="fix">Only this value</option></select></label>' +
       '<label><br><select id="ptop"><option value="+">+</option><option value="-">-</option></select></label>' +
       '<label>Value<br><input id="ptval" class="w1" type="number" step="any" value="' + esc(lget('val', '10')) + '"></label>' +
       '<label><br><select id="ptun"><option value="%">%</option><option value="rs">Rs</option></select></label>' +
       '<label>Round<br><select id="ptrd"><option value="0.01">paisa</option><option value="1">Rs 1</option><option value="5">Rs 5</option><option value="10">Rs 10</option></select></label>' +
       '<button type="button" class="sec2" id="ptset">Set (ticked rows)</button>' +
       '<label style="margin-left:10px">GP kis par<br><select id="ptbs"><option value="cost">Cost (purchase + transport)</option><option value="tp">TP</option><option value="last">Last purchase</option></select></label>' +
-      '<label>Show<br><select id="ptf"><option value="">Sab rows</option><option value="rlo">Retail GP % kam</option><option value="rhi">Retail GP % zyada</option>' +
-      '<option value="wlo">Wholesale GP % kam</option><option value="whi">Wholesale GP % zyada</option><option value="below">Cost se kam price</option>' +
-      '<option value="nor">Retail price nahi</option><option value="now">Wholesale price nahi</option><option value="chg">Sirf badli hui</option></select></label>' +
+      '<label>Show<br><select id="ptf"><option value="">All rows</option><option value="rlo">Retail GP % low</option><option value="rhi">Retail GP % high</option>' +
+      '<option value="wlo">Wholesale GP % low</option><option value="whi">Wholesale GP % high</option><option value="below">Price below cost</option>' +
+      '<option value="nor">No retail price</option><option value="now">No wholesale price</option><option value="chg">Changed only</option></select></label>' +
       '<label>GP %<br><input id="ptfv" class="w1" type="number" step="any" value="' + esc(lget('fv', '5')) + '"></label></div>' +
-      '<div id="ptsum" class="pt-sum"></div><div id="ptbox"><p class="muted">Upar se items chunein aur <b>Show items</b> dabayein. Default: sirf stock wale sab items.</p></div>' +
+      '<div id="ptsum" class="pt-sum"></div><div id="ptbox"><p class="muted">Choose items above and press <b>Show items</b>. Default: all items in stock.</p></div>' +
       '<div class="row" style="margin-top:10px"><button type="button" id="ptsave">Update prices</button>' +
       '<button type="button" class="sec2" id="ptcsv">Download Excel (CSV)</button>' +
       '<button type="button" class="sec2" id="ptxl">Excel se prices daalein</button></div><div id="ptm"></div><div id="ptimp"></div></div>';
@@ -127,7 +127,7 @@
 
   async function load(o) {
     var box = $('ptbox'); if (!box) return;
-    box.innerHTML = '<p class="muted">Items aa rahe hain...</p>'; msg('');
+    box.innerHTML = '<p class="muted">Loading items...</p>'; msg('');
     var p = [], bill = null;
     if (o.bill) {
       p.push('invoice_id=' + encodeURIComponent(o.bill));
@@ -191,16 +191,16 @@
     S.view = filterRows();
     var nchg = S.rows.filter(changed).length;
     $('ptsum').innerHTML = S.rows.length ? '<b>' + S.view.length + '</b> items dikh rahe hain' + (S.view.length !== S.rows.length ? ' (kul ' + S.rows.length + ')' : '') +
-      (S.more ? ' &middot; <span class="neg">list lambi hai, pehle 800 items - filter lagayein</span>' : '') +
+      (S.more ? ' &middot; <span class="neg">the list is long, first 800 items - use a filter</span>' : '') +
       (S.src ? ' &middot; Purchase bill <b>' + esc(S.src.number) + '</b> ' + esc(S.src.party || '') + ' (New TP = bill ka net rate)' : '') +
       ' &middot; badli hui prices: <b>' + nchg + '</b>' : '';
-    if (!S.rows.length) { box.innerHTML = '<p class="muted">Koi item nahi mila.</p>'; return; }
-    var h = '<div class="pt-w"><table class="pt-t"><tr><th><input type="checkbox" id="ptall" checked title="Sab"></th><th class="r">#</th><th>Barcode</th><th>Item</th>' +
+    if (!S.rows.length) { box.innerHTML = '<p class="muted">No item found.</p>'; return; }
+    var h = '<div class="pt-w"><table class="pt-t"><tr><th><input type="checkbox" id="ptall" checked title="All"></th><th class="r">#</th><th>Barcode</th><th>Item</th>' +
       '<th class="r">Stock</th><th class="r">Cost<span class="mut">purchase + transport</span></th><th class="r">Last purchase</th><th class="r">TP</th><th class="r">M.R.P.</th>' +
       '<th class="r">Retail</th><th class="r">GP</th><th class="r">Wholesale</th><th class="r">GP</th>' +
       '<th class="r n">New TP</th><th class="r n">New M.R.P.</th><th class="r n">New retail</th><th class="r n">New GP</th><th class="r n">New wholesale</th><th class="r n">New GP</th><th>Last badli</th></tr>';
     S.view.forEach(function (y, i) {
-      var x = y.x, bs = base(y), cost = n0(x.cost), dis = x.by_full ? ' disabled title="Atta: full rate aur daily cut se price lagti hai"' : '';
+      var x = y.x, bs = base(y), cost = n0(x.cost), dis = x.by_full ? ' disabled title="Flour: the price comes from the full rate and daily cut"' : '';
       var idx = S.rows.indexOf(y);
       h += '<tr id="ptr' + idx + '" class="' + (y.on ? '' : 'off') + (changed(y) ? ' chg' : '') + '"><td><input type="checkbox" data-on="' + idx + '"' + (y.on ? ' checked' : '') + (x.by_full ? ' disabled' : '') + '></td>' +
         '<td class="r">' + (i + 1) + '</td><td>' + esc(x.barcode) + '</td><td class="it" title="' + esc(x.item) + '">' + esc(x.item) + (x.by_full ? '<span class="mut">atta: full rate / cut</span>' : '') + '</td>' +
@@ -269,8 +269,8 @@
       y[tg] = String(round(b)); n++;
     });
     draw();
-    msg(n ? n + ' rows mein ' + CNAME[tg] + ' lag gayi' + (skip ? ' (' + skip + ' rows chhor di: jis se banana tha wo price nahi thi)' : '') + '. Abhi save nahi hui: <b>Update prices</b> dabayein.' :
-      'Koi row nahi badli' + (skip ? ' (' + skip + ' rows mein woh price hi nahi thi)' : '') + '.', !!n);
+    msg(n ? n + ' rows: ' + CNAME[tg] + ' lag gayi' + (skip ? ' (' + skip + ' rows skipped: the price to base it on was missing)' : '') + '. Not saved yet: press <b>Update prices</b>.' :
+      'No row changed' + (skip ? ' (' + skip + ' rows mein woh price hi nahi thi)' : '') + '.', !!n);
   }
 
   function msg(t, ok) { var e = $('ptm'); if (e) e.innerHTML = t ? '<div class="msg ' + (ok ? 'k' : 'e') + '">' + t + '</div>' : ''; }
@@ -288,8 +288,8 @@
       });
       if (Object.keys(c).length > 1) ch.push(c);
     });
-    if (!ch.length) return msg('Koi price nahi badli. Nayi price likhein ya "Set" se banayein, phir Update prices.');
-    if (low.length) return msg('Yeh items cost (purchase + transport) se kam par lag rahe hain, ERP save nahi karega: ' + low.slice(0, 8).map(esc).join(', ') + (low.length > 8 ? ' ...' : ''));
+    if (!ch.length) return msg('No price changed. Write a new price or make one with "Set", then Update prices.');
+    if (low.length) return msg('These items are priced below cost (purchase + transport), the ERP will not save them: ' + low.slice(0, 8).map(esc).join(', ') + (low.length > 8 ? ' ...' : ''));
     var b = $('ptsave'); b.disabled = true;
     try {
       var r = await W.api('POST', '/api/pricetool/update', {changes: ch, note: S.src ? 'Purchase ' + S.src.number : 'Update Product Price'});
@@ -306,7 +306,7 @@
   }
 
   function csv() {
-    if (!S.view.length) return msg('Pehle items dikhayein');
+    if (!S.view.length) return msg('Show the items first');
     var head = ['ERP ID', 'Barcode', 'Item name', 'Unit', 'Stock', 'Cost (purchase + transport)', 'Last purchase', 'Last purchase date', 'Last vendor', 'Trade price (TP)', 'MRP',
       'Retail price', 'Wholesale price', 'New TP', 'New MRP', 'New retail', 'New wholesale'];
     var rows = S.view.map(function (y) {
@@ -319,18 +319,18 @@
 
   function importBox() {
     var e = $('ptimp');
-    if (!can('import')) { e.innerHTML = '<div class="msg e">Excel se prices sirf owner / manager daal sakte hain.</div>'; return; }
-    e.innerHTML = '<div class="card" style="margin-top:10px"><b>Excel se prices</b><p class="muted" style="margin:4px 0">Sheet mein ERP ID ya Barcode ya Item name, aur ' +
+    if (!can('import')) { e.innerHTML = '<div class="msg e">Only the owner / manager can load prices from Excel.</div>'; return; }
+    e.innerHTML = '<div class="card" style="margin-top:10px"><b>Prices from Excel</b><p class="muted" style="margin:4px 0">In the sheet: ERP ID or Barcode or Item name, and ' +
       '"Trade price (TP)" / "Retail price" / "Wholesale price" columns. Upar ka "Download Excel" bhi chalega (New ... columns ke naam badal kar "Retail price" waghera karein), ' +
-      'ya Stock TP analysis ki Excel. Pehle <b>Check</b>, phir <b>Save</b>. Koi naya item nahi banega.</p>' +
+      'or the Stock TP analysis Excel. First <b>Check</b>, then <b>Save</b>. No new item will be made.</p>' +
       '<div class="row2"><label>File<input id="ptf1" type="file" accept=".xlsx,.csv"></label><button type="button" id="ptxc" class="sec2">Check</button><button type="button" id="ptxs" disabled>Save prices</button></div><div id="ptxm"></div></div>';
     $('ptxc').onclick = function () { imp(true); };
     $('ptxs').onclick = function () { imp(false); };
   }
   async function imp(dry) {
     var f = $('ptf1').files[0], m = $('ptxm');
-    if (!f) { m.innerHTML = '<div class="msg e">Pehle Excel file chunein</div>'; return; }
-    m.innerHTML = '<p class="muted">Kaam ho raha hai...</p>';
+    if (!f) { m.innerHTML = '<div class="msg e">Choose the Excel file first</div>'; return; }
+    m.innerHTML = '<p class="muted">Working...</p>';
     try {
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/stocktp/import' + (dry ? '?dry=1' : ''), null, buf, f.name);
@@ -338,7 +338,7 @@
       m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
         r.items + ' items mile. Badlengi: TP ' + r.tp + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
         (r.unmatched ? '<br>' + r.unmatched + ' lines ka item nahi mila (chhor di).' : '') +
-        ((r.errors || []).length ? '<br><b>Ghaltiyan (kuch save nahi hoga):</b><br>' + li(r.errors) : '') + '</div>' +
+        ((r.errors || []).length ? '<br><b>Mistakes (nothing will be saved):</b><br>' + li(r.errors) : '') + '</div>' +
         ((r.warnings || []).length ? '<div class="msg e"><b>Sale price TP se kam:</b><br>' + li(r.warnings) + '</div>' : '');
       $('ptxs').disabled = !(dry && r.ok && (r.tp + r.retail + r.wholesale) > 0);
       if (!dry && r.ok) { $('ptf1').value = ''; load({}); }
@@ -368,8 +368,8 @@
 
   var Q = {box: null, it: null, many: [], sel: 0, rate: ''};
   function pqHtml(modal) {
-    return '<div class="pq"><div class="pq-h"><b>PRODUCT PRICE INQUIRY</b>' + (modal ? '<button type="button" id="pqx" title="Band karein (Esc)">&times;</button>' : '') + '</div>' +
-      '<div class="pq-b"><div class="pq-in"><label for="pqc">Barcode :</label><input id="pqc" autocomplete="off" placeholder="Barcode scan karein ya naam likh kar Enter"></div>' +
+    return '<div class="pq"><div class="pq-h"><b>PRODUCT PRICE INQUIRY</b>' + (modal ? '<button type="button" id="pqx" title="Close (Esc)">&times;</button>' : '') + '</div>' +
+      '<div class="pq-b"><div class="pq-in"><label for="pqc">Barcode :</label><input id="pqc" autocomplete="off" placeholder="Scan a barcode or type a name and press Enter"></div>' +
       '<div id="pqr"><p class="pq-f">Barcode scan karein. Naam ke 2-3 lafz likh kar Enter dabayen to list aayegi.</p></div>' +
       '<div class="pq-f">Alt+F9 = Price Inquiry (har screen par) &nbsp;·&nbsp; Enter = dhoondo &nbsp;·&nbsp; &uarr;&darr; list &nbsp;·&nbsp; Esc = band</div></div></div>';
   }
@@ -406,7 +406,7 @@
       (n0(it.mrp) > 0 ? '<div class="pq-c"><span>M.R.P.</span><b>' + f2(it.mrp) + '</b></div>' : '') + '</div>' +
       (hasW ? '<div class="pq-rt"><label><input type="radio" name="pqrr" value="retail"' + (Q.rate !== 'wholesale' ? ' checked' : '') + '> Retail rate</label>' +
         '<label><input type="radio" name="pqrr" value="wholesale"' + (Q.rate === 'wholesale' ? ' checked' : '') + '> Wholesale rate</label></div>' : '') +
-      (it.see_cost ? '<div class="pq-cost"><b>Sirf owner / purchase ko dikhta hai:</b><br>Cost (purchase + transport): <b>' + f2(it.cost) + '</b>' +
+      (it.see_cost ? '<div class="pq-cost"><b>Only the owner / purchase see this:</b><br>Cost (purchase + transport): <b>' + f2(it.cost) + '</b>' +
         (n0(it.transport) ? ' <small>(transport ' + f2(it.transport) + ')</small>' : '') +
         ' &nbsp;·&nbsp; Last purchase: <b>' + (n0(it.last_tp) ? f2(it.last_tp) : '-') + '</b>' + (it.last_date ? ' <small>' + esc(dmy(it.last_date)) + ' ' + esc(it.last_vendor) + '</small>' : '') +
         (n0(it.tp) ? ' &nbsp;·&nbsp; TP: <b>' + f2(it.tp) + '</b>' : '') +

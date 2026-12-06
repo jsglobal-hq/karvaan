@@ -8,7 +8,7 @@ import sys
 import traceback
 
 _G = {}
-OWN = "PARTY KI APNI GAADI"
+OWN = "PARTY'S OWN VEHICLE"
 
 
 def _cols(db, t):
@@ -19,7 +19,7 @@ def _cols(db, t):
 
 
 def vehicles(db, jids):
-    """journal id -> text such as 'GADI NO 0595' or 'Customer ki apni gaadi (LES-1234)'."""
+    """journal id -> text such as 'VEHICLE NO 0595' or 'Customer's own vehicle (LES-1234)'."""
     jids = sorted({int(j) for j in jids if j})
     out = {}
     if not jids:
@@ -34,7 +34,7 @@ def vehicles(db, jids):
                                 "WHERE i.journal_id IN (" + q + ")", part):
                 name, no = (r[1] or "").strip(), (r[2] or "").strip()
                 if name.upper() == OWN:
-                    out[r[0]] = "Customer ki apni gaadi" + (" (%s)" % no if no else "")
+                    out[r[0]] = "Customer's own vehicle" + (" (%s)" % no if no else "")
                 elif name or no:
                     out[r[0]] = (name + (" (%s)" % no if no else "")).strip()
         if "invoice_id" in _cols(db, "freight"):
@@ -57,7 +57,7 @@ def _wrap(fn):
                 v = vehicles(_G["g"]["DB"], [r.get("journal_id") for r in rows if isinstance(r, dict)])
                 for r in rows:
                     t = v.get(r.get("journal_id")) if isinstance(r, dict) else None
-                    if t and ("Gaadi: " + t) not in str(r.get("narration") or ""):
+                    if t and ("Vehicle: " + t) not in str(r.get("narration") or ""):
                         r["vehicle"] = t
                         r["narration"] = (str(r.get("narration") or "") + " | Gaadi: " + t).lstrip(" |")
         except Exception:

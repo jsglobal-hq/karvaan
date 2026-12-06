@@ -1,13 +1,13 @@
 """v18t: the bot knows the store's stock count and keeps the owner posted (Telegram / WhatsApp / app).
 
-Manesh, 25-11-2026: "acha ab ye store wala jo kam krrha hai ye bot ko smjhado sara mjhe update krta rahe telegram pe".
+Manesh, 25-11-2026: "Make the bot understand the store keeper's work and keep me updated on Telegram".
 1. While the store counts (from the count hour, 19:00, until 04:00): once an hour, if he counted anything since the last update,
    the owner (the bot's report list) gets: how many items, how many as the books (OK), how many with a difference and its value
    (less / more than the books), the biggest differences, what is left on each open list and when he last counted.
 2. When a count list (or a part of a stock confirm list) is sent for checking - by the store's Done or by the ERP at 08:00 / at the
    count hour - the owner gets its summary: items, same as the books, short / extra in rupees, items found that the books had at
    zero, items that Post will close, and the biggest differences. It is a report only: Post stays with the owner.
-3. Asking the bot ("ginti", "stock count", "store kahan tak pohncha", "CS-000020 ka farq"): a tool for the AI (stock_count) and,
+3. Asking the bot ("ginti", "stock count", "how far the store keeper has got", "CS-000020 ka farq"): a tool for the AI (stock_count) and,
    with the AI off, the plain word "ginti" / "count".
 Values: the books' average cost of the difference, as the count check screen shows them (Rupees).
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md)."""
@@ -67,7 +67,7 @@ def _review(db, sid, cache):
 
 
 def _line_txt(l):
-    return "%s: books %s, gina %s %s (%s)" % (_short(l["item"], 34), _q(l["book"]), _q(l["counted"]), l.get("unit") or "", _rs(l["value"]))
+    return "%s: books %s, counted %s %s (%s)" % (_short(l["item"], 34), _q(l["book"]), _q(l["counted"]), l.get("unit") or "", _rs(l["value"]))
 
 
 def _short(t, n):
@@ -116,23 +116,23 @@ def part_text(db, rv):
     ats = sorted(l.get("at") or "" for l in lines if l.get("at"))
     by = sorted({l.get("by") for l in lines if l.get("by")})
     L = [rv.get("title") or rv.get("godown") or "",
-         "Gina: %s%s%s" % (", ".join(by) or "-", (", %s se %s" % (ats[0], ats[-1])) if ats else "",
-                           " (Done nahi dabaya tha: ERP ne checking mein bheji)" if rv.get("submitted_by") == "ERP" else ""),
+         "Counted: %s%s%s" % (", ".join(by) or "-", (", %s se %s" % (ats[0], ats[-1])) if ats else "",
+                           " (Done was not pressed: the ERP sent it for checking)" if rv.get("submitted_by") == "ERP" else ""),
          "- Items: %d (OK dabaya %d)" % (n, okp),
-         "- Books jitna, koi farq nahi: %d" % same,
-         "- Farq wale: %d. Kam: %s, zyada: %s, net: %s" % (dn, _rs(short), _rs(extra), _rs(short + extra))]
+         "- Same as the books, no difference: %d" % same,
+         "- With a difference: %d. Less: %s, more: %s, net: %s" % (dn, _rs(short), _rs(extra), _rs(short + extra))]
     if found:
-        L.append("- Books mein 0 the magar maal mila: %d" % found)
+        L.append("- 0 in the books but goods found: %d" % found)
     close = sum(1 for l in lines if l.get("close"))
     if close:
-        L.append("- Post par band honge (dono taraf 0, 30 din se len-den nahi): %d" % close)
+        L.append("- Will close on posting (0 on both sides, no movement for 30 days): %d" % close)
     wait = sum(1 for l in lines if l.get("wait_bill") or l.get("waiting"))
     if wait:
-        L.append("- Bill / approval baqi hone ki wajah se abhi adjust nahi honge: %d" % wait)
+        L.append("- Cannot be adjusted yet because a bill / approval is still pending: %d" % wait)
     top = _top(lines)
     if top:
         L += ["", "Sab se bade farq:"] + ["%d. %s" % (i, _line_txt(l)) for i, l in enumerate(top, 1)]
-    L += ["", "Ye sirf roz ka record hai: post nahi hogi. Jab stock baar baar match hone lage tab save karenge (Stock > Count check > %s)." % rv["number"]]
+    L += ["", "This is only a daily record: it will not be posted. Once the stock matches again and again we will save it (Stock > Count check > %s)." % rv["number"]]
     return "\n".join(L)
 
 
@@ -149,7 +149,7 @@ def j_parts(db, c):
         try:
             rv = _review(db, r["id"], cache)
             n = sum(1 for l in rv["lines"] if l.get("counted") is not None)
-            AB.send_many(db, AB.report_to(db, c), "Store ginti: %s checking ke liye aayi (%d items)" % (r["number"], n), part_text(db, rv),
+            AB.send_many(db, AB.report_to(db, c), "Store count: %s came in for checking (%d items)" % (r["number"], n), part_text(db, rv),
                          kind="info", go="countchk", arg=str(r["id"]), c=c)
         except Exception as e:
             sys.stderr.write("v18t count part report %s failed: %r\n" % (r["number"], e))
@@ -189,10 +189,10 @@ def progress(db, since):
 
 def progress_text(got, left, last, since):
     n, same, dn, short, extra, found, okp = sums(got)
-    L = ["%s se ab tak: %d items gine (OK %d)." % (since[11:16], n, okp),
-         "- Books jitna: %d. Farq wale: %d (kam %s, zyada %s)" % (same, dn, _rs(short), _rs(extra))]
+    L = ["Since %s: %d items counted (OK %d)." % (since[11:16], n, okp),
+         "- Same as the books: %d. With a difference: %d (less %s, more %s)" % (same, dn, _rs(short), _rs(extra))]
     if found:
-        L.append("- Books mein 0 the magar maal mila: %d" % found)
+        L.append("- 0 in the books but goods found: %d" % found)
     top = _top(got, 5)
     if top:
         L += ["Bade farq:"] + ["- " + _line_txt(l) for l in top]
@@ -200,7 +200,7 @@ def progress_text(got, left, last, since):
         L += ["", "Baqi:"] + ["- %s (%s): %d / %d" % (x["number"], {"verify": "stock confirm", "daily": "daily"}.get(x["kind"], x["kind"]), x["lft"], x["n"])
                               for x in left if x["lft"]]
     if last and last[0]:
-        L.append("Aakhri ginti %s (%s)" % (last[0][11:16], last[1] or "-"))
+        L.append("Last count %s (%s)" % (last[0][11:16], last[1] or "-"))
     return "\n".join(L)
 
 
@@ -224,7 +224,7 @@ def j_progress(db, c):
     if not got:
         return
     AB.kv_set(db, "cnt_prog_at", _ts(last[0]) if last and last[0] else now.strftime("%Y-%m-%d %H:%M:%S"))
-    AB.send_many(db, AB.report_to(db, c), "Store ginti update (%s)" % t, progress_text(got, left, last, since), kind="info", go="countchk", c=c)
+    AB.send_many(db, AB.report_to(db, c), "Store count update (%s)" % t, progress_text(got, left, last, since), kind="info", go="countchk", c=c)
     db.commit()
 
 
@@ -262,8 +262,8 @@ def status(db, u, number=""):
                       "found_at_zero_books": found, "ok_pressed": okp, "will_close_at_post": sum(1 for l in rv["lines"] if l.get("close")),
                       "biggest": [{"item": l["item"], "books": l["book"], "counted": l["counted"], "unit": l.get("unit"), "rs": l["value"]} for l in _top(rv["lines"], 10)]})
         out.append(x)
-    return {"lists": out, "note": "Farq ki value books ki average cost pe. Post owner karta hai; farq 3310 (Stock Count Difference - To Check) mein jata hai, profit mein nahi."
-            if boss else "Book stock sirf owner / manager dekhte hain."}
+    return {"lists": out, "note": "The difference is valued at the books' average cost. The owner posts it; the difference goes to 3310 (Stock Count Difference - To Check), not to profit."
+            if boss else "Only the owner / manager see the book stock."}
 
 
 def t_stock_count(db, u, out, number=""):
@@ -273,14 +273,14 @@ def t_stock_count(db, u, out, number=""):
 def plain_text(db, u, rest=""):
     st = status(db, u, rest)
     if not st["lists"]:
-        return "Abhi koi ginti ki list khuli nahi, na pichle 2 din mein bheji gayi."
+        return "No count list is open right now, and none was sent in the last 2 days."
     L = []
     for x in st["lists"]:
         L.append("%s (%s, %s): %d / %d gine, baqi %d%s" % (x["list"], {"verify": "stock confirm", "daily": "daily"}.get(x["kind"], x["kind"]),
-                                                          {"open": "chal rahi", "submitted": "checking ke liye", "posted": "post ho gayi"}.get(x["status"], x["status"]),
+                                                          {"open": "chal rahi", "submitted": "checking ke liye", "posted": "posted"}.get(x["status"], x["status"]),
                                                           x["counted"], x["items"], x["left"], (", aakhri %s" % x["last_count"][11:16]) if x["last_count"] else ""))
         if "with_difference" in x and x["with_difference"]:
-            L.append("  farq %d items: kam Rs %s, zyada Rs %s" % (x["with_difference"], "{:,}".format(x["short_rs"]), "{:,}".format(x["extra_rs"])))
+            L.append("  difference in %d items: less Rs %s, more Rs %s" % (x["with_difference"], "{:,}".format(x["short_rs"]), "{:,}".format(x["extra_rs"])))
     return "\n".join(L)
 
 
@@ -289,16 +289,16 @@ def _plain_wrap(orig):
         t = re.sub(r"\s+", " ", str(text or "").strip().lower()).lstrip("/")
         w, _, rest = t.partition(" ")
         if w in ("ginti", "gintee", "count", "stockcount", "confirm") or t.startswith("stock count"):
-            return ("Store ki ginti", plain_text(db, u, rest if re.search(r"\d", rest) else ""), "countchk", "")
+            return ("Store count", plain_text(db, u, rest if re.search(r"\d", rest) else ""), "countchk", "")
         return orig(db, u, text, out)
     plain_answer._v18t = True
     return plain_answer
 
 
 TOOL = ("stock_count", t_stock_count,
-        "Store ki stock ginti (count lists): kaunsi list chal rahi hai, kitne items gine aur kitne baqi, aakhri ginti kab, books se farq "
-        "(kitne items, kam / zyada rupay, sab se bade farq), checking ke liye aayi lists. 'ginti', 'stock count', 'store wala kahan tak pohncha', "
-        "'confirm list', 'CS-000020 ka farq' = yahi. Ek list ka number de sakte hain.",
+        "The store's stock count (count lists): which list is running, how many items are counted and how many left, the last count, difference from the books "
+        "(how many items, less / more in rupees, the biggest differences), lists that came in for checking. 'count', 'stock count', 'how far has the store keeper got', "
+        "'confirm list', 'difference of CS-000020' = this. A list number can be given.",
         {"number": {"type": "string", "description": "list ka number, jaise CS-000020 ya 20 (khali = sab chalti / haal ki lists)"}}, [])
 
 

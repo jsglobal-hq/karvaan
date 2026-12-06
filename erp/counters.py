@@ -474,7 +474,7 @@ def api_rates_set(ctx):
         if all(p >= cf for p in (_g(row, "sale_price"), _g(row, "wholesale_price")) if p > 0):   # all rates at / above cost: it ends
             db.execute("DELETE FROM setting WHERE k=?", ("loss_ok:%d" % iid,))
             audit(db, user, "loss_ok_clear", lab)
-            warns.insert(0, f"{lab}: rates cost se upar - loss par sale band (ab cost Rs {rs(cf):,.2f} se kam nahi bikega)")
+            warns.insert(0, f"{lab}: rates above cost - sale at a loss is off (it will not sell below the cost of Rs {rs(cf):,.2f})")
     if not n:
         db.rollback()
         raise ErpError("No rate was changed")

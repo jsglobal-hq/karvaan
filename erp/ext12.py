@@ -8,9 +8,9 @@ Cash in Hand (short / over goes to "Counter Cash Short / Over").
 v11g: mill pickup - the customer pays at the counter but lifts the goods at the mill . The sale does not
 touch the shop's stock; the accountant later enters the mill's purchase rate (Purchase > Mill pickups), which goes to supervision and
 then books the purchase from that mill (the goods go straight from the mill to the customer, so the shop's stock stays the same).
-v11h: udhaar at the counter - a walk-in customer takes goods now and pays later. F3 at the counter: find the customer (or add a new
-one with name and phone), put the bill on his udhaar (cash now can be 0 or part), and later receive his cash against his bills.
-The udhaar list shows who owes how much and since when. Udhaar received counts in the counter cash; udhaar given does not.
+v11h: credit at the counter - a walk-in customer takes goods now and pays later. F3 at the counter: find the customer (or add a new
+one with name and phone), put the bill on his credit (cash now can be 0 or part), and later receive his cash against his bills.
+The credit list shows who owes how much and since when. Credit received counts in the counter cash; credit given does not.
 v11i: cash book without deleted vouchers - a deleted (voided) voucher and its reversing entry cancel each other, so both are left out
 of the cash book list, its totals and its day totals.
 v11j: the same everywhere - ledgers (account / party statement), head statement, day book, journal voucher list, item ledger,
@@ -181,7 +181,7 @@ def may_discount(db, user, counter):
 
 
 CREDIT_POLICIES = {"all": "Every counter user", "wholesale": "Only on the wholesale counter", "managers": "Only the owner / manager",
-                   "off": "Nobody (no udhaar at the counter)"}
+                   "off": "Nobody (no credit at the counter)"}
 
 
 def may_credit(db, user, counter):
@@ -199,10 +199,10 @@ def may_credit(db, user, counter):
 
 def _no_credit(db, user, counter):
     if not may_credit(db, user, counter):
-        raise ErpError("You cannot give udhaar at this counter. Ask the owner / manager.")
+        raise ErpError("You cannot give credit at this counter. Ask the owner / manager.")
 
 
-# ---------------- udhaar customers ----------------
+# ---------------- credit customers ----------------
 def _digits(s):
     return re.sub(r"\D", "", str(s or ""))
 
@@ -228,7 +228,7 @@ def counter_customer_ids(db):
 
 
 def customers(db, q="", limit=40):
-    """Search by name or phone; with nothing typed: the counter's udhaar customers, the most owing first."""
+    """Search by name or phone; with nothing typed: the counter's credit customers, the most owing first."""
     q = (q or "").strip()
     if q:
         dg = _digits(q)
@@ -303,7 +303,7 @@ def receive(db, user, counter, party_id, amount, allocations=None):
     cash = counter_accounts(db)[0]
     try:
         rid = db.execute("INSERT INTO pos_receipt(rdate, username, counter, party_id, amount) VALUES(?,?,?,?,?)", (_today(), user["username"], c, p["id"], amt)).lastrowid
-        jid = A.receipt(db, user["username"], _today(), p["id"], rs(amt), cash, f"Udhaar received at the {C.COUNTERS[c].lower()} from {p['name']}",
+        jid = A.receipt(db, user["username"], _today(), p["id"], rs(amt), cash, f"Credit received at the {C.COUNTERS[c].lower()} from {p['name']}",
                         allocations=[{"bill_line_id": a["bill_line_id"], "amount": rs(a["amount"])} for a in alloc])
         db.execute("UPDATE pos_receipt SET journal_id=? WHERE id=?", (jid, rid))
         audit(db, user["username"], "pos.udhaar_received", f"{p['name']} Rs {rs(amt):,.2f}")
@@ -315,7 +315,7 @@ def receive(db, user, counter, party_id, amount, allocations=None):
 
 
 def udhaar_list(db, everyone=False):
-    """Who owes how much: the counter's udhaar customers (or every customer), the most owing first."""
+    """Who owes how much: the counter's credit customers (or every customer), the most owing first."""
     if everyone:
         rows = db.execute("SELECT * FROM party WHERE kind='customer' AND active=1").fetchall()
     else:
@@ -408,9 +408,9 @@ def sale(db, user, counter, lines, bill_disc=0, cash=None, return_id=None, mill_
         _no_credit(db, user, c)
         cust = I._party(db, int(party_id), ("customer",))
         if mill_id not in (None, "", 0, "0"):
-            raise ErpError("A mill pickup bill must be paid in cash. It cannot go on udhaar.")
+            raise ErpError("A mill pickup bill must be paid in cash. It cannot go on credit.")
         if return_id:
-            raise ErpError("An udhaar bill cannot be an exchange. Give the cash back for the return, then make the udhaar bill.")
+            raise ErpError("An credit bill cannot be an exchange. Give the cash back for the return, then make the credit bill.")
     if mill_id not in (None, "", 0, "0"):
         mill = I._party(db, int(mill_id), ("supplier",))
         if return_id:
@@ -469,7 +469,7 @@ def sale(db, user, counter, lines, bill_disc=0, cash=None, return_id=None, mill_
         else:
             res = I.create_invoice(db, user["username"], "SI", _today(), C.pos_godown(db), inv, party_id=cust["id"] if cust else None, paid=rs(paid),
                                    cash_account=acc, discount=rs(ldisc + bd),
-                                   narration=C.COUNTERS[c] + (f" (exchange for {sr['number']})" if sr else "") + (f" - udhaar of {cust['name']}" if cust else "") + paid_by,
+                                   narration=C.COUNTERS[c] + (f" (exchange for {sr['number']})" if sr else "") + (f" - credit of {cust['name']}" if cust else "") + paid_by,
                                    allow_short=C.allow_short(db), commit=False)
         _fix_lines(db, res["id"], rows, bd)
         db.execute("UPDATE invoice SET kind_note='POS', counter=?, created_at=? WHERE id=?", (c, _now(), res["id"]))
@@ -761,17 +761,17 @@ def make_return(db, user, counter, lines, bill_id=None, mode="cash"):
     sub = sum(r["amt"] for r in rows); total = sum(r["net"] for r in rows)
     cust = I._party(db, inv["party_id"], ("customer",)) if inv is not None and inv["party_id"] else None
     if cust:
-        mode = "udhaar"          # the return of an udhaar bill is taken off what the customer owes; no cash goes out
+        mode = "udhaar"          # the return of an credit bill is taken off what the customer owes; no cash goes out
     res = I.create_invoice(db, user["username"], "SR", _today(), C.pos_godown(db),
                            [{"item_id": r["it"]["id"], "qty": qn(r["q"]), "rate": rs(r["price"])} for r in rows], party_id=cust["id"] if cust else None,
                            paid=0 if cust else rs(total), cash_account=counter_accounts(db)[0], discount=rs(sub - total),
-                           narration="Counter return" + (f" of {inv['number']}" if inv else "") + (f" - taken off the udhaar of {cust['name']}" if cust else ""),
+                           narration="Counter return" + (f" of {inv['number']}" if inv else "") + (f" - taken off the credit of {cust['name']}" if cust else ""),
                            ref_invoice_id=inv["id"] if inv else None, commit=False)
     try:
         _fix_lines(db, res["id"], rows, 0)
         db.execute("UPDATE invoice SET kind_note='POSR', counter=?, created_at=? WHERE id=?", (c, _now(), res["id"]))
         audit(db, user["username"], "pos.return", f"{res['number']} Rs {rs(total):,.2f}" + (f" of {inv['number']}" if inv else "") + (" exchange" if mode == "exchange" else "")
-              + (f" udhaar of {cust['name']}" if cust else "") + (" | rate by hand: " + "; ".join(by_hand) if by_hand else ""))
+              + (f" credit of {cust['name']}" if cust else "") + (" | rate by hand: " + "; ".join(by_hand) if by_hand else ""))
         db.commit()
     except Exception:
         db.rollback(); raise
@@ -786,7 +786,7 @@ def make_return(db, user, counter, lines, bill_id=None, mode="cash"):
 def cash_summary(db, username, day=None):
     day = day or _today()
     cash = counter_accounts(db)[0]
-    # paid = the cash taken on the bill itself (the whole bill for a walk-in customer, the part paid now for an udhaar bill)
+    # paid = the cash taken on the bill itself (the whole bill for a walk-in customer, the part paid now for an credit bill)
     ns, sales, nu, given = db.execute("SELECT COUNT(*), COALESCE(SUM(paid),0), COALESCE(SUM(CASE WHEN party_id IS NOT NULL THEN 1 ELSE 0 END),0), "
                                       "COALESCE(SUM(total-paid),0) FROM invoice WHERE kind_note='POS' AND doc_type='SI' AND status='posted' "
                                       "AND doc_date=? AND created_by=? AND cash_account=?", (day, username, cash)).fetchone()
@@ -888,7 +888,7 @@ def cash_entry(db, user, kind, amount=0, note="", taken_by="", denoms=None, user
     exp = to_paisa(s["expected"])
     warning = ""
     if kind in ("pickup", "paid") and amt > exp:
-        # v13d: not refused any more - the drawer often holds cash the counter did not book (udhaar received in the cash book, the
+        # v13d: not refused any more - the drawer often holds cash the counter did not book (credit received in the cash book, the
         # owner's float). The figure goes below zero and the difference shows at the closing; the screen asks once before saving.
         if not force:
             raise ErpError(f"CONFIRM:By the books the drawer holds Rs {rs(exp):,.0f}, but Rs {rs(amt):,.0f} is going out.")
@@ -1001,7 +1001,7 @@ def print_slip(ctx):
                  "<div class='c'>These goods are not given from the shop.</div>")
     cu = db.execute("SELECT * FROM party WHERE id=?", (inv["party_id"],)).fetchone() if inv["party_id"] else None
     if cu:
-        h.append(f"<div class='band'>{'UDHAAR RETURN' if ret else 'UDHAAR BILL'}</div><div class='c b' style='font-size:14px'>{_e(cu['name'])}</div>"
+        h.append(f"<div class='band'>{'CREDIT RETURN' if ret else 'CREDIT BILL'}</div><div class='c b' style='font-size:14px'>{_e(cu['name'])}</div>"
                  + (f"<div class='c'>Ph # {_e(cu['phone'])}</div>" if cu["phone"] else ""))
     when = _e(C._rdate(inv["doc_date"])) + (f"&nbsp;&nbsp;{_e(ca[11:19])}" if len(ca) >= 19 else "")
     h.append(f"<div class='band'>{'Sale Return' if ret else 'Sale Receipt'}</div><table>"
@@ -1033,12 +1033,12 @@ def print_slip(ctx):
         h.append(f"<tr><td>Item discount:</td><td class='r'>- {C._money(item_disc)}</td></tr>")
     if bill_disc > 0:
         h.append(f"<tr><td>Bill discount:</td><td class='r'>- {C._money(bill_disc)}</td></tr>")
-    h.append(f"<tr class='net'><td>{'Taken off udhaar' if ret and cu else 'Refund' if ret else 'Net Total'}:</td><td class='r'>Rs {C._money(inv['total'])}</td></tr>")
+    h.append(f"<tr class='net'><td>{'Taken off credit' if ret and cu else 'Refund' if ret else 'Net Total'}:</td><td class='r'>Rs {C._money(inv['total'])}</td></tr>")
     if cu and not ret:
         h.append(f"<tr><td>{'Paid now (' + _e(pmeth) + ')' if pmeth else 'Cash paid now'}:</td><td class='r'>{C._money(inv['paid'])}</td></tr>"
-                 f"<tr class='net'><td>Udhaar on this bill:</td><td class='r'>Rs {C._money(inv['total'] - inv['paid'])}</td></tr>")
+                 f"<tr class='net'><td>Credit on this bill:</td><td class='r'>Rs {C._money(inv['total'] - inv['paid'])}</td></tr>")
     if cu:
-        h.append(f"<tr><td>Total udhaar now:</td><td class='r b'>Rs {C._money(_owes(db, cu)[0])}</td></tr>")
+        h.append(f"<tr><td>Total credit now:</td><td class='r b'>Rs {C._money(_owes(db, cu)[0])}</td></tr>")
     if not ret and not cu:
         ex = db.execute("SELECT i.number, i.total FROM pos_exchange x JOIN invoice i ON i.id=x.sr_id WHERE x.si_id=?", (inv["id"],)).fetchone()
         due = inv["total"] - (ex[1] if ex else 0)
@@ -1084,14 +1084,14 @@ def print_close(ctx):
     h.append(f"<div class='band'>Counter Closing</div><table><tr><td>Cashier:</td><td class='r b'>{_e(e['username'])}</td></tr>"
              f"<tr><td>Date &amp; Time:</td><td class='r'>{_e(C._rdate(e['cdate']))} {_e((local_ts(e['ts']) or '')[11:16])}</td></tr></table><div class='dash'></div><table class='tot'>"
              f"<tr><td>Opening cash</td><td class='r'>{s['opening']:,.2f}</td></tr><tr><td>Cash sales ({s['bills']} bills)</td><td class='r'>{s['sales']:,.2f}</td></tr>"
-             + (f"<tr><td>Udhaar received ({s['received_count']})</td><td class='r'>{s['received']:,.2f}</td></tr>" if s["received_count"] else "") +
+             + (f"<tr><td>Credit received ({s['received_count']})</td><td class='r'>{s['received']:,.2f}</td></tr>" if s["received_count"] else "") +
              f"<tr><td>Returns paid ({s['returns_count']})</td><td class='r'>- {s['returns']:,.2f}</td></tr><tr><td>Cash taken out</td><td class='r'>- {s['taken_out']:,.2f}</td></tr>"
              + (f"<tr><td>Paid out of the drawer</td><td class='r'>- {s['paid_out']:,.2f}</td></tr>" if s.get("paid_out") else "") +
              f"<tr class='net'><td>Should be</td><td class='r'>{rs(e['expected']):,.2f}</td></tr><tr class='net'><td>Counted</td><td class='r'>{rs(e['amount']):,.2f}</td></tr>"
              f"<tr class='net'><td>{'Short' if e['amount'] < e['expected'] else 'Over' if e['amount'] > e['expected'] else 'Difference'}</td>"
              f"<td class='r'>{rs(abs(e['amount'] - e['expected'])):,.2f}</td></tr></table>")
     if s["udhaar_bills"]:
-        h.append(f"<div class='dash'></div><table><tr><td>Udhaar given ({s['udhaar_bills']} bills, not cash)</td><td class='r'>{s['udhaar_given']:,.2f}</td></tr></table>")
+        h.append(f"<div class='dash'></div><table><tr><td>Credit given ({s['udhaar_bills']} bills, not cash)</td><td class='r'>{s['udhaar_given']:,.2f}</td></tr></table>")
     jv = db.execute("SELECT vno FROM journal WHERE id=?", (e["journal_id"],)).fetchone() if C._g(e, "journal_id", None) else None
     h.append(f"<div class='dash'></div><table><tr><td>Moved to Cash in Hand</td><td class='r b'>{rs(e['amount']):,.2f}</td></tr>"
              + (f"<tr><td>Voucher</td><td class='r'>{_e(jv[0])}</td></tr>" if jv else "") + "</table>")
@@ -1120,8 +1120,8 @@ def print_receipt(ctx):
                    (int(ctx["m"].group(1)),)).fetchone()
     if not r:
         raise KeyError
-    h = _head(db, "Udhaar received")
-    h.append(f"<div class='band'>UDHAAR RECEIVED</div><div class='c b' style='font-size:14px'>{_e(r['name'])}</div>"
+    h = _head(db, "Credit received")
+    h.append(f"<div class='band'>CREDIT RECEIVED</div><div class='c b' style='font-size:14px'>{_e(r['name'])}</div>"
              + (f"<div class='c'>Ph # {_e(r['phone'])}</div>" if r["phone"] else "") +
              f"<table><tr><td>Receipt No:</td><td class='r b'>{_e(r['vno'] or r['id'])}</td></tr>"
              f"<tr><td>Date &amp; Time:</td><td class='r'>{_e(C._rdate(r['rdate']))} {_e((local_ts(r['created_at']) or '')[11:16])}</td></tr></table><div class='dash'></div>")
@@ -1131,7 +1131,7 @@ def print_receipt(ctx):
                  "".join(f"<tr><td>{_e(a['invoice'] or a['vno'])}</td><td class='r'>{a['amount']:,.2f}</td></tr>" for a in al) + "</table><div class='dash'></div>")
     p = db.execute("SELECT * FROM party WHERE id=?", (r["party_id"],)).fetchone()
     h.append(f"<table class='tot'><tr class='net'><td>Cash received:</td><td class='r'>Rs {C._money(r['amount'])}</td></tr>"
-             f"<tr><td>Udhaar left now:</td><td class='r b'>Rs {C._money(_owes(db, p)[0])}</td></tr></table><div class='dash'></div>"
+             f"<tr><td>Credit left now:</td><td class='r b'>Rs {C._money(_owes(db, p)[0])}</td></tr></table><div class='dash'></div>"
              f"<table><tr><td>User: <b>{_e(r['username'] or '')}</b></td><td class='r'>Counter: <b>{_e(C.COUNTERS.get(r['counter'] or '', r['counter'] or ''))}</b></td></tr></table>"
              "<div class='c b' style='margin-top:8px'>THANK YOU</div>")
     return _end(ctx, h)
@@ -1449,10 +1449,10 @@ def pos_bills(db, user, day=None, q="", who=None):
     out = []
     for r in rows:
         ret = r["kind_note"] == "POSR"
-        kind = "Return" if ret else "Mill pickup" if r["id"] in mill else "Udhaar" if r["party_id"] else "Sale"
-        paid_by = (r["pay_method"] or "Cash") if not r["party_id"] else ("Udhaar" + (f" (paid now Rs {rs(r['paid']):,.0f})" if r["paid"] else ""))
+        kind = "Return" if ret else "Mill pickup" if r["id"] in mill else "Credit" if r["party_id"] else "Sale"
+        paid_by = (r["pay_method"] or "Cash") if not r["party_id"] else ("Credit" + (f" (paid now Rs {rs(r['paid']):,.0f})" if r["paid"] else ""))
         if ret:
-            paid_by = "Taken off udhaar" if r["party_id"] else "Cash back"
+            paid_by = "Taken off credit" if r["party_id"] else "Cash back"
         made = str(r["created_at"] or "")
         out.append({"id": r["id"], "number": r["number"], "date": r["doc_date"], "time": made[11:16], "kind": kind, "counter": r["counter"] or "",
                     "cashier": r["created_by"] or "", "customer": r["cust"] or "", "lines": (cnt.get(r["id"]) or (0, 0))[0],
@@ -1514,17 +1514,17 @@ def api_policy(ctx):
     if "pos_credit" in b:
         p = b.get("pos_credit")
         if p not in CREDIT_POLICIES:
-            raise ErpError("Choose who may give udhaar")
+            raise ErpError("Choose who may give credit")
         db.execute("INSERT OR REPLACE INTO setting(k,v) VALUES('pos_credit',?)", (p,)); out["pos_credit"] = p
     if "pos_credit_days" in b:
         d = int(b.get("pos_credit_days") or 0)
         if d < 0 or d > 365:
-            raise ErpError("Udhaar days must be between 0 and 365")
+            raise ErpError("Credit days must be between 0 and 365")
         db.execute("INSERT OR REPLACE INTO setting(k,v) VALUES('pos_credit_days',?)", (str(d),)); out["pos_credit_days"] = d
     if "pos_credit_limit" in b:
         lim = to_paisa(b.get("pos_credit_limit") or 0)
         if lim < 0:
-            raise ErpError("The udhaar limit cannot be below zero")
+            raise ErpError("The credit limit cannot be below zero")
         db.execute("INSERT OR REPLACE INTO setting(k,v) VALUES('pos_credit_limit',?)", (str(rs(lim)),)); out["pos_credit_limit"] = rs(lim)
     if "pay_methods" in b:                                           # v11t: Easypaisa / JazzCash / bank transfer / card and their accounts
         rows = []

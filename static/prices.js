@@ -108,7 +108,7 @@
           '<td class="r">' + (n0(l.wholesale) ? f2(l.wholesale) : '-') + '</td><td class="r"><input class="pp-n" id="ppw' + i + '" type="number" min="0" step="any" value="' + esc(x.w) + '"' + (l.by_full ? ' disabled' : '') + '></td><td class="r" id="ppx' + i + '"></td></tr>';
       }).join('') + '</table></div>' +
       '<div class="row" style="margin-top:10px"><button type="button" id="ppsave">Update prices</button>' +
-      (S.saved ? '<button type="button" class="sec2" id="ppnext">Price nahi badalni - agla purchase bill</button>' : '<button type="button" class="sec2" id="ppback">Wapas (purchase list)</button>') +
+      (S.saved ? '<button type="button" class="sec2" id="ppnext">No price change - next purchase bill</button>' : '<button type="button" class="sec2" id="ppback">Wapas (purchase list)</button>') +
       '</div><div id="ppm"></div></div>';
     m.innerHTML = h;
     $('pprd').value = rd;

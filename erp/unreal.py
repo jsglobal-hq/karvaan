@@ -89,7 +89,7 @@ def _held(db, inv_id):
 def undo_held(db, user, inv_id, why="void"):
     """v17px9: a bill that is voided - or put right with bill edit, which voids the old version and posts it again - takes back the cost
     it held at the sale value. Before this the void left that cost in Cost of goods sold (and out of the stock value): the day's profit
-    dropped by it, and the bill posted again held it a second time (Manesh, 09-11-2026: "ye loss kyun arrha hai aaj")."""
+    dropped by it, and the bill posted again held it a second time (Manesh, 09-11-2026: "why is there a loss today")."""
     from . import acct as A
     from . import inventory as I
     inv = db.execute("SELECT id, number, doc_date FROM invoice WHERE id=?", (int(inv_id),)).fetchone()
@@ -130,7 +130,7 @@ def _void_wrap(orig):
         res = orig(db, user, invoice_id)
         if inv is not None and inv["doc_type"] == "SI" and inv["status"] == "posted":
             try:
-                why = "edit (purana roop)" if type(db).__name__ == "_NC" else "void"      # bill edit voids the old version inside
+                why = "edit (old version)" if type(db).__name__ == "_NC" else "void"      # bill edit voids the old version inside
                 if undo_held(db, user, inv["id"], why):
                     db.commit()
             except Exception:
@@ -162,7 +162,7 @@ def fix_voided(db, user, dry=False):
 def api_voidfix(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     return fix_voided(_G["g"]["DB"], u.get("username"), bool((ctx.get("body") or {}).get("dry")))
 
 
@@ -193,7 +193,7 @@ def _after(fn, before=False):
 def api_sweep(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     from .db import set_setting
     db = _G["g"]["DB"]
     dry = bool((ctx.get("body") or {}).get("dry"))

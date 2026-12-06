@@ -8,7 +8,7 @@ uske baad purchase sale, uske baad partners ka uthaya hua expense, phir neeche b
 4. Baqi accounts, by code as before.
 Only the order changes, with a heading line before each part: the totals stay the same.
 The detailed trial balance (Reports > Trial Balance, by group) gets the same order: the Equity group (the owner's capital first, then
-the profit), a group "Purchase aur Sale" (cost of goods sold, godown stock, sales: taken out of their own groups), the partners'
+the profit), a group "Purchase and Sale" (cost of goods sold, godown stock, sales: taken out of their own groups), the partners'
 group, then the other groups as before.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md)."""
 import functools
@@ -20,11 +20,11 @@ from .db import rs
 _G = {}
 PARTNERS = "3500"
 PARTS = [
-    ("CAPITAL AUR PROFIT", ["3102", "3101", "3100", "3300"], ("31",)),
-    ("PURCHASE AUR SALE", ["5100", "1410", "4100"], ()),
-    ("PARTNERS KA UTHAYA HUA (PERSONAL EXPENSE)", [PARTNERS, "3200"], ("35",)),
+    ("CAPITAL AND PROFIT", ["3102", "3101", "3100", "3300"], ("31",)),
+    ("PURCHASE AND SALE", ["5100", "1410", "4100"], ()),
+    ("PARTNERS' DRAWINGS (PERSONAL EXPENSE)", [PARTNERS, "3200"], ("35",)),
 ]
-REST = "BAQI ACCOUNTS"
+REST = "OTHER ACCOUNTS"
 
 
 def _part(code, partners=()):
@@ -124,13 +124,13 @@ def cfm_order(res):
     for g in eq:
         g["rows"] = sorted(g["rows"], key=lambda r: (CAPITAL_FIRST.index(str(r.get("code"))) if str(r.get("code")) in CAPITAL_FIRST
                                                      else len(CAPITAL_FIRST), str(r.get("code"))))
-        g["name"] = "Capital aur Profit (Equity)"
+        g["name"] = "Capital and Profit (Equity)"
     out = list(eq)
     if ps:
-        out.append(_tot({"code": "PS", "name": "Purchase aur Sale", "type": "mixed",
+        out.append(_tot({"code": "PS", "name": "Purchase and Sale", "type": "mixed",
                          "rows": sorted(ps, key=lambda r: PS.index(str(r.get("code"))) if str(r.get("code")) in PS else 9)}))
     for g in pt:
-        g["name"] = "Partners ka uthaya hua (personal expense)"
+        g["name"] = "Partners' drawings (personal expense)"
     out.extend(pt)
     out.extend(rest)
     return dict(res, groups=out, ordered=True)

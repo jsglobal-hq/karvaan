@@ -94,7 +94,7 @@ def clear(db, user, item_ids, dry=False):
 def api_clear(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     b = ctx.get("body") or {}
     return clear(_G["g"]["DB"], u.get("username"), b.get("item_ids"), bool(b.get("dry")))
 

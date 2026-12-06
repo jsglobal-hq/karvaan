@@ -1,4 +1,5 @@
-"""v15g: the whole ERP works in Pakistan time (Asia/Karachi, UTC+5) on every computer.
+"""v15g: the ERP's time zone. With ERP_TZ set (e.g. Asia/Karachi), the whole ERP works in that zone on every computer;
+without it, the ERP uses the computer's own time zone (or the one in Settings > Region, see erp/i18n.py).
 
 Every module takes "now" and "today" from Python's local time (datetime.now(), date.today()), and the times SQLite
 saves itself (CURRENT_TIMESTAMP, UTC) are shown in local time. So the program's local time must be Pakistan time.
@@ -39,7 +40,10 @@ def _crt_tzset():
 
 def setup():
     """Call once when the program starts. Returns True when the program now runs on Pakistan time."""
-    want = (os.environ.get("ERP_TZ") or "Asia/Karachi").strip()
+    want = (os.environ.get("ERP_TZ") or "").strip()
+    if not want:                                         # no zone asked for: the computer's own time zone
+        STATE.update(offset=offset_now(), how="computer time zone", ok=True)
+        return True
     pk = want in ("Asia/Karachi", WIN_TZ)
     if os.name == "nt":
         os.environ["TZ"] = WIN_TZ if (pk or "/" in want) else want
@@ -59,7 +63,7 @@ def setup():
     off = offset_now()
     STATE.update(offset=off, how=how, ok=(off == PK_OFFSET) if pk else True)
     if not STATE["ok"]:
-        sys.stderr.write("\n WARNING: the ERP could not set Pakistan time. Times are UTC%+.1f, not UTC+5.\n"
+        sys.stderr.write("\n WARNING: the ERP could not set the time zone ERP_TZ asks for (Pakistan). Times are UTC%+.1f, not UTC+5.\n"
                          " Set this computer's time zone to (UTC+05:00) Islamabad, Karachi and start the ERP again.\n\n"
                          % (off / 3600.0))
     return STATE["ok"]
@@ -68,5 +72,6 @@ def setup():
 def describe():
     """One line for the server window: the time the ERP uses now."""
     off = STATE["offset"] if STATE["offset"] is not None else offset_now()
-    return "%s  (UTC%+d%s)" % (dt.datetime.now().strftime("%d-%m-%Y %I:%M %p"), off // 3600,
-                               ", Pakistan time" if off == PK_OFFSET else "  WRONG - should be UTC+5")
+    pk = (os.environ.get("ERP_TZ") or "").strip() in ("Asia/Karachi", WIN_TZ)
+    note = ("  WRONG - should be UTC+5" if pk and off != PK_OFFSET else "")
+    return "%s  (UTC%+g%s)" % (dt.datetime.now().strftime("%d-%m-%Y %I:%M %p"), off / 3600.0, note)

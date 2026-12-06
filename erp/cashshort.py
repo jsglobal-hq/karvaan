@@ -4,7 +4,7 @@ Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 - A counter cannot be closed with less cash than it should have. The user first finds the money: cash given to someone
   (enter it as Cash taken out), a bill paid by bank / JazzCash but saved as cash, a bill made by mistake (delete it in My bills),
   or he puts the missing cash in. Then the counter closes. More cash than the books (over) still closes, as before.
-- Counter user history (owner / manager / accountant): for each user and day - bills and sales (cash, bank / wallet, udhaar),
+- Counter user history (owner / manager / accountant): for each user and day - bills and sales (cash, bank / wallet, credit),
   returns, deleted bills and returns (who deleted, why), cash taken out / paid out, what the drawer should have, counted,
   short / over, and whether the counter was closed.
 - v15u: entries can be moved off an account: each is voided and the same entry is posted again on its own date with the
@@ -178,7 +178,7 @@ def api_close_past(ctx):
 
 
 def _summary_wrap(orig):
-    """v15p2: corrections noted on a past day (a bill that was really udhaar, a refund paid from this drawer, the cash part of a
+    """v15p2: corrections noted on a past day (a bill that was really credit, a refund paid from this drawer, the cash part of a
     bank bill) change what the drawer should have had. amount > 0 = less cash in the drawer."""
     def cash_summary(db, username, day=None):
         s = orig(db, username, day)

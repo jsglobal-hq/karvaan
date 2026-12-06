@@ -367,7 +367,7 @@ def balances(db, user, filename, data, opening_date=None, dry=True, new_parties=
     pt = _table(shs, PARTY_COLS, ("party_id", "name"), ("balance",), prefer=("parties",))
     ct = _table([s for s in shs if not pt or s[0] != pt[0]], CASH_COLS, ("code",), ("balance",), prefer=("cash & bank", "cash and bank"))
     if not pt and not ct:
-        raise ErpError("No heading row found. Parties sheet needs: ERP ID or Party name, Balance, Lena / Dena. "
+        raise ErpError("No heading row found. Parties sheet needs: ERP ID or Party name, Balance, Dr / Cr (or Lena / Dena). "
                        "Cash & Bank sheet needs: Account code, Balance.")
     errs, plan, cash, seen, newp, dups = [], [], [], set(), [], set()
     parties = {r["id"]: dict(r) for r in db.execute("SELECT id, name, kind, credit_days, account_id, active FROM party")}
@@ -412,7 +412,7 @@ def balances(db, user, filename, data, opening_date=None, dry=True, new_parties=
             kind = p["kind"] if p else KINDS.get(_norm(col(r, "kind")))
             side = _side(col(r, "side"), kind, bal)
             if not side:
-                errs.append("Row %d (%s): write Lena or Dena, not '%s'" % (n, name or pid, col(r, "side")))
+                errs.append("Row %d (%s): write Dr or Cr (or Lena / Dena), not '%s'" % (n, name or pid, col(r, "side")))
                 continue
             try:
                 bd = _date(col(r, "bill_date"))
@@ -499,10 +499,10 @@ def balances(db, user, filename, data, opening_date=None, dry=True, new_parties=
            "bills": len(plan) + len(newp), "new_parties": len({_norm(x[1]) for x in newp}),
            "accounts": len(cash), "receivable": rs(rec), "payable": rs(pay), "cash_bank": rs(cb),
            "capital_change": rs(rec - pay + cb), "errors": errs[:MAX_ERR], "more_errors": max(0, len(errs) - MAX_ERR),
-           "list": [{"row": x[0], "party": x[1]["name"], "kind": x[1]["kind"], "amount": x[2], "side": "Lena" if x[3] == "Dr" else "Dena",
+           "list": [{"row": x[0], "party": x[1]["name"], "kind": x[1]["kind"], "amount": x[2], "side": x[3],
                      "bill_no": x[6], "bill_date": x[4].isoformat() if x[4] else "", "credit_days": x[5],
                      "due_date": _due(x)} for x in plan][:400] +
-                    [{"row": x[0], "party": x[1] + " (new)", "kind": x[2], "amount": x[4], "side": "Lena" if x[5] == "Dr" else "Dena", "bill_no": x[7],
+                    [{"row": x[0], "party": x[1] + " (new)", "kind": x[2], "amount": x[4], "side": x[5], "bill_no": x[7],
                       "bill_date": x[6].isoformat() if x[6] else "", "credit_days": x[3],
                       "due_date": _due((x[0], None, x[4], x[5], x[6], x[3], x[7], x[8]))} for x in newp][:200]}
     if errs:

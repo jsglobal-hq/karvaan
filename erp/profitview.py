@@ -135,7 +135,7 @@ def api_items(ctx):
         from .db import today as _t
         td = _t()
     except Exception:
-        td = (dt.datetime.utcnow() + dt.timedelta(hours=5)).date().isoformat()
+        td = dt.date.today().isoformat()
     d2 = _d(g("to"), td)
     d1 = _d(g("from"), d2[:8] + "01")
     if d1 > d2:

@@ -1,17 +1,17 @@
-"""v17pw11 (Manesh, 06-11-2026): counter udhaar and counter cash short.
-1. Counter udhaar lists only the counter's own udhaar customers ("counter pe sirf jo udhaar genuine ho wo dikhe, ye to regular
+"""v17pw11 (Manesh, 06-11-2026): counter credit and counter cash short.
+1. Counter credit lists only the counter's own credit customers ("counter pe sirf jo credit genuine ho wo dikhe, ye to regular
    khate hain"). A party with its own khata - an opening balance, or a sale bill made outside the counter (godown sale, mill
-   trip) - is a regular account: its counter bills on udhaar go to its ledger as before (one account), but it is not shown as
-   counter udhaar (My work, the F3 list with nothing typed, the counter udhaar report). Setting counter_udhaar_skip (party ids)
+   trip) - is a regular account: its counter bills on credit go to its ledger as before (one account), but it is not shown as
+   counter credit (My work, the F3 list with nothing typed, the counter credit report). Setting counter_udhaar_skip (party ids)
    takes more parties out (e.g. KITCHEN EXPENSE); counter_udhaar_keep keeps a regular party in.
 2. A counter closed later (owner / manager, a past day) with less cash than it should have: the short goes to that counter
-   user's own account, never to the shop's Counter Cash Short ("jisne short kiye uske khate mein jane chahiye"). The account is
+   user's own account, never to the shop's Counter Cash Short ("shortages go to the account of the person who was short"). The account is
    setting counter_short_accounts {"username": "account code"}, else the one staff account (24xx) whose name holds the user's
    name. With no account the closing is not saved. More cash than it should have (over) stays as before.
 3. A party that is a shop expense, not a customer (Manesh, 07-11-2026: KITCHEN EXPENSE - "ye dukaan ka kharcha hai, customer se
-   hatao"): setting counter_expense_parties {party id: expense account code}. Every bill made on it from then on (counter udhaar)
+   hatao"): setting counter_expense_parties {party id: expense account code}. Every bill made on it from then on (counter credit)
    moves at once to that expense account (JV: Dr expense / Cr the party), so the party never holds a balance, is not a customer
-   to recover from and is not counter udhaar; a void of such a bill voids its move too. Net profit stays right (the sale and the
+   to recover from and is not counter credit; a void of such a bill voids its move too. Net profit stays right (the sale and the
    expense are the same figure).
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md)."""
 import functools
@@ -34,7 +34,7 @@ def _ids(v):
 
 
 def regular_ids(db):
-    """Parties that keep a khata of their own (not counter udhaar customers)."""
+    """Parties that keep a khata of their own (not counter credit customers)."""
     ids = set()
     try:
         ids |= {r[0] for r in db.execute(
@@ -106,8 +106,8 @@ def _close_past_wrap(orig):
                 if amt < exp:
                     acc = staff_account(db, str(who).strip())
                     if not acc:
-                        raise ErpError("%s ka cash short Rs %s hai. Short counter user ke apne khate mein jata hai, magar %s ka staff account "
-                                       "nahi mila. Admin setting counter_short_accounts mein us ka account code daale, phir close karein."
+                        raise ErpError("%s's cash is short by Rs %s. A counter shortage goes to the counter user's own account, but %s's staff account "
+                                       "was not found. The admin should put that account code in the setting counter_short_accounts, then close."
                                        % (who, format(rs(exp - amt), ",.2f"), who))
         res = orig(db, user, who, day, counted, note, post)
         if acc and isinstance(res, dict) and res.get("journal_id") and (res.get("short_over") or 0) < 0:
@@ -179,7 +179,7 @@ def _today_s(db):
         return today()
     except Exception:
         import datetime as _dt
-        return (_dt.datetime.utcnow() + _dt.timedelta(hours=5)).date().isoformat()
+        return _dt.date.today().isoformat()
 
 
 def _route_sweep(fn):
@@ -208,7 +208,7 @@ def api_conf(ctx):
     from .db import set_setting
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     db = _G["g"]["DB"]
     b = ctx.get("body") or {}
     for key, name in (("udhaar_skip", "counter_udhaar_skip"), ("udhaar_keep", "counter_udhaar_keep")):

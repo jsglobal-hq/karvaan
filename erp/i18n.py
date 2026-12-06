@@ -1,16 +1,24 @@
-"""Languages: sends the translation layer (static/i18n.js) and the word lists (static/i18n/<code>.json).
+"""Languages and region: sends the translation layer (static/i18n.js), the word lists (static/i18n/<code>.json),
+the Settings card for the region (static/region.js) and /api/locale (currency, date format, time zone, default language).
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
 English is the base language of every screen. A word list maps the English text to another language;
-words that are not in the list stay in English. Both files are open before log in (the log in page uses them)."""
+words that are not in the list stay in English. The translation layer, the word lists and /api/locale are open
+before log in (the log in page uses them).
+
+Region settings (Settings > Region): currency (shown in place of "Rs"), date format, time zone (Linux / Mac servers;
+the ERP_TZ environment variable wins when set) and the default language for users who have not picked one."""
 import os
 import re
+import time
 
-from .db import ErpError
+from .db import ErpError, setting
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DIR = os.path.join(HERE, "static", "i18n")
 CODE = re.compile(r"^[a-z]{2,3}$")
+DATE_FORMATS = ("DD-MM-YYYY", "DD/MM/YYYY", "MM/DD/YYYY", "YYYY-MM-DD")
+_G = {}
 
 
 def languages():
@@ -21,7 +29,7 @@ def languages():
 
 def ui_file(ctx):
     ctx["ctype"] = "application/javascript; charset=utf-8"
-    with open(os.path.join(HERE, "static", "i18n.js"), "rb") as f:
+    with open(os.path.join(HERE, "static", ctx["m"].group(1)), "rb") as f:
         return f.read()
 
 
@@ -34,9 +42,51 @@ def word_list(ctx):
         return f.read()
 
 
+def tz_minutes():
+    """Minutes the ERP's local time is ahead of UTC right now."""
+    t = time.time()
+    return int(round((time.mktime(time.localtime(t)) - time.mktime(time.gmtime(t))) / 60.0))
+
+
+def locale(db):
+    fmt = setting(db, "date_format", "DD-MM-YYYY")
+    return {"currency": (setting(db, "currency", "Rs") or "Rs").strip()[:6],
+            "date_format": fmt if fmt in DATE_FORMATS else "DD-MM-YYYY",
+            "timezone": os.environ.get("ERP_TZ") or setting(db, "timezone", "") or "",
+            "tz_min": tz_minutes(),
+            "lang": setting(db, "default_lang", "en") or "en",
+            "languages": ["en"] + languages()}
+
+
+def api_locale(ctx):
+    return locale(_G["DB"])
+
+
+def api_region(ctx):
+    db = _G["DB"]
+    return {"trade_menus": setting(db, "trade_menus", "0") or "0", "bill_urdu": setting(db, "bill_urdu", "0") or "0"}
+
+
+def apply_timezone(db):
+    """Use the time zone from Settings when ERP_TZ is not set (Linux / Mac; Windows keeps the computer's own zone)."""
+    tz = (setting(db, "timezone", "") or "").strip()
+    if not tz or os.environ.get("ERP_TZ") or os.name == "nt" or not hasattr(time, "tzset"):
+        return False
+    os.environ["TZ"] = tz
+    time.tzset()
+    return True
+
+
 def install(g):
     if g.get("_i18n_routes"):
         return
     g["_i18n_routes"] = True
-    g["route"]("GET", "/ui/(i18n\\.js)")(ui_file)
+    _G["DB"] = g["DB"]
+    try:
+        apply_timezone(g["DB"])
+    except Exception:
+        pass
+    g["route"]("GET", "/ui/(i18n\\.js|region\\.js)")(ui_file)
     g["route"]("GET", "/ui/i18n/([a-z]{2,3})\\.json")(word_list)
+    g["route"]("GET", "/api/locale")(api_locale)
+    g["route"]("GET", "/api/region", "any")(api_region)

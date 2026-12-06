@@ -2,7 +2,7 @@
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
 For a day (or a few days):
-1. Counter sales: per counter user - bills, sale, returns, net, how it was paid (cash, card / bank, udhaar), the drawer and its
+1. Counter sales: per counter user - bills, sale, returns, net, how it was paid (cash, card / bank, credit), the drawer and its
    closing; and the counter's posting in short (one line per account, not one per bill).
 2. Sale bills and purchase bills (not counter), with party and amount.
 3. Cash book (Cash in Hand): opening, every entry in / out, closing; and Cash at Counter in short.

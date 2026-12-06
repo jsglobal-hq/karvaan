@@ -1,6 +1,6 @@
 """v18l: the owner / admin may set counter rates below cost: the daily cut and the full rate.
 
-Manesh, 25-11-2026: "mein as a admin new rate set krrha hun wo bhi nhi horhe costing se km hai is wjah se" (atta rates fell
+Manesh, 25-11-2026: "As admin I am setting a new rate and it is refused because it is below cost" (atta rates fell
 below the cost of the stock in hand).
 - POST /api/counter/cuts by the owner / admin: a cut that brings a bag under its cost + transport is accepted. Before the
   cuts are saved, each such item gets the owner's loss permission (setting 'loss_ok:<item id>', as POST /api/loss-ok and the

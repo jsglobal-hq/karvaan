@@ -1,6 +1,6 @@
 /* Karvaan v11c - Counter POS.
    Bill line: Sr | Barcode | Item name | Qty | Sale price | Disc % | Flat disc | Total. After every scan the quantity is asked, then back to the scanner.
-   F2 switch counter, F3 udhaar (bill on a customer's udhaar, receive his cash, who owes how much), F4 sale return (bill number or barcode; cash back or exchange),
+   F2 switch counter, F3 credit (bill on a customer's credit, receive his cash, who owes how much), F4 sale return (bill number or barcode; cash back or exchange),
    F6 counter cash (cash taken out, closing), F7 payment window (v15n: cash + card + bank / other in one bill, change, saved and printed),
    Shift+F7 mill pickup (paid here, goods lifted at the mill), F8 reprint, F9 receipt printing on / off.
    v15n: every line shows its purchase price; the counter may type the sale price (never below the purchase price), and an item with no
@@ -36,8 +36,8 @@
     return /(^|[+,\s])(owner|admin|manager)($|[+,\s])/.test(r);
   }
   function noName(v) {
-    return /^\d+$/.test(v) ? 'Barcode ' + v + ' kisi item par nahi laga. Sahi barcode scan karein, ya owner / manager se is item par barcode lagwayein.'
-      : 'Naam se item dhoondna band hai. Item ka barcode scan karein ya barcode number likh kar Enter dabayein.';
+    return /^\d+$/.test(v) ? 'Barcode ' + v + ' is not on any item. Scan the right barcode, or ask the owner / manager to put a barcode on this item.'
+      : 'Searching items by name is off. Scan the item\'s barcode or type the barcode number and press Enter.';
   }
 
   var css = D.createElement('style');
@@ -129,27 +129,27 @@
   function heldBar() {
     var hs = heldMine(); if (!hs.length || !P || P.mode !== 'sale') return '';
     return '<div class="p2-held"><b>HOLD par ' + hs.length + ' bill:</b>' + hs.map(function (h, k) {
-      return '<a class="p2-hchip" onclick="p2Recall(' + h.id + ')" title="Wapas laane ke liye click">' + esc(h.at) + ' &middot; ' + h.n + ' item &middot; Rs ' + fm(h.total) +
+      return '<a class="p2-hchip" onclick="p2Recall(' + h.id + ')" title="Click to bring it back">' + esc(h.at) + ' &middot; ' + h.n + ' item &middot; Rs ' + fm(h.total) +
         (h.cust ? ' &middot; ' + esc(h.cust.name) : '') + '</a>';
     }).join('') + '<span class="muted" style="font-weight:400">Click = wapas lao &middot; Shift+F2 = hold / wapas</span></div>';
   }
   W.p2Recall = function (id) {
     if (!P || !$('p2q')) return;
     if (P.mode !== 'sale') { msg('Pehle F4 se sale par wapas aayein, phir hold wala bill lein.', false); return; }
-    if (P.credit && inHand()) { msg('Exchange bill chal raha hai. Pehle use poora karein.', false); return; }
-    if (recall(id)) { draw(); msg('Hold wala bill wapas aa gaya. Scan karte rahein ya payment lein.', true); }
+    if (P.credit && inHand()) { msg('An exchange bill is open. Finish it first.', false); return; }
+    if (recall(id)) { draw(); msg('The held bill is back. Keep scanning or take payment.', true); }
   };
   W.p2Hold = function () {
     if (!P || !$('p2q')) return;
     if (P.mode !== 'sale') { msg('Hold sirf sale ke bill ka hota hai.', false); return; }
     if (inHand()) {
-      if (P.credit) { msg('Exchange (return credit) wala bill hold nahi hota. Pehle use poora karein.', false); beep(); return; }
+      if (P.credit) { msg('An exchange (return credit) bill cannot be held. Finish it first.', false); beep(); return; }
       var h = holdNow(false); draw();
-      msg('Bill HOLD par rakh diya (' + h.n + ' item, Rs ' + fm(h.total) + '). Agla customer scan karein. Wapas laane ke liye Shift+F2 ya upar hold wale bill par click.', true);
+      msg('Bill put on HOLD (' + h.n + ' item, Rs ' + fm(h.total) + '). Scan the next customer. To bring it back press Shift+F2 or click the held bill at the top.', true);
       return;
     }
     var hs = heldMine();
-    if (!hs.length) { msg('Koi bill hold par nahi hai.', false); return; }
+    if (!hs.length) { msg('No bill is on hold.', false); return; }
     W.p2Recall(hs[hs.length - 1].id);
   };
   setInterval(saveCur, 1000);
@@ -174,7 +174,7 @@
          state: 'scan', bill: null, rlines: [], busy: false, cashOpen: false, mill: null, cust: null, udOpen: false, ud: null, billsOpen: false};
     var back = mode === 'sale' && restoreCur();          // v15q: the bill that was in hand comes back
     draw();
-    if (back) msg('Pichla bill wapas aa gaya (' + P.lines.length + ' item). Scan karte rahein ya payment lein. * Enter = cancel.', true);
+    if (back) msg('The last bill is back (' + P.lines.length + ' item). Scan karte rahein ya payment lein. * Enter = cancel.', true);
     if (mode === 'return' && W.__p2RetBill) { var nb = W.__p2RetBill; W.__p2RetBill = null; loadReturnBill(nb); }   // v13j: Return from My bills
   };
 
@@ -187,10 +187,10 @@
   function band() {
     var other = P.counter === 'retail' ? 'wholesale' : 'retail', ret = P.mode === 'return', mill = !ret && P.mill, cu = !ret && P.cust;
     return '<div class="p2-band p2-' + (ret ? 'return' : mill ? 'mill' : cu ? 'udhaar' : P.counter) + '"><span class="p2-badge">' +
-      (ret ? 'SALE RETURN' : mill ? 'MILL PICKUP - ' + esc(P.info.name.toUpperCase()) : cu ? 'UDHAAR - ' + esc(cu.name) : esc(P.info.name.toUpperCase())) + '</span>' +
+      (ret ? 'SALE RETURN' : mill ? 'MILL PICKUP - ' + esc(P.info.name.toUpperCase()) : cu ? 'CREDIT - ' + esc(cu.name) : esc(P.info.name.toUpperCase())) + '</span>' +
       '<span>' + esc(P.info.user) + ' &middot; ' + esc(dmy(P.info.date)) + '</span>' +
       (P.info.can_choose ? fk('F2', esc(P.info.counters[other])) : '') +
-      fk('F3', 'credit (udhaar)') + fk('F4', ret ? 'back to sale' : 'sale return') +
+      fk('F3', 'on credit') + fk('F4', ret ? 'back to sale' : 'sale return') +
       (ret ? '' : fk('F7', 'payment: cash / card / bank', true) + fk('Shift+F7', mill ? 'normal sale (from the shop)' : 'mill pickup (goods from the mill)', !!mill)) +
       (ret ? '' : fk('Shift+F2', 'hold bill')) + fk('F6', 'counter cash') + fk('F8', 'reprint') +
       '<span class="p2-hint" style="cursor:pointer" onclick="p2Bills()"><span class="p2-k">F10</span> my bills</span>' +
@@ -199,9 +199,9 @@
       (mill ? '<div class="p2-millbar">Customer pays here and lifts the goods at the mill:<select id="p2mill" onchange="p2SetMill(this.value)">' +
         (P.info.mills || []).map(function (m) { return '<option value="' + m.id + '"' + (String(m.id) === String(P.mill) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') +
         '</select><span style="font-weight:400">The shop stock is not touched. Two slips print: one for the customer, one for the mill.</span></div>' : '') +
-      (cu ? '<div class="p2-udbar"><b>Udhaar bill for ' + esc(cu.name) + (cu.phone ? ' (' + esc(cu.phone) + ')' : '') + '</b><span>Owes now Rs ' + fm(cu.owes) +
+      (cu ? '<div class="p2-udbar"><b>Credit bill for ' + esc(cu.name) + (cu.phone ? ' (' + esc(cu.phone) + ')' : '') + '</b><span>Owes now Rs ' + fm(cu.owes) +
         (cu.limit ? ' &middot; limit Rs ' + fm(cu.limit) : '') + '</span><span>Cash now can be 0 or part of the bill.</span>' +
-        '<a class="l" onclick="p2UdDrop()">Not on udhaar</a></div>' : '');
+        '<a class="l" onclick="p2UdDrop()">Not on credit</a></div>' : '');
   }
   function redrawBand() {
     var b = D.querySelector('#p2box .p2-band'); if (!b) return;
@@ -235,26 +235,26 @@
     var open = true; try { open = localStorage.getItem('p2_guide') !== '0'; } catch (x) {}
     var li = function (t) { return '<li style="margin:3px 0">' + t + '</li>'; }, b = function (t) { return '<b>' + t + '</b>'; };
     var body = P.mode === 'return'
-      ? li('Customer ke paas bill ho to upar ' + b('Bill no.') + ' likh kar Enter: us bill ki cheezein aa jayengi, har line par wapas aane wali qty likhein.') +
-        li('Bill na ho to item ka ' + b('barcode scan') + ' karein, phir qty likh kar Enter.') +
-        li('Sab likh kar ' + b('khaali box par Enter') + ': phir Enter = paise wapas, ' + b('E') + ' = badle mein doosra maal, Esc = wapas.') +
-        li(b('F4') + ' = wapas sale par.')
-      : li('Item ka ' + b('barcode scan') + ' karein. Scanner na parhe to barcode ka ' + b('number likh kar Enter') + '.') +
-        li('Item bill mein aate hi ' + b('Qty') + ' wala box khulta hai: qty likh kar Enter. Ek hi piece ho to sirf Enter.') +
-        (nameOk() ? li('Aap (owner / manager) item ka naam likh kar bhi dhoondh sakte hain.')
-          : li('Naam se item nahi milta. Item par barcode na ho to manager ko bulayein.')) +
-        li('Chhote number wale item (jaise 5, 21) ka number likhne se pehle, pichhle item ki qty par ' + b('Enter') + ' zaroor dabayein.') +
-        li('Ghalat item: line chun kar ' + b('Del') + ', ya ' + b('-') + ' likh kar Enter (aakhri line hatao). ' + b('*') + ' Enter = poora bill cancel.') +
-        li('Bill poora ho to ' + b('khaali box par Enter') + ', customer ne jitne paise diye wo likh kar Enter: bill save aur print, baqi paise screen par.') +
-        li(b('F7') + ' payment screen: bill ki raqam saamne aati hai. Cash likhein; card ya bank / Easypaisa se aaye to us ki raqam aur account chunein (aadha cash aadha card bhi). ' +
-          'Baqi paise khud nikalte hain. Enter = bill save aur print.') +
-        li('Har line par ' + b('Purchase') + ' price dikhti hai. Sale price khud likh sakte hain, magar purchase se kam nahi. Jis item ka rate nahi laga, us ka rate likhna zaroori hai.') +
-        li(b('Shift+F7') + ' mill pickup: customer paise yahan counter par deta hai aur maal mill (mill) se uthata hai. Shift+F7 dabayein (ya upar "mill pickup" par click), mill chunein, ' +
-          'phir maal scan karke bill banayein. Wapas normal sale ke liye phir Shift+F7.') +
-        li(b('Bill hold') + ': bill bana rahe hon aur koi aur cheez kholni ho (doosri screen, F4 return, F2 counter) to bill khud HOLD rehta hai, wapas aate hi aa jata hai. ' +
-          b('Shift+F2') + ' = bill hold kar ke agla customer; ' + b('Shift+F2') + ' dobara (ya upar hold wale bill par click) = wapas.') +
-        li(b('Beech mein cash dena') + ' (seth / owner ko): ' + b('F6') + ' > Cash taken out now, raqam aur naam likhein. Counter band nahi hota. ' + b('Close counter sirf raat ko') + ', din ki aakhri closing.') +
-        li(b('F3') + ' udhaar, ' + b('F4') + ' sale return, ' + b('F6') + ' counter cash, ' + b('F8') + ' bill dobara print, ' + b('F10') + ' mere bills. Ye sab upar wali patti par click karke bhi khulte hain.');
+      ? li('If the customer has the bill, type the ' + b('Bill no.') + ' above and press Enter: that bill\'s items come in; write the qty coming back on each line.') +
+        li('Without a bill, ' + b('scan the item\'s barcode') + ', then write the qty and press Enter.') +
+        li('When everything is written, ' + b('press Enter on the empty box') + ': then Enter = money back, ' + b('E') + ' = other goods in exchange, Esc = back.') +
+        li(b('F4') + ' = back to sale.')
+      : li(b('Scan the item\'s barcode') + '. If the scanner cannot read it, ' + b('type the number and press Enter') + '.') +
+        li('As soon as the item is on the bill, the ' + b('Qty') + ' box opens: write the qty and press Enter. For a single piece just press Enter.') +
+        (nameOk() ? li('You (owner / manager) can also search for an item by typing its name.')
+          : li('Items cannot be found by name. If an item has no barcode, call the manager.')) +
+        li('Before typing the number of an item with a short number (like 5, 21), be sure to press ' + b('Enter') + ' on the last item\'s qty.') +
+        li('Wrong item: choose the line and press ' + b('Del') + ', or type ' + b('-') + ' and press Enter (removes the last line). ' + b('*') + ' Enter = cancel the whole bill.') +
+        li('When the bill is complete, ' + b('press Enter on the empty box') + ', write the money the customer gave and press Enter: the bill is saved and printed, and the change shows on the screen.') +
+        li(b('F7') + ' payment screen: the bill amount is shown. Write the cash; for card or bank / mobile wallet, write that amount and choose the account (half cash, half card works too). ' +
+          'The change is worked out by itself. Enter = save and print the bill.') +
+        li('Each line shows the ' + b('Purchase') + ' price. You can write the sale price yourself, but not below purchase. An item with no rate must have its rate written.') +
+        li(b('Shift+F7') + ' mill pickup: the customer pays here at the counter and picks up the goods from the mill. Press Shift+F7 (or click "mill pickup" above), choose the mill, ' +
+          'then scan the goods and make the bill. Press Shift+F7 again to go back to a normal sale.') +
+        li(b('Bill hold') + ': if you open something else while making a bill (another screen, F4 return, F2 counter), the bill stays on HOLD by itself and comes back when you return. ' +
+          b('Shift+F2') + ' = hold the bill and serve the next customer; ' + b('Shift+F2') + ' again (or click the held bill above) = back.') +
+        li(b('Giving cash during the day') + ' (to the owner): ' + b('F6') + ' > Cash taken out now, write the amount and the name. The counter is not closed. ' + b('Close counter only at night') + ', the last closing of the day.') +
+        li(b('F3') + ' credit, ' + b('F4') + ' sale return, ' + b('F6') + ' counter cash, ' + b('F8') + ' print the bill again, ' + b('F10') + ' my bills. All of these also open by clicking the bar at the top.');
     return '<details class="card p2-guide"' + (open ? ' open' : '') + ' style="margin-top:10px" ontoggle="try{localStorage.setItem(\'p2_guide\',this.open?\'1\':\'0\')}catch(x){}">' +
       '<summary style="cursor:pointer;font-weight:bold">Hidayat: counter kaise chalayein</summary><ol style="margin:8px 0 0 18px;padding:0">' + body + '</ol></details>';
   }
@@ -263,7 +263,7 @@
     if (P.mode === 'return') return k('Bill no. + Enter', 'loads the bill') + k('Scan', 'adds the item, then type the quantity') + k('Enter', 'on an empty box: refund') +
       k('E', 'at the refund: exchange for other goods') + k('Del', 'removes the chosen line') + k('Esc', 'one step back');
     return k('Scan', 'adds the item, then type the quantity and Enter') + k('Tab', 'from Qty goes to Disc % and Flat disc') + (nameOk() ? k('Name + Enter', 'search list, &uarr; &darr; Enter') : k('Barcode no. + Enter', 'when the scanner does not read it')) +
-      k('F3', 'udhaar: bill on a customer\'s udhaar, receive his cash, who owes') + k('F7', 'payment: cash + card + bank, change, save and print') + k('Shift+F7', 'mill pickup: paid here, goods lifted at the mill') +
+      k('F3', 'udhaar: bill on a customer\'s credit, receive his cash, who owes') + k('F7', 'payment: cash + card + bank, change, save and print') + k('Shift+F7', 'mill pickup: paid here, goods lifted at the mill') +
       k('&uarr; &darr;', 'choose a line') + k('Del', 'removes the chosen line') + k('-', 'Enter: removes the last line') + k('*', 'Enter: cancels the bill') +
       k('Enter', 'on an empty box: cash received; type the amount, Enter = bill saved and printed') + k('F10', 'my bills: view, reprint or return a bill');
   }
@@ -326,7 +326,7 @@
   function priceSet(el, loud) {
     var l = line(+el.dataset.i); if (!l) return true;
     var p = r2(n0(el.value));
-    if (!(p > 0)) { if (loud) { msg(l.need ? l.item + ': sale price likhein (purchase Rs ' + f2(l.floor) + ' se kam nahi), phir Enter.' : 'Rate must be above zero', false); beep(); } el.value = l.price > 0 ? r2(l.price) : ''; return false; }
+    if (!(p > 0)) { if (loud) { msg(l.need ? l.item + ': write the sale price (purchase Rs ' + f2(l.floor) + ' ), then Enter.' : 'Rate must be above zero', false); beep(); } el.value = l.price > 0 ? r2(l.price) : ''; return false; }
     if (l.floor && p < l.floor) { if (loud) { msg(l.item + ': rate cannot go below Rs ' + f2(l.floor) + ' (purchase price).', false); beep(); } el.value = l.price > 0 ? r2(l.price) : ''; return false; }
     var lst = l.list != null ? l.list : l.price;
     if (!l.floor && p < lst) { if (loud) { msg(l.item + ': purchase price not known, so the rate cannot go below Rs ' + f2(lst) + '.', false); beep(); } el.value = r2(l.price); return false; }
@@ -360,11 +360,11 @@
     var i = P.lines.length - 1; P.sel = -1; P.waitL = P.lines[i];      // v14h: this line waits for its qty
     drawLines(); drawSum();
     if (it.needs_rate) {        // v15n: no counter rate (or it is below the purchase price): the counter types the sale price first
-      msg(it.item + ': is ka counter rate nahi laga. Sale price likhein (purchase Rs ' + f2(it.floor) + ' se kam nahi) aur Enter, phir qty.', true);
+      msg(it.item + ': this item has no counter rate. Write the sale price (not below the purchase of Rs ' + f2(it.floor) + ' ) and Enter, then the qty.', true);
       var rp = $('p2pp' + i); if (rp) { rp.focus(); rp.select(); } return;
     }
     if (pk && it.pack_qty) msg(it.item + ': is barcode par ' + it.pack_label + ' (1 scan = ' + pk + ' ' + (it.pack_unit || 'PCS') + ') x Rs ' + f2(it.price) + ' = Rs ' + f2(r2(pk * it.price)) +
-      '. Enter = ' + pk + ' ' + (it.pack_unit || 'PCS') + '; zyada carton hon to kitne likh kar Enter.', true);       // v15r
+      '. Enter = ' + pk + ' ' + (it.pack_unit || 'PCS') + '; for more cartons write how many and press Enter.', true);       // v15r
     else if (pk) msg(it.item + ' ' + it.pack_label + ' packet = ' + pk + ' KG x Rs ' + f2(it.price) + '/KG = Rs ' + f2(r2(pk * it.price)) + ' - type how many packets and press Enter', true);
     else msg(it.item + ' Rs ' + f2(it.price) + ' - type the quantity and press Enter', true);
     var q = $('p2qty' + i); if (q) { q.focus(); q.select(); }
@@ -470,7 +470,7 @@
       '<tr class="big"><td>Net bill</td><td class="r">' + fm(t.total) + '</td></tr>' +
       (t.credit ? '<tr><td>Less return credit</td><td class="r">- ' + f2(t.credit) + '</td></tr><tr class="big"><td>' + (t.due >= 0 ? 'Cash due' : 'Cash back') + '</td><td class="r">' + fm(Math.abs(t.due)) + '</td></tr>' : '') +
       payRow() +
-      '<tr><td>' + (P.cust ? (pm().key === '0' ? 'Cash paid now (rest on udhaar)' : 'Paid now by ' + esc(pm().label) + ' (rest on udhaar)') : (pm().key === '0' ? 'Cash received' : 'Ref / TID / last 4 (optional)')) + '</td><td class="r"><input id="p2cashin" autocomplete="off"' + (pm().key === '0' || P.cust ? ' inputmode="decimal"' : '') + ' placeholder="' + (P.cust ? '0' : pm().key !== '0' ? 'Rs ' + fm(Math.max(t.due, 0)) + ' by ' + esc(pm().label) : t.due > 0 ? 'Type amount' : '0') + '"' + (P.state === 'cash' ? '' : ' disabled') + '></td></tr>' +
+      '<tr><td>' + (P.cust ? (pm().key === '0' ? 'Cash paid now (rest on credit)' : 'Paid now by ' + esc(pm().label) + ' (rest on credit)') : (pm().key === '0' ? 'Cash received' : 'Ref / TID / last 4 (optional)')) + '</td><td class="r"><input id="p2cashin" autocomplete="off"' + (pm().key === '0' || P.cust ? ' inputmode="decimal"' : '') + ' placeholder="' + (P.cust ? '0' : pm().key !== '0' ? 'Rs ' + fm(Math.max(t.due, 0)) + ' by ' + esc(pm().label) : t.due > 0 ? 'Type amount' : '0') + '"' + (P.state === 'cash' ? '' : ' disabled') + '></td></tr>' +
       '<tr><td>Change</td><td class="r chg" id="p2chg">' + (P.lastChange != null && P.state === 'done' ? fm(P.lastChange) : '-') + '</td></tr></table>' +
       '<div class="muted" style="margin-top:6px" id="p2today">' + todayLine() + '</div>';
     var bd = $('p2bd');
@@ -482,13 +482,13 @@
   function todayLine() {
     var c = P.info.cash || {};
     return 'Today: ' + (c.bills || 0) + ' bills, cash Rs ' + fm(c.sales) + (c.returns ? ', returns Rs ' + fm(c.returns) : '') +
-      (c.udhaar_given ? ', udhaar given Rs ' + fm(c.udhaar_given) : '') + (c.received ? ', udhaar received Rs ' + fm(c.received) : '') +
+      (c.udhaar_given ? ', credit given Rs ' + fm(c.udhaar_given) : '') + (c.received ? ', credit received Rs ' + fm(c.received) : '') +
       (c.taken_out ? ', taken out Rs ' + fm(c.taken_out) : '') + (c.paid_out ? ', paid out Rs ' + fm(c.paid_out) : '') +
       '. Cash in drawer should be Rs ' + fm(c.expected) + '.' + (c.non_cash && c.non_cash.length ? ' Not in the drawer: ' + c.non_cash.map(function (x) { return x.method + ' Rs ' + fm(x.amount); }).join(', ') + '.' : '');
   }
   function noRate() {          // v15n: a line whose sale price is not typed yet
     var l = P.lines.filter(function (x) { return !(x.price > 0); })[0]; if (!l) return false;
-    msg(l.item + ': sale price likhein (purchase Rs ' + f2(l.floor) + ' se kam nahi), phir payment.', false); beep();
+    msg(l.item + ': write the sale price (purchase Rs ' + f2(l.floor) + ' ), then payment.', false); beep();
     var e = $('p2pp' + P.lines.indexOf(l)); if (e) { e.focus(); e.select(); }
     return true;
   }
@@ -498,7 +498,7 @@
     P.state = 'cash'; drawSum();
     var c = $('p2cashin'); c.disabled = false; c.value = ''; c.focus();
     var t = totals();
-    if (P.cust) { msg('Udhaar bill for ' + P.cust.name + ': Rs ' + fm(t.total) + '. Type the cash he pays now and Enter (Enter on empty = all on udhaar). Esc = back to items.', true); return; }
+    if (P.cust) { msg('Credit bill for ' + P.cust.name + ': Rs ' + fm(t.total) + '. Type the cash he pays now and Enter (Enter on empty = all on credit). Esc = back to items.', true); return; }
     msg('Net bill Rs ' + fm(t.total) + (t.credit ? ', less return Rs ' + fm(t.credit) + (t.due >= 0 ? ' = due Rs ' + fm(t.due) : ' = give back Rs ' + fm(-t.due)) : '') +
       '. Type the cash the customer gave, then Enter: the bill is saved and printed. Esc = back to items.', true);
   }
@@ -521,7 +521,7 @@
       var cb = D.querySelector('.p2-credit'); if (cb) cb.remove();
       drawSum(); $('p2chg').textContent = fm(r.change);
       if (r.customer) {
-        msg('Saved udhaar bill ' + r.number + ' Rs ' + fm(r.total) + ' for ' + r.customer + ': ' + (m.key !== '0' ? r.pay_method : 'cash') + ' Rs ' + fm(r.paid) + ', udhaar Rs ' + fm(r.udhaar) +
+        msg('Saved credit bill ' + r.number + ' Rs ' + fm(r.total) + ' for ' + r.customer + ': ' + (m.key !== '0' ? r.pay_method : 'cash') + ' Rs ' + fm(r.paid) + ', credit Rs ' + fm(r.udhaar) +
           (r.change > 0 ? ', give back Rs ' + fm(r.change) : '') + '. ' + r.customer + ' now owes Rs ' + fm(r.owes) + '. Scan for the next customer.' +
           (r.warnings && r.warnings.length ? ' NOTE: ' + r.warnings.join(' | ') : ''), true);
         if (printOn()) print(r.id, null);
@@ -579,7 +579,7 @@
   function p7calc() {
     var t = totals(), due = P.cust ? t.total : t.due, cash = p7v('p7cash'), card = p7v('p7card'), bank = p7v('p7bank'), non = r2(card + bank), paid = r2(cash + non);
     var o = {t: t, due: r2(due), cash: cash, card: card, bank: bank, non: non, paid: paid, left: 0, change: 0, udhaar: 0, err: ''};
-    if (non > Math.max(o.due, 0) + 0.001) o.err = 'Card + bank (Rs ' + fm(non) + ') bill (Rs ' + fm(Math.max(o.due, 0)) + ') se zyada hai. Baqi paise sirf cash se diye jaate hain.';
+    if (non > Math.max(o.due, 0) + 0.001) o.err = 'Card + bank (Rs ' + fm(non) + ') bill (Rs ' + fm(Math.max(o.due, 0)) + '). Change can only be given in cash.';
     if (P.cust) { var pd = Math.min(paid, o.due); o.udhaar = r2(Math.max(o.due - paid, 0)); o.change = r2(Math.max(paid - o.due, 0)); o.paidNow = r2(pd); }
     else if (o.due <= 0) { o.change = r2(-o.due + cash); }
     else { o.left = r2(Math.max(o.due - paid, 0)); o.change = o.left > 0 ? 0 : r2(paid - o.due); }
@@ -588,9 +588,9 @@
   function p7draw() {
     var o = p7calc(), el = $('p7res'); if (!el) return;
     el.innerHTML = (P.cust
-      ? '<div class="ok"><small>Abhi mile</small><b>' + fm(o.paidNow) + '</b></div><div class="due"><small>Udhaar is bill par</small><b>' + fm(o.udhaar) + '</b></div>'
+      ? '<div class="ok"><small>Abhi mile</small><b>' + fm(o.paidNow) + '</b></div><div class="due"><small>Credit is bill par</small><b>' + fm(o.udhaar) + '</b></div>'
       : '<div class="ok"><small>Mile (paid)</small><b>' + fm(o.paid) + '</b></div><div class="' + (o.left > 0 ? 'due' : 'ok') + '"><small>Baqi (remaining)</small><b>' + fm(o.left) + '</b></div>') +
-      '<div class="chg"><small>' + (o.due < 0 && !P.cust ? 'Customer ko wapas' : 'Change (wapas)') + '</small><b>' + fm(o.change) + '</b></div>';
+      '<div class="chg"><small>' + (o.due < 0 && !P.cust ? 'To give back to the customer' : 'Change') + '</small><b>' + fm(o.change) + '</b></div>';
     var m = $('p7msg'); if (m) { m.textContent = o.err || ''; m.className = o.err ? 'msg e' : 'msg k'; m.style.display = o.err ? '' : 'none'; }
   }
   W.p2PayOpen = function () {
@@ -602,9 +602,9 @@
     function opts(list, pick) { return list.map(function (m) { return '<option value="' + esc(m.key) + '"' + (m.key === pick ? ' selected' : '') + '>' + esc(m.label) + '</option>'; }).join(''); }
     var noNon = ex || !pm2.any;
     var box = D.createElement('div'); box.className = 'p7-ov'; box.id = 'p7';
-    box.innerHTML = '<div class="p7" role="dialog" aria-label="Payment"><h3>Payment (F7)' + (P.cust ? ' &middot; udhaar: ' + esc(P.cust.name) : '') + (P.mill ? ' &middot; mill pickup' : '') + '</h3>' +
-      '<div class="p7-tot"><span><small>' + (P.cust ? 'Bill' : t.credit ? 'Bill ' + fm(t.total) + ' &minus; return ' + fm(t.credit) + ' =' : 'Bill ki raqam') + '</small></span>' +
-      '<span class="big">Rs ' + fm(Math.abs(due)) + '</span>' + (due < 0 && !P.cust ? '<small>customer ko wapas dene hain</small>' : '') +
+    box.innerHTML = '<div class="p7" role="dialog" aria-label="Payment"><h3>Payment (F7)' + (P.cust ? ' &middot; credit: ' + esc(P.cust.name) : '') + (P.mill ? ' &middot; mill pickup' : '') + '</h3>' +
+      '<div class="p7-tot"><span><small>' + (P.cust ? 'Bill' : t.credit ? 'Bill ' + fm(t.total) + ' &minus; return ' + fm(t.credit) + ' =' : 'Bill amount') + '</small></span>' +
+      '<span class="big">Rs ' + fm(Math.abs(due)) + '</span>' + (due < 0 && !P.cust ? '<small>to give back to the customer</small>' : '') +
       '<small>' + t.items + ' items &middot; qty ' + fm(t.qty) + '</small></div>' +
       '<table><tr><td class="l">Cash received</td><td><input id="p7cash" class="amt" inputmode="decimal" autocomplete="off" placeholder="0"></td><td class="muted">customer ne jitna cash diya</td></tr>' +
       (noNon ? '' :
@@ -612,9 +612,9 @@
         '<td><select id="p7cardm">' + opts(pm2.card) + '</select> <input id="p7cardr" class="ref" autocomplete="off" placeholder="last 4 / ref"></td></tr>' +
         '<tr><td class="l">Bank / other</td><td><input id="p7bank" class="amt" inputmode="decimal" autocomplete="off" placeholder="0"></td>' +
         '<td><select id="p7bankm">' + opts(pm2.other) + '</select> <input id="p7bankr" class="ref" autocomplete="off" placeholder="TID / ref"></td></tr>') +
-      '</table>' + (ex ? '<div class="muted" style="margin-top:6px">Return ke badle wala bill sirf cash mein hota hai.</div>' : !pm2.any ? '<div class="muted" style="margin-top:6px">Card / bank ke account abhi set nahi (owner: Counter cash report &gt; Other ways to pay).</div>' : '') +
+      '</table>' + (ex ? '<div class="muted" style="margin-top:6px">A bill in exchange for a return is cash only.</div>' : !pm2.any ? '<div class="muted" style="margin-top:6px">Card / bank accounts are not set up yet (owner: Counter cash report &gt; Other ways to pay).</div>' : '') +
       '<div class="p7-res" id="p7res"></div><div id="p7msg" class="msg k"></div>' +
-      '<div class="muted">Enter: agle khaane mein (baqi raqam khud aa jaati hai); poore paise ho jaayen to Enter = bill save aur print. Esc = wapas bill par.</div>' +
+      '<div class="muted">Enter: next box (the rest fills in by itself); once fully paid, Enter = save and print the bill. Esc = back to the bill.</div>' +
       '<div class="p7-btn"><button type="button" id="p7ok">Confirm &amp; print (Enter)</button><button type="button" class="sec2" id="p7no">Back (Esc)</button></div></div>';
     ($('p2box') || D.body).appendChild(box);
     P.payOpen = true;
@@ -625,7 +625,7 @@
     box.onclick = function (e) { if (e.target === box) W.p2PayClose(); };
     p7draw();
     var c = $('p7cash'); c.focus();
-    msg('Payment: Rs ' + fm(Math.abs(due)) + '. Cash likhein; card / bank ho to Enter se aage. Esc = wapas.', true);
+    msg('Payment: Rs ' + fm(Math.abs(due)) + '. Write the cash; for card / bank press Enter to go on. Esc = back.', true);
   };
   W.p2PayClose = function () { var b = $('p7'); if (b) b.remove(); if (P) { P.payOpen = false; setTimeout(focusMain, 0); } };
   function p7Key(e) {
@@ -654,7 +654,7 @@
     if (o.card > 0) pays.push({method: $('p7cardm').value, amount: o.card, ref: ($('p7cardr').value || '').trim()});
     if (o.bank > 0) pays.push({method: $('p7bankm').value, amount: o.bank, ref: ($('p7bankr').value || '').trim()});
     var t = o.t;
-    P.busy = true; if (m) { m.textContent = 'Bill save ho raha hai...'; m.className = 'msg k'; m.style.display = ''; }
+    P.busy = true; if (m) { m.textContent = 'Saving the bill...'; m.className = 'msg k'; m.style.display = ''; }
     $('p7ok').disabled = true;
     send('/api/pos2/sale', {counter: P.counter, lines: P.lines.map(function (l) { var x = {item_id: l.id, qty: l.qty, disc_pct: n0(l.dp), disc_flat: n0(l.flat)}; if (l.list != null && l.price !== l.list) x.rate = l.price; return x; }),
       discount: t.bill, payments: pays, return_id: P.credit ? P.credit.id : null, mill_id: P.mill || null, party_id: P.cust ? P.cust.id : null}).then(function (r) {
@@ -664,7 +664,7 @@
       var cb = D.querySelector('.p2-credit'); if (cb) cb.remove();
       drawSum(); if ($('p2chg')) $('p2chg').textContent = fm(r.change);
       var parts = (r.payments || []).map(function (x) { return x.method + ' ' + fm(x.amount); }).join(' + ');
-      msg('Saved bill ' + r.number + ' Rs ' + fm(r.total) + (parts ? ' (' + parts + ')' : '') + (r.customer ? ', udhaar Rs ' + fm(r.udhaar) + ', ' + r.customer + ' now owes Rs ' + fm(r.owes) : '') +
+      msg('Saved bill ' + r.number + ' Rs ' + fm(r.total) + (parts ? ' (' + parts + ')' : '') + (r.customer ? ', credit Rs ' + fm(r.udhaar) + ', ' + r.customer + ' now owes Rs ' + fm(r.owes) : '') +
         (r.change > 0 ? '. CHANGE: Rs ' + fm(r.change) : '') + (r.mill ? '. MILL PICKUP from ' + r.mill + ': give the customer both slips' : '') + '. Scan for the next customer.' +
         (r.warnings && r.warnings.length ? ' NOTE: ' + r.warnings.join(' | ') : ''), true);
       if (printOn()) print(r.id, o.cash > 0 ? o.cash : null);
@@ -723,9 +723,9 @@
     var el = $('p2sum'); if (!el) return;
     var n = P.rlines.filter(function (l) { return n0(l.qty) > 0; }).length;
     el.innerHTML = '<table>' + (P.bill ? '<tr><td>Bill</td><td class="r"><b>' + esc(P.bill.number) + '</b><br><small>' + esc(dmy(P.bill.date)) + ' Rs ' + fm(P.bill.total) + '</small></td></tr>' : '') +
-      (P.bill && P.bill.customer ? '<tr><td>Udhaar of</td><td class="r"><b>' + esc(P.bill.customer) + '</b></td></tr>' : '') +
-      '<tr><td>Items coming back</td><td class="r">' + n + '</td></tr><tr class="big"><td>' + (P.bill && P.bill.customer ? 'Off udhaar' : 'Refund') + '</td><td class="r">' + fm(rTotal()) + '</td></tr></table>' +
-      (P.bill && P.bill.customer ? '<div class="row" style="margin-top:10px;gap:6px"><button type="button" onclick="p2RSave(\'udhaar\')">Take off his udhaar (Enter)</button></div>' :
+      (P.bill && P.bill.customer ? '<tr><td>Credit of</td><td class="r"><b>' + esc(P.bill.customer) + '</b></td></tr>' : '') +
+      '<tr><td>Items coming back</td><td class="r">' + n + '</td></tr><tr class="big"><td>' + (P.bill && P.bill.customer ? 'Off credit' : 'Refund') + '</td><td class="r">' + fm(rTotal()) + '</td></tr></table>' +
+      (P.bill && P.bill.customer ? '<div class="row" style="margin-top:10px;gap:6px"><button type="button" onclick="p2RSave(\'udhaar\')">Take off his credit (Enter)</button></div>' :
       '<div class="row" style="margin-top:10px;gap:6px"><button type="button" onclick="p2RSave(\'cash\')">Cash back (Enter)</button><button type="button" class="sec2" onclick="p2RSave(\'exchange\')">Exchange: other goods (E)</button></div>') +
       '<div class="muted" style="margin-top:6px" id="p2today">' + todayLine() + '</div>';
   }
@@ -739,7 +739,7 @@
       P.bill = b; this.value = b.number;
       P.rlines = b.lines.map(function (l) { return {item_id: l.item_id, item: l.item, barcode: l.barcode, sold: l.sold, returned: l.returned, can_return: l.can_return, rate: l.rate, paid_rate: l.paid_rate, qty: '', source: 'bill ' + b.number}; });
       drawLines(); drawSum();
-      msg('Bill ' + b.number + ' loaded.' + (b.customer ? ' It is an udhaar bill of ' + b.customer + ': the return is taken off his udhaar (no cash back).' : '') +
+      msg('Bill ' + b.number + ' loaded.' + (b.customer ? ' It is a credit bill of ' + b.customer + ': the return is taken off his credit (no cash back).' : '') +
         ' Type the quantity coming back on each line (or scan the items), then Enter on the scan box.', true);
       var f = $('p2rq0'); if (f) f.focus();
     }.bind(this)).catch(function (er) { msg(er.message, false); beep(); });
@@ -804,7 +804,7 @@
     if (!v) {
       if (!rTotal()) { msg('Type the quantity coming back first.', false); return; }
       P.state = 'confirm';
-      if (P.bill && P.bill.customer) { msg('Rs ' + fm(rTotal()) + ' comes off the udhaar of ' + P.bill.customer + ': Enter = save, Esc = back.', true); return; }
+      if (P.bill && P.bill.customer) { msg('Rs ' + fm(rTotal()) + ' comes off the credit of ' + P.bill.customer + ': Enter = save, Esc = back.', true); return; }
       msg('Refund Rs ' + fm(rTotal()) + ': Enter = give cash back, E = exchange for other goods, Esc = back.', true); return;
     }
     retScan(v);
@@ -821,8 +821,8 @@
       refreshCash();
       if (r.mode === 'udhaar') {
         P.bill = null; P.rlines = []; P.state = 'scan'; draw();
-        msg('Return ' + r.number + ' saved: Rs ' + fm(r.total) + ' taken off the udhaar of ' + r.customer + '. ' + r.customer + ' now owes Rs ' + fm(r.owes) +
-          (r.advance > 0 ? ' (Rs ' + fm(r.advance) + ' extra stays in his account and goes against his next udhaar bill)' : '') + '. No cash back.', true);
+        msg('Return ' + r.number + ' saved: Rs ' + fm(r.total) + ' taken off the credit of ' + r.customer + '. ' + r.customer + ' now owes Rs ' + fm(r.owes) +
+          (r.advance > 0 ? ' (Rs ' + fm(r.advance) + ' extra stays in his account and goes against his next credit bill)' : '') + '. No cash back.', true);
       } else if (mode === 'exchange') {
         P.credit = {id: r.id, number: r.number, amount: r.total}; P.mode = 'sale'; P.lines = []; P.state = 'scan'; P.bill = null; P.rlines = [];
         draw(); msg('Return ' + r.number + ' saved: Rs ' + fm(r.total) + ' credit. Now scan the goods the customer takes.', true);
@@ -846,18 +846,18 @@
       var dn = P.info.denoms || [5000, 1000, 500, 100, 50, 20, 10, 5, 2, 1];
       el.innerHTML = '<div class="p2-cash"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Counter cash - ' + esc(c.user) + ' - ' + esc(dmy(c.date)) + '</h3>' +
         '<a class="l" onclick="p2CashClose()">Close this box (F6 / Esc)</a></div>' +
-        '<div class="p2-rule" style="margin:8px 0 0;font-size:15px">BEECH MEIN CASH DENA = &quot;Cash taken out now&quot; mein raqam aur kis ne liya likhein. Counter band NAHI hota.<br>&quot;Close counter&quot; sirf raat ko - din ki AAKHRI closing.</div>' +
+        '<div class="p2-rule" style="margin:8px 0 0;font-size:15px">GIVING CASH DURING THE DAY = write the amount and who took it in &quot;Cash taken out now&quot;. The counter is NOT closed.<br>&quot;Close counter&quot; only at night - the LAST closing of the day.</div>' +
         '<div class="row" style="align-items:flex-start;gap:24px;margin-top:8px"><table>' +
         '<tr><td>' + (c.opened ? 'Cash in: opening + added (from Cash in Hand)' : 'Opening cash (from Cash in Hand)') + '</td><td class="r">' + f2(c.opening) + '</td><td><input id="p2op" placeholder="' + (c.opened ? 'add more' : '0') + '" inputmode="decimal" style="width:90px"> <button type="button" class="sec2" onclick="p2CashSave(\'open\')">' + (c.opened ? 'Add' : 'Save') + '</button></td></tr>' +
         '<tr><td>Cash sales (' + c.bills + ' bills)</td><td class="r">' + f2(c.sales) + '</td><td></td></tr>' +
-        (c.received_count ? '<tr><td>Udhaar received (' + c.received_count + ')</td><td class="r">' + f2(c.received) + '</td><td></td></tr>' : '') +
+        (c.received_count ? '<tr><td>Credit received (' + c.received_count + ')</td><td class="r">' + f2(c.received) + '</td><td></td></tr>' : '') +
         '<tr><td>Returns paid back (' + c.returns_count + ')</td><td class="r">- ' + f2(c.returns) + '</td><td></td></tr>' +
         '<tr><td>Cash taken out (to Cash in Hand)</td><td class="r">- ' + f2(c.taken_out) + '</td><td></td></tr>' +
         (c.paid_out ? '<tr><td>Paid out of the drawer</td><td class="r">- ' + f2(c.paid_out) + '</td><td></td></tr>' : '') +
         (c.moved || c.short_over ? '<tr><td>Moved to Cash in Hand at closing</td><td class="r">- ' + f2(c.moved) + '</td><td></td></tr>' +
           (c.short_over ? '<tr><td>' + (c.short_over < 0 ? 'Short' : 'Over') + ' at closing</td><td class="r">' + (c.short_over < 0 ? '- ' : '+ ') + f2(Math.abs(c.short_over)) + '</td><td></td></tr>' : '') : '') +
         '<tr><td><b>Cash in drawer should be</b></td><td class="r"><b style="font-size:20px">' + f2(c.expected) + '</b></td><td></td></tr>' +
-        (c.udhaar_bills ? '<tr><td class="muted">Udhaar given (' + c.udhaar_bills + ' bills, not cash)</td><td class="r muted">' + f2(c.udhaar_given) + '</td><td></td></tr>' : '') +
+        (c.udhaar_bills ? '<tr><td class="muted">Credit given (' + c.udhaar_bills + ' bills, not cash)</td><td class="r muted">' + f2(c.udhaar_given) + '</td><td></td></tr>' : '') +
         (c.closed ? '<tr><td>Last closing: counted</td><td class="r">' + f2(c.counted) + '</td><td>' + (c.difference ? '<span class="pill bad">' + (c.difference < 0 ? 'short ' : 'over ') + f2(Math.abs(c.difference)) + '</span>' : 'matched') + '</td></tr>' : '') +
         '</table><p class="muted" style="max-width:340px;margin:6px 0 0">Counter sales are kept in <b>Cash at Counter</b> (account ' + esc(c.account || '') + '), not in Cash in Hand or the cash book. Cash taken out and the closing move it to Cash in Hand.</p><div><b>Cash taken out now</b><div class="row" style="margin-top:4px"><label>Amount<input id="p2pk" inputmode="decimal"></label><label>Taken by<input id="p2pkby" style="width:130px" placeholder="e.g. Seth Sunny"></label>' +
         '<label>Note<input id="p2pkn" style="width:130px"></label><button type="button" id="p2pks" onclick="p2CashSave(\'pickup\')">Save</button></div>' +
@@ -867,7 +867,7 @@
            cash in, cash taken out, close. Anything paid out earlier today still shows below so the drawer figure adds up. */
         (c.entries.filter(function (x) { return x.kind === 'paid'; }).length ? '<div style="margin-top:12px"><b>Paid out of the drawer (earlier today)</b><table style="margin-top:6px">' + c.entries.filter(function (x) { return x.kind === 'paid'; }).map(function (x) {
           return '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.taken_by) + '</td><td class="r">' + f2(x.amount) + '</td><td class="muted">' + esc(x.note) + '</td></tr>'; }).join('') + '</table></div>' : '') + '</div>' +
-        '<div><b>Close the counter</b> <b style="color:#b45309">(sirf raat ko, din ke aakhir mein)</b><table style="margin-top:4px"><tr><td colspan="3"><label><b>Total cash counted</b> (seedha total likhein)<br><input id="p2tot" inputmode="decimal" placeholder="e.g. 45200" style="width:150px;font-size:18px"></label>' +
+        '<div><b>Close the counter</b> <b style="color:#b45309">(only at night, at the end of the day)</b><table style="margin-top:4px"><tr><td colspan="3"><label><b>Total cash counted</b> (write the total)<br><input id="p2tot" inputmode="decimal" placeholder="e.g. 45200" style="width:150px;font-size:18px"></label>' +
         '<div class="muted" style="font-size:11.5px;margin-top:2px">Ya neeche note gin kar likhein - total khud ban jayega.</div></td></tr>' + dn.map(function (d) {
           return '<tr><td class="r">' + fm(d) + ' x</td><td><input class="p2dn" data-d="' + d + '" inputmode="numeric" placeholder="0"></td><td class="r" id="p2dv' + d + '"></td></tr>'; }).join('') +
         '<tr><td><b>Counted</b></td><td colspan="2" class="r"><b id="p2cnt">0</b></td></tr><tr><td>Difference</td><td colspan="2" class="r" id="p2dif">-</td></tr></table>' +
@@ -938,20 +938,20 @@
     go().catch(function (er) {
       var msgT = String(er.message || '');
       if (msgT.indexOf('CONFIRM:') === 0) {                   // v13d: more than the books say is in the drawer: ask once, then save
-        if (W.confirm(msgT.slice(8) + '\n\nSystem ke hisaab se itna cash drawer mein nahi hai. Phir bhi save karein? (Farq closing par dikhega.)')) { b.force = true; return go().catch(function (e2) { free(); if (m) m.innerHTML = '<div class="msg e">' + esc(e2.message) + '</div>'; }); }
+        if (W.confirm(msgT.slice(8) + '\n\nBy the system\'s account this much cash is not in the drawer. Save anyway? (The difference will show at closing.)')) { b.force = true; return go().catch(function (e2) { free(); if (m) m.innerHTML = '<div class="msg e">' + esc(e2.message) + '</div>'; }); }
         free(); if (m) m.innerHTML = ''; return;
       }
       free(); if (m) m.innerHTML = '<div class="msg e">' + esc(msgT) + '</div>';
     });
   };
 
-  /* ---------------- udhaar (F3): customer, bill on udhaar, cash received, who owes ---------------- */
+  /* ---------------- credit (F3): customer, bill on credit, cash received, who owes ---------------- */
   function udPanel() {
     var el = $('p2ud'); if (!el) return;
     if (!P.ud) P.ud = {view: 'list', q: '', rows: [], ri: 0, card: null};
     var U = P.ud;
     if (U.view === 'new') {
-      el.innerHTML = '<div class="p2-cash p2-ud"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">New udhaar customer</h3>' +
+      el.innerHTML = '<div class="p2-cash p2-ud"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">New credit customer</h3>' +
         '<a class="l" onclick="p2UdBack()">Back (Esc)</a></div><div class="row" style="margin-top:8px;align-items:flex-end">' +
         '<label>Name<input id="p2un" class="p2-in" style="width:260px" autocomplete="off" value="' + esc(U.newName || '') + '"></label>' +
         '<label>Mobile<input id="p2up" class="p2-in" style="width:180px" autocomplete="off" inputmode="tel" placeholder="0300-1234567" value="' + esc(U.newPhone || '') + '"></label>' +
@@ -964,7 +964,7 @@
     }
     if (U.view === 'card' && U.card) {
       var c = U.card, canBill = P.mode === 'sale' && P.info.can_credit, nextBill = P.state === 'done' || !P.lines.length,
-        billTxt = nextBill ? 'Make the next bill on his udhaar' : 'Put this bill on his udhaar';
+        billTxt = nextBill ? 'Make the next bill on his credit' : 'Put this bill on his credit';
       el.innerHTML = '<div class="p2-cash p2-ud"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">' + esc(c.name) +
         (c.phone ? ' &middot; ' + esc(c.phone) : '') + '</h3><a class="l" onclick="p2UdBack()">Back to the list (Esc)</a></div>' +
         '<div class="row" style="gap:24px;align-items:baseline;margin:6px 0"><span>Owes now <span class="big">Rs ' + fm(c.owes) + '</span></span>' +
@@ -980,7 +980,7 @@
           '<button type="button" onclick="p2UdReceive()">Save cash received</button>' : '<input id="p2ra" type="hidden">') +
         (canBill ? '<button type="button" class="sec2" onclick="p2UdUse()">' + billTxt + '</button>' : '') + '</div>' +
         '<p class="muted" style="margin:6px 0 0">' + (c.bills.length ? 'Type the cash he pays and Enter: it goes against his oldest bills first (change the Paid now boxes to choose the bills). ' : '') +
-        (canBill ? '<b>Enter on an empty box = ' + billTxt.toLowerCase() + '.</b>' : (P.mode === 'sale' ? 'You cannot give udhaar at this counter.' : '')) + '</p>' +
+        (canBill ? '<b>Enter on an empty box = ' + billTxt.toLowerCase() + '.</b>' : (P.mode === 'sale' ? 'You cannot give credit at this counter.' : '')) + '</p>' +
         (c.receipts && c.receipts.length ? '<p class="muted" style="margin:4px 0 0">Last paid: ' + c.receipts.map(function (r) { return esc(dmy(r.date) + ' Rs ' + fm(r.amount)); }).join(' &middot; ') + '</p>' : '') +
         '<div id="p2um"></div></div>';
       var ra = $('p2ra');
@@ -1003,7 +1003,7 @@
       else ra.focus();
       return;
     }
-    el.innerHTML = '<div class="p2-cash p2-ud"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Udhaar - who owes how much</h3>' +
+    el.innerHTML = '<div class="p2-cash p2-ud"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Credit - who owes how much</h3>' +
       '<a class="l" onclick="p2UdClose()">Close (F3 / Esc)</a></div>' +
       '<label style="display:block;margin-top:8px">Find the customer (name or mobile)<input id="p2us" class="p2-in" autocomplete="off" spellcheck="false" value="' + esc(U.q) + '"></label>' +
       '<div id="p2ul" style="margin-top:6px"></div><div id="p2um"></div></div>';
@@ -1037,7 +1037,7 @@
   function udPick(i) {
     var U = P.ud;
     if (i >= U.rows.length) {
-      if (!P.info.can_credit) { udMsg('You cannot give udhaar at this counter, so you cannot add a customer here.', false); return; }
+      if (!P.info.can_credit) { udMsg('You cannot give credit at this counter, so you cannot add a customer here.', false); return; }
       var q = (U.q || '').trim(), dg = q.replace(/\D/g, '');
       U.newName = dg.length >= 7 ? '' : q; U.newPhone = dg.length >= 7 ? q : ''; U.view = 'new'; udPanel(); return;
     }
@@ -1056,16 +1056,16 @@
   W.p2UdClose = function () { P.udOpen = false; P.ud = null; var el = $('p2ud'); if (el) el.innerHTML = ''; focusMain(); };
   W.p2UdUse = function () {
     var c = P.ud && P.ud.card; if (!c) return;
-    if (P.mode !== 'sale') { udMsg('Udhaar is for a sale. Press F4 to go back to sale.', false); return; }
+    if (P.mode !== 'sale') { udMsg('Credit is for a sale. Press F4 to go back to sale.', false); return; }
     if (P.credit) { udMsg('This bill is an exchange for a return. Use "Give the cash back instead" first.', false); return; }
     if (P.mill) { udMsg('A mill pickup bill must be paid in cash. Press F7 for a normal sale first.', false); return; }
     if (P.state === 'done') newBill(true);
     P.cust = {id: c.id, name: c.name, phone: c.phone, owes: c.owes, limit: c.limit};
     W.p2UdClose(); redrawBand();
-    if (P.state === 'cash') { drawSum(); toCash(); } else msg('UDHAAR bill for ' + c.name + ': scan the goods. At the end the cash he pays now can be 0.', true);
+    if (P.state === 'cash') { drawSum(); toCash(); } else msg('CREDIT bill for ' + c.name + ': scan the goods. At the end the cash he pays now can be 0.', true);
     focusMain();
   };
-  W.p2UdDrop = function () { if (!P.cust) return; var n = P.cust.name; P.cust = null; redrawBand(); if (P.state === 'cash') { drawSum(); toCash(); } msg('Not on udhaar now: the bill is paid in cash (was ' + n + ').', true); focusMain(); };
+  W.p2UdDrop = function () { if (!P.cust) return; var n = P.cust.name; P.cust = null; redrawBand(); if (P.state === 'cash') { drawSum(); toCash(); } msg('Not on credit now: the bill is paid in cash (was ' + n + ').', true); focusMain(); };
   W.p2UdReceive = function () {
     var c = P.ud && P.ud.card; if (!c || P.busy) return;
     var amt = n0($('p2ra').value);
@@ -1078,7 +1078,7 @@
       P.busy = false;
       if (printOn()) { var f = $('p2f'); if (!f) { f = D.createElement('iframe'); f.id = 'p2f'; f.style.cssText = 'position:fixed;width:0;height:0;border:0;right:0;bottom:0'; D.body.appendChild(f); } f.src = '/print/pos2-recv/' + r.id + '?print=1'; }
       W.p2UdClose(); refreshCash();
-      msg('Received Rs ' + fm(r.amount) + ' udhaar from ' + r.customer + '. Udhaar left Rs ' + fm(r.owes) + '. The cash goes in the drawer.', true);
+      msg('Received Rs ' + fm(r.amount) + ' credit from ' + r.customer + '. Credit left Rs ' + fm(r.owes) + '. The cash goes in the drawer.', true);
     }).catch(function (er) { P.busy = false; udMsg(er.message, false); beep(); });
   };
 
@@ -1221,7 +1221,7 @@
               '<td class="r">' + (x.open_days ? '<span class="pill bad">' + x.open_days + '</span>' : '') + '</td></tr>';
           }).join('') + '</table>';
       }
-      h += '<h3>Day by day</h3>' + (d.rows.length ? '<div style="overflow-x:auto"><table><tr><th>Date</th><th>User</th><th class="r">Bills</th><th class="r">Sales</th><th class="r">Cash</th><th class="r">Bank / wallet</th><th class="r">Udhaar</th>' +
+      h += '<h3>Day by day</h3>' + (d.rows.length ? '<div style="overflow-x:auto"><table><tr><th>Date</th><th>User</th><th class="r">Bills</th><th class="r">Sales</th><th class="r">Cash</th><th class="r">Bank / wallet</th><th class="r">Credit</th>' +
         '<th class="r">Returns</th><th class="r">Deleted</th><th class="r">Taken out</th><th class="r">Paid out</th><th class="r">Drawer should have</th><th class="r">Counted</th><th>Short / over</th><th>Counter</th><th></th></tr>' +
         d.rows.map(function (r) {
           return '<tr><td>' + esc(dmy(r.date)) + '</td><td><b>' + esc(r.user) + '</b></td><td class="r">' + r.bills + '</td><td class="r">' + f2(r.sales) + '</td><td class="r">' + f2(r.cash_sales) + '</td><td class="r">' + f2(r.other_sales) + '</td>' +
@@ -1292,8 +1292,8 @@
       if (auto) recall(auto.id);                                                     // back from the return: the held bill comes back
       else if (P.mode === 'sale' && !P.credit && restoreCur()) auto = {};         // or the bill kept from before the return screen opened
       draw();
-      if (held) msg('Bill (' + held.n + ' item, Rs ' + fm(held.total) + ') HOLD par hai. Return ke baad F4 dabate hi wapas aa jayega.', true);
-      if (auto) msg('Hold wala bill wapas aa gaya. Scan karte rahein ya payment lein.', true);
+      if (held) msg('Bill (' + held.n + ' item, Rs ' + fm(held.total) + ') is on HOLD. After the return, press F4 and it comes back.', true);
+      if (auto) msg('The held bill is back. Keep scanning or take payment.', true);
       if (P.mode === 'return' && $('p2bill')) $('p2bill').focus();
     } else if (e.key === 'F7' && !e.shiftKey) {
       e.preventDefault();                                    // v15n: F7 = payment window (mill pickup moved to Shift+F7)
@@ -1306,7 +1306,7 @@
       if (P.payOpen) W.p2PayClose();
       if (P.mode !== 'sale') { msg('Mill pickup is for a sale. Press F4 to go back to sale.', false); return; }
       if (P.credit) { msg('A mill pickup bill cannot be an exchange. Use "Give the cash back instead" first.', false); return; }
-      if (P.cust) { msg('A mill pickup bill must be paid in cash. Click "Not on udhaar" first.', false); return; }
+      if (P.cust) { msg('A mill pickup bill must be paid in cash. Click "Not on credit" first.', false); return; }
       if (!(P.info.mills || []).length) { msg('Add the mill as a vendor first (Accounts > Parties).', false); return; }
       if (P.state === 'done') newBill(true);
       P.mill = P.mill ? null : String(P.info.default_mill || P.info.mills[0].id);
@@ -1347,14 +1347,14 @@
     }
     $('main').innerHTML = '<h2>Counter cash report</h2><div class="card"><div class="row noprint"><label>Date<input id="pcd" type="date" value="' + today() + '"></label><button id="pcg" type="button">Show</button></div><div id="pcr"></div></div>' +
       (W.can('users') ? '<div class="card noprint"><h3>Who may give a discount at the counter</h3><div class="row"><select id="pcpol"></select><button id="pcps" type="button" class="sec2">Save</button></div><div id="pcpm"></div></div>' +
-        '<div class="card noprint"><h3>Udhaar at the counter</h3><div class="row" style="align-items:flex-end"><label>Who may give udhaar<select id="pcup"></select></label>' +
-        '<label>Days to pay (new customer)<input id="pcud" type="number" min="0" style="width:90px"></label><label>Udhaar limit for a new customer (0 = no limit)<input id="pcul" inputmode="decimal" style="width:130px"></label>' +
+        '<div class="card noprint"><h3>Credit at the counter</h3><div class="row" style="align-items:flex-end"><label>Who may give credit<select id="pcup"></select></label>' +
+        '<label>Days to pay (new customer)<input id="pcud" type="number" min="0" style="width:90px"></label><label>Credit limit for a new customer (0 = no limit)<input id="pcul" inputmode="decimal" style="width:130px"></label>' +
         '<button id="pcus" type="button" class="sec2">Save</button></div><div id="pcum"></div></div>' +
         '<div class="card noprint"><h3>Other ways to pay at the counter</h3><p class="muted" style="margin:0 0 6px">Easypaisa, JazzCash, bank transfer, card machine. Each goes to its own bank / wallet account, not to the counter cash. At the counter press arrow up / down in the cash box to choose.</p><div id="pcpay"></div><div class="row" style="margin-top:6px"><button id="pcpa" type="button" class="sec2">+ Add</button><button id="pcpsv" type="button">Save</button></div><div id="pcpym"></div></div>' : '');
     async function run() {
       var d = await get('/api/pos2/cash-report?date=' + $('pcd').value), T = d.total;
       $('pcr').innerHTML = '<p>Cash at Counter now (account ' + esc(d.account) + '): <b>Rs ' + f2(d.balance) + '</b>. Counter sales stay here until the counter is closed; then the cash is moved to Cash in Hand.</p>' +
-        (d.rows.length ? '<table><tr><th>Cashier</th><th class="r">Opening</th><th class="r">Cash sales</th><th class="r">Udhaar received</th><th class="r">Returns</th><th class="r">Taken out</th><th class="r">Paid out</th><th class="r">Moved to cash in hand</th><th class="r">Still at counter</th><th class="r">Counted</th><th class="r">Short / over</th><th></th><th class="r">Udhaar given</th></tr>' +
+        (d.rows.length ? '<table><tr><th>Cashier</th><th class="r">Opening</th><th class="r">Cash sales</th><th class="r">Credit received</th><th class="r">Returns</th><th class="r">Taken out</th><th class="r">Paid out</th><th class="r">Moved to cash in hand</th><th class="r">Still at counter</th><th class="r">Counted</th><th class="r">Short / over</th><th></th><th class="r">Credit given</th></tr>' +
         d.rows.map(function (r) {
           return '<tr><td>' + esc(r.user) + '</td><td class="r">' + f2(r.opening) + '</td><td class="r">' + f2(r.sales) + ' <small class="muted">(' + r.bills + ')</small></td><td class="r">' + f2(r.received) + '</td><td class="r">' + f2(r.returns) + '</td>' +
             '<td class="r">' + f2(r.taken_out) + '</td><td class="r">' + f2(r.paid_out || 0) + '</td><td class="r">' + f2(r.moved) + '</td><td class="r"><b>' + f2(r.expected) + '</b></td><td class="r">' + (r.closed ? f2(r.counted) : '<span class="muted">not closed</span>') + '</td>' +
@@ -1386,7 +1386,7 @@
     };
     await run();
   };
-  /* ---------------- owner: counter udhaar (who owes) ---------------- */
+  /* ---------------- owner: counter credit (who owes) ---------------- */
   W.SCREENS.posudhaar = async function (arg) {
     var all = arg === 'all';
     var d = await get('/api/pos2/udhaar' + (all ? '?all=1' : ''));
@@ -1394,7 +1394,7 @@
       '<button type="button" class="' + (all ? 'sec2' : '') + '" onclick="go(\'posudhaar\',\'\')">Counter credit customers</button>' +
       '<button type="button" class="' + (all ? '' : 'sec2') + '" onclick="go(\'posudhaar\',\'all\')">All customers who owe</button>' +
       '<button type="button" class="sec2" onclick="window.print()">Print</button></div>' +
-      '<p>' + d.count + ' customers owe <b>Rs ' + f2(d.total) + '</b>' + (all ? '' : ' (customers given udhaar at the counter or added there)') + '.</p>' +
+      '<p>' + d.count + ' customers owe <b>Rs ' + f2(d.total) + '</b>' + (all ? '' : ' (customers given credit at the counter or added there)') + '.</p>' +
       (d.rows.length ? '<table><tr><th>Customer</th><th>Mobile</th><th class="r">Owes</th><th>Oldest unpaid bill</th><th class="r">Days</th><th>Last paid at counter</th><th class="r">Limit</th></tr>' +
         d.rows.map(function (r) {
           return '<tr><td><a class="l" onclick="p2UdRep(' + r.id + ')">' + esc(r.name) + '</a></td><td>' + esc(r.phone) + '</td><td class="r"><b>' + f2(r.owes) + '</b>' + (r.advance ? '<br><small class="muted">advance ' + f2(r.advance) + '</small>' : '') + '</td>' +

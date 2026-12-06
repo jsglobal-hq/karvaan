@@ -19,14 +19,14 @@
     var open = true; try { open = localStorage.getItem('stp_guide') !== '0'; } catch (x) {}
     var li = function (t) { return '<li style="margin:3px 0">' + t + '</li>'; };
     return '<details' + (open ? ' open' : '') + ' style="margin:4px 0 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px" ' +
-      'ontoggle="try{localStorage.setItem(\'stp_guide\',this.open?\'1\':\'0\')}catch(x){}"><summary style="cursor:pointer;font-weight:bold">Hidayat: ye report kya batati hai</summary>' +
+      'ontoggle="try{localStorage.setItem(\'stp_guide\',this.open?\'1\':\'0\')}catch(x){}"><summary style="cursor:pointer;font-weight:bold">Guide: what this report shows</summary>' +
       '<ol style="margin:8px 0 0 18px;padding:0">' +
       li('<b>Stock qty</b>: ERP ka asal stock (opening + purchase - sale, har entry ke saath khud badalta hai).') +
-      li('<b>Purchase</b>: is stock ki average cost (opening stock aur purchase bills se). <b>Stock value</b> = yehi cost x qty (books wali value).') +
-      li('<b>TP</b>: item ki trade price. Jis item ki TP nahi daali, us par aakhri purchase bill ka rate dikhta hai (neeche "bill" likha hota hai).') +
+      li('<b>Purchase</b>: the average cost of this stock (from opening stock and purchase bills). <b>Stock value</b> = this cost x qty (the value in the books).') +
+      li('<b>TP</b>: the item\'s trade price. For an item with no TP entered, the rate of the last purchase bill shows (with "bill" written below).') +
       li('<b>Profit</b> = sale value - stock value. Margin % = profit / sale value. Retail aur wholesale alag alag.') +
-      li('Barcode scan karein (ya number likh kar Enter) to sirf wo item dikhega. Naam se bhi dhoondh sakte hain.') +
-      li('<b>Excel</b>: poori report download hoti hai. Owner / manager TP, retail, wholesale price Excel mein badal kar wapas "Excel se prices" mein daal sakta hai (pehle Check).') +
+      li('Scan a barcode (or type the number and press Enter) to see only that item. You can also search by name.') +
+      li('<b>Excel</b>: downloads the full report. The owner / manager can change TP, retail and wholesale prices in Excel and load them back in "Prices from Excel" (Check first).') +
       '</ol></details>';
   }
 
@@ -53,10 +53,10 @@
       t('Stock value (purchase)', 'Rs ' + fm(T.stock_value)) + t('TP value', 'Rs ' + fm(T.tp_value)) +
       t('Retail sale value', 'Rs ' + fm(T.retail_value)) + t('Retail profit', 'Rs ' + fm(T.retail_profit), pc(T.retail_margin), T.retail_profit < 0) +
       t('Wholesale sale value', 'Rs ' + fm(T.wholesale_value)) + t('Wholesale profit', 'Rs ' + fm(T.wholesale_profit), pc(T.wholesale_margin), T.wholesale_profit < 0) + '</div>' +
-      '<p class="warn" style="margin:6px 0 0">' + [T.no_tp ? T.no_tp + ' items ki TP nahi' : '', T.tp_bill ? T.tp_bill + ' ki TP purchase bill se' : '',
-        T.no_retail ? T.no_retail + ' ki retail price nahi' : '', T.no_wholesale ? T.no_wholesale + ' ki wholesale price nahi' : '',
+      '<p class="warn" style="margin:6px 0 0">' + [T.no_tp ? T.no_tp + ' items have no TP' : '', T.tp_bill ? T.tp_bill + ' ki TP purchase bill se' : '',
+        T.no_retail ? T.no_retail + ' have no retail price' : '', T.no_wholesale ? T.no_wholesale + ' ki wholesale price nahi' : '',
         T.negative ? '<span class="neg">' + T.negative + ' items ka stock minus mein</span>' : ''].filter(Boolean).join(' &middot; ') + '</p>' +
-      (S.bc ? '<p>Barcode <b>' + E(S.bc) + '</b> ka item dikh raha hai. <a class="l" id="stclr">Sab items dikhayein</a></p>' : '');
+      (S.bc ? '<p>Barcode <b>' + E(S.bc) + '</b> item is shown. <a class="l" id="stclr">Show all items</a></p>' : '');
     if ($('stclr')) $('stclr').onclick = function () { S.bc = ''; $('stbc').value = ''; load(); };
   }
   function table() {
@@ -85,8 +85,8 @@
           '<td class="r' + (x.retail_profit < 0 ? ' neg' : '') + '">' + fm(x.retail_profit) + pc(x.retail_margin) + '</td>' + money(x.wholesale_value) +
           '<td class="r' + (x.wholesale_profit < 0 ? ' neg' : '') + '">' + fm(x.wholesale_profit) + pc(x.wholesale_margin) + '</td></tr>';
       }).join('') + '</table>' +
-      (!R.rows.length ? '<p class="muted">Koi item nahi mila.' + (R.all ? '' : ' Abhi stock mein kuch nahi ho to "Bina stock wale items bhi" tick karein.') + '</p>' : '') +
-      (R.rows.length > S.show ? '<p><button id="stmore" class="sec2">Aur dikhayein (' + (R.rows.length - S.show) + ' baqi)</button> <span class="muted">Poori list Excel mein hai.</span></p>' : '');
+      (!R.rows.length ? '<p class="muted">No item found.' + (R.all ? '' : ' If nothing is in stock right now, tick "Items without stock too".') + '</p>' : '') +
+      (R.rows.length > S.show ? '<p><button id="stmore" class="sec2">Aur dikhayein (' + (R.rows.length - S.show) + ' left)</button> <span class="muted">The full list is in Excel.</span></p>' : '');
     if ($('stmore')) $('stmore').onclick = function () { S.show += 300; table(); };
     $('stt').querySelectorAll('input[data-k]').forEach(function (i) {
       var k = i.getAttribute('data-k');
@@ -107,24 +107,24 @@
   }
   async function importIt(dry) {
     var f = $('stf').files[0], m = $('stxm');
-    if (!f) { W.msg(m, 'Pehle Excel file chunein'); return; }
-    m.innerHTML = '<p class="muted">Kaam ho raha hai...</p>';
+    if (!f) { W.msg(m, 'Choose the Excel file first'); return; }
+    m.innerHTML = '<p class="muted">Working...</p>';
     try {
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/stocktp/import' + (dry ? '?dry=1' : ''), null, buf, f.name);
       var li = function (a, more) { return a.map(E).join('<br>') + (more ? '<br>... aur ' + more : ''); };
       m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
         r.items + ' items mile (ERP ID se ' + r.found_by_id + ', barcode se ' + r.found_by_barcode + ', naam se ' + r.found_by_name + '). ' +
-        'Badlengi: TP ' + r.tp + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '. Koi naya item nahi banega.' +
-        (r.unmatched ? '<br><b>' + r.unmatched + ' lines ka item ERP mein nahi mila</b> (chhor di jayengi).' : '') +
+        'Badlengi: TP ' + r.tp + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '. No new item will be made.' +
+        (r.unmatched ? '<br><b>' + r.unmatched + ' lines have an item that is not in the ERP</b> (they will be skipped).' : '') +
         (r.ambiguous ? '<br>' + r.ambiguous + ' lines mein barcode / naam ek se zyada items par hai (chhor di jayengi).' : '') +
         (r.twice ? '<br>' + r.twice + ' items sheet mein do baar (aakhri line wali price).' : '') +
-        (r.atta_skipped ? '<br>' + r.atta_skipped + ' atta items ki sale price full rate se lagti hai (chhor di).' : '') +
-        (r.purchase_ignored ? '<br>Purchase price ka column chhor diya: purchase price stock ki cost se aati hai (opening / purchase bill).' : '') +
-        (r.errors.length ? '<br><b>Ghaltiyan (pehle Excel theek karein, kuch save nahi hoga):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
+        (r.atta_skipped ? '<br>' + r.atta_skipped + ' flour items get their sale price from the full rate (skipped).' : '') +
+        (r.purchase_ignored ? '<br>The purchase price column was skipped: the purchase price comes from the stock\'s cost (opening / purchase bill).' : '') +
+        (r.errors.length ? '<br><b>Mistakes (fix the Excel first, nothing will be saved):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
         (r.samples.length ? '<details><summary>Badlao ki misaalein</summary>' + li(r.samples) + '</details>' : '') +
         (r.unmatched_list.length ? '<details><summary>Jo items nahi mile</summary>' + li(r.unmatched_list, r.unmatched - r.unmatched_list.length) + '</details>' : '') +
-        (r.ambiguous_list.length ? '<details><summary>Ek se zyada items wale</summary>' + li(r.ambiguous_list) + '</details>' : '') +
+        (r.ambiguous_list.length ? '<details><summary>Matching more than one item</summary>' + li(r.ambiguous_list) + '</details>' : '') +
         (r.warnings.length ? '<div class="msg e"><b>Sale price TP se kam:</b><br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
       $('stxb').disabled = !(dry && r.ok && (r.tp + r.retail + r.wholesale) > 0);
       if (!dry && r.ok) { $('stf').value = ''; load(true); }
@@ -135,7 +135,7 @@
   W.SCREENS.stocktp = async function () {
     var gs = []; try { gs = await W.api('GET', '/api/godowns'); } catch (e) {}
     $('main').innerHTML = '<style>' + CSS + '</style><div id="stp"><h2>Stock TP analysis</h2><div class="card">' + guide() +
-      '<div class="row2"><label style="flex:2;min-width:220px">Barcode (scan ya number + Enter)<input id="stbc" class="big" placeholder="Scan karein" autocomplete="off"></label>' +
+      '<div class="row2"><label style="flex:2;min-width:220px">Barcode (scan ya number + Enter)<input id="stbc" class="big" placeholder="Scan" autocomplete="off"></label>' +
       '<label style="flex:2;min-width:200px">Naam se dhoondhein<input id="stq" class="big" placeholder="jaise: shan masala" autocomplete="off"></label></div>' +
       '<div class="row2" style="margin-top:6px"><label>Godown<select id="stg"><option value="">Sab godown</option>' +
       gs.map(function (g) { return '<option value="' + g.id + '">' + E(g.name) + '</option>'; }).join('') + '</select></label>' +
@@ -143,8 +143,8 @@
       '<button id="str" class="sec2">Refresh</button><a class="l" id="stx">Excel download</a></div><p class="muted" id="stat"></p><div id="stm"></div></div>' +
       '<div class="card"><div id="sttot"></div></div>' +
       '<div class="card" id="stown" style="display:none"><details><summary style="cursor:pointer;font-weight:bold">Excel se prices daalein (TP, retail, wholesale)</summary>' +
-      '<p class="muted">Excel mein Barcode ya Item name ho, aur Trade price (TP) / Retail price (ya Sale price) / Wholesale price. Item ERP ID, barcode ya poore naam se milta hai; ' +
-      'naya item kabhi nahi banta, koi item do baar nahi banta. Khaali khana = koi badlao nahi. Pehle Check, phir Save.</p>' +
+      '<p class="muted">The Excel needs Barcode or Item name, and Trade price (TP) / Retail price (or Sale price) / Wholesale price. Items are matched by ERP ID, barcode or full name; ' +
+      'a new item is never made, and no item is made twice. Empty box = no change. First Check, then Save.</p>' +
       '<div class="row2"><label>File<input id="stf" type="file" accept=".xlsx,.csv"></label><button id="stxc" class="sec2">Check</button><button id="stxb" disabled>Save prices</button></div>' +
       '<div id="stxm"></div></details></div>' +
       '<div class="card"><div id="stt" style="overflow-x:auto"></div></div></div>';
@@ -205,7 +205,7 @@
       f('Packing', '<input id="ied_p" value="' + E(it.packing || '') + '" style="width:100px" placeholder="450 GM">', 100) +
       f('Reorder at', '<input id="ied_r" type="number" min="0" step="any" value="' + E(it.reorder_level || 0) + '" style="width:80px">', 80) +
       '<button id="ied_s">Save</button><button id="ied_x" class="sec2">Cancel</button></div>' +
-      '<p class="muted" style="margin:4px 0 0">Piece / packet / carton ka wazan aam taur par 0 rakhein (sirf bori, kg ya tin ka wazan). Jis item ka stock ya bill ban chuka ho, us ka unit aur wazan nahi badalta.</p>' +
+      '<p class="muted" style="margin:4px 0 0">Keep the weight of a piece / packet / carton at 0 as a rule (weight only for a bag, kg or tin). Once an item has stock or a bill, its unit and weight cannot change.</p>' +
       '<div id="ied_m"></div></div></td>';
     tr.parentNode.insertBefore(row, tr.nextSibling);
     $('ied_n').focus();

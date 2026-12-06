@@ -46,9 +46,9 @@ def _dec(v, what):
     try:
         d = Decimal(str(v if v not in (None, "") else 0).replace(",", ""))
     except Exception:
-        raise ErpError("%s: sahi number likhein" % what)
+        raise ErpError("%s: write a valid number" % what)
     if d < 0 or d != d:
-        raise ErpError("%s: minus nahi ho sakta" % what)
+        raise ErpError("%s: cannot be minus" % what)
     return d
 
 
@@ -63,10 +63,10 @@ def create(db, user, b):
         if not po:
             raise ErpError("P.O. nahi mila")
         if po["status"] in ("cancelled", "closed"):
-            raise ErpError("%s band / cancel hai" % po["number"])
+            raise ErpError("%s is closed / cancelled" % po["number"])
         pid = po["party_id"]
     if not pid:
-        raise ErpError("Vendor (maal bhejne wala) chunein")
+        raise ErpError("Choose the vendor (who sent the goods)")
     p = I._party(db, pid, ("supplier", "customer"))   # v17px: any party (Khan Traders is a customer)
     gid = b.get("godown_id") or (po["godown_id"] if po else None)
     g = I._godown(db, int(gid)) if gid else db.execute("SELECT * FROM godown WHERE active=1 ORDER BY id LIMIT 1").fetchone()
@@ -80,13 +80,13 @@ def create(db, user, b):
         if q == 0 and d == 0:
             continue
         if d > q:
-            raise ErpError("%s: toota / kharab (%s) utre hue maal (%s) se zyada nahi ho sakta" % (I._label(it), d.normalize(), q.normalize()))
+            raise ErpError("%s: broken / damaged (%s) cannot be more than the goods unloaded (%s)" % (I._label(it), d.normalize(), q.normalize()))
         if it["id"] in seen:
-            raise ErpError("%s do dafa likha hai" % I._label(it))
+            raise ErpError("%s is written twice" % I._label(it))
         seen.add(it["id"])
         lines.append((it, int(q * 1000), int(d * 1000), str(l.get("note") or "").strip()[:120]))
     if not lines:
-        raise ErpError("Kam se kam ek item ki qty likhein (jitna gaari se utra)")
+        raise ErpError("Write the qty of at least one item (as unloaded from the vehicle)")
     try:
         rid = db.execute("INSERT INTO recv(number,rdate,party_id,po_id,godown_id,vehicle,driver,bilty,note,created_by,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
                          (_number(db), _today(), p["id"], po["id"] if po else None, g["id"], str(b.get("vehicle") or "").strip()[:40], str(b.get("driver") or "").strip()[:60],
@@ -117,13 +117,13 @@ def _tell(db, by, num, vendor, rid):
 def cancel(db, user, rid, why):
     r = _get(db, rid)
     if r["status"] != "open":
-        raise ErpError("%s ka bill ban chuka hai / cancel hai" % r["number"])
+        raise ErpError("%s is already billed / cancelled" % r["number"])
     u = db.execute("SELECT role FROM user WHERE username=?", (user,)).fetchone()
     if r["created_by"] != user and not (u and "approve" in auth.ROLES.get(u["role"], ())):
-        raise ErpError("Sirf banane wala ya owner isay cancel kar sakta hai")
+        raise ErpError("Only the person who made it or the owner can cancel it")
     why = str(why or "").strip()[:200]
     if not why:
-        raise ErpError("Wajah likhein")
+        raise ErpError("Write the reason")
     db.execute("UPDATE recv SET status='cancelled', cancel_note=? WHERE id=?", ("%s: %s" % (user, why), r["id"]))
     audit(db, user, "recv.cancel", "%s %s" % (r["number"], why))
     db.commit()
@@ -246,25 +246,25 @@ def w_recvcoming(db, u, P):
         for p in db.execute("SELECT o.*, v.name vn FROM purchase_order o JOIN party v ON v.id=o.party_id WHERE o.status='open' ORDER BY o.odate, o.id").fetchall():
             st = ext11.po_status(db, p)
             if st in ("Pending", "Partially Received"):
-                rows.append({"ref": p["number"], "title": "%s  %s" % (p["number"], p["vn"]), "sub": "Maal aana hai" + (", " + p["deliver_by"][8:10] + "-" + p["deliver_by"][5:7] if p["deliver_by"] else "") +
-                             ". Gaari aaye to: Maal receive karein.", "go": ["receive", "po:%d" % p["id"]]})
+                rows.append({"ref": p["number"], "title": "%s  %s" % (p["number"], p["vn"]), "sub": "Goods are coming" + (", " + p["deliver_by"][8:10] + "-" + p["deliver_by"][5:7] if p["deliver_by"] else "") +
+                             ". When the vehicle comes: Receive goods.", "go": ["receive", "po:%d" % p["id"]]})
     except Exception:
         return None
-    return MW._item("recvcoming", "Stock", "Aane wala maal (P.O.)", "Gaari aaye to maal utarwayein aur 'Maal receive karein' mein likhein.", rows, ["receive", ""], soft=True, badge=None)
+    return MW._item("recvcoming", "Stock", "Goods on the way (P.O.)", "When the vehicle comes, unload the goods and enter them in 'Receive goods'.", rows, ["receive", ""], soft=True, badge=None)
 
 
 # ---------------------------------------------------------------- print (Roman Urdu)
 def print_recv(db, rid, auto=False):
     from . import printing as P
     d = detail(db, rid)
-    b = P._head(db, "Maal wusooli (receiving note)", d["number"], d["date"][8:10] + "-" + d["date"][5:7] + "-" + d["date"][:4])
+    b = P._head(db, "Goods received (receiving note)", d["number"], d["date"][8:10] + "-" + d["date"][5:7] + "-" + d["date"][:4])
     if d["status"] == "cancelled":
         b += "<div class='void'>CANCEL</div>"
     b += ("<div class='meta'><div><span>Vendor:</span> <b>%s</b></div><div><span>Godown:</span> %s</div><div><span>Gaari:</span> %s</div><div><span>Driver:</span> %s</div>"
           "<div><span>Bilty:</span> %s</div>%s<div><span>Receive kiya:</span> %s %s</div>%s</div>") % (
         e(d["party"]), e(d["godown"]), e(d["vehicle"]), e(d["driver"]), e(d["bilty"]), ("<div><span>P.O.:</span> %s</div>" % e(d["po"])) if d["po"] else "",
         e(d["by"]), e((d["at"] or "").replace("T", " ")[:16]), ("<div><span>Note:</span> %s</div>" % e(d["note"])) if d["note"] else "")
-    b += "<table><tr><th>#</th><th>Item</th><th class='r'>Utra</th><th class='r'>Toota / kharab</th><th class='r'>Theek maal</th><th class='r'>Wazan kg</th></tr>"
+    b += "<table><tr><th>#</th><th>Item</th><th class='r'>Unloaded</th><th class='r'>Broken / damaged</th><th class='r'>Good</th><th class='r'>Weight kg</th></tr>"
     for i, l in enumerate(d["lines"], 1):
         b += "<tr><td>%d</td><td>%s <span style='color:#5b6877'>(%s)</span>%s</td><td class='r'>%s</td><td class='r'>%s</td><td class='r'><b>%s</b></td><td class='r'>%s</td></tr>" % (
             i, e(l["item"]), e(l["unit"]), (" <i>%s</i>" % e(l["note"])) if l["note"] else "", P.fm(l["qty"]), P.fm(l["damaged"]) if l["damaged"] else "",

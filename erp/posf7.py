@@ -7,7 +7,7 @@ Payment (F7):
 - The cash part goes into the drawer (Cash at Counter). Each card / bank part goes straight into its own account: the bill is
   received at the counter and one entry (JV, linked to the bill) moves the card / bank parts out of Cash at Counter.
 - Change is given only from cash: card + bank cannot be more than the bill. A walk-in bill must be paid in full;
-  an udhaar bill may be paid in part (the rest stays on his udhaar).
+  an credit bill may be paid in part (the rest stays on his credit).
 - The drawer's "should have" leaves out the card / bank parts, so the closing is not short by them.
 - Deleting the bill (My bills) also reverses its card / bank entry. The slip lists every part, the cash given and the change.
 
@@ -257,7 +257,7 @@ def _sale_wrap(fn):
 
 
 def split_parts(db, day, username):
-    """Card / bank parts of this user's walk-in and udhaar counter bills of the day: [(label, bills, paisa)]."""
+    """Card / bank parts of this user's walk-in and credit counter bills of the day: [(label, bills, paisa)]."""
     return [(r[0] or "Card / bank", r[1], r[2] or 0) for r in db.execute(
         "SELECT l.memo, COUNT(DISTINCT j.id), SUM(l.debit) FROM journal j JOIN journal_line l ON l.journal_id=j.id JOIN invoice i ON i.id=j.ref_id "
         "WHERE j.ref_type=? AND j.voided=0 AND l.debit>0 AND i.kind_note='POS' AND i.doc_type='SI' AND i.status='posted' AND i.doc_date=? AND i.created_by=? "
@@ -341,8 +341,8 @@ def _slip_wrap(fn):
                 try:
                     g = to_paisa(given)
                     if g >= cash_part:
-                        rows.append("<tr><td>Cash Received:" + two("Wusool hue", "وصول ہوئے") + f"</td><td class='r'>{_f(g)}</td></tr>"
-                                    "<tr><td>Cash Back:" + two("Wapas", "واپس") + f"</td><td class='r'>{_f(g - cash_part)}</td></tr>")
+                        rows.append("<tr><td>Cash Received:" + two("Received", "وصول ہوئے") + f"</td><td class='r'>{_f(g)}</td></tr>"
+                                    "<tr><td>Cash Back:" + two("Back", "واپس") + f"</td><td class='r'>{_f(g - cash_part)}</td></tr>")
                 except Exception:
                     pass
             mark = "</table><div class='dash'></div><table><tr><td>User:"

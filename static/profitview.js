@@ -6,7 +6,7 @@
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function F(v, d) { if (v == null || v === '') return ''; var n = +v; if (isNaN(n)) return E(v); return n.toLocaleString('en-US', { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }); }
   function P(v) { return v == null ? '' : F(v, 1) + '%'; }
-  function today() { return new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); }
+  function today() { var d = window.pkNow ? window.pkNow() : new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
   function dmy(s) { s = String(s || ''); return s.length === 10 ? s.slice(8) + '-' + s.slice(5, 7) + '-' + s.slice(0, 4) : s; }
   var S = { from: '', to: '', kind: 'all', tab: 'earn', sort: 'rank', dir: 1, q: '', d: null };
   var CSS = '<style>#pv .pvbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:6px 0 12px}#pv .pvbar button.on{background:#1F3A5F;color:#fff}' +

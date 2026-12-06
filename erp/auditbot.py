@@ -1,8 +1,8 @@
 """v18a: the ERP bot - every user hears about his own work, the owner hears about everything, all day, by itself.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
-Manesh, 12-11-2026: "bot bnana hai jo sara din ki activity deta rahe mjhe audit krta rahe gltiyan btata rahe ... 24/7 run kare",
-"recovery wale ko uska kam btaye hr department ke liye", Telegram needs a VPN in Pakistan: staff on the ERP app, owner on WhatsApp.
+Manesh, 12-11-2026: "A bot that reports the day's activity, audits the work and points out mistakes, running 24/7",
+"and tells the recovery staff (and every department) their work", Telegram needs a VPN in Pakistan: staff on the ERP app, owner on WhatsApp.
 
 Where the messages go
   - ERP app notifications (web push): every user switches them on once on his phone (Bot screen). Staff get their own work.
@@ -56,14 +56,14 @@ WINDOW = 23.5 * 3600                                               # WhatsApp: f
 # touchy actions from the activity log (table audit) that the owner hears about at once
 WATCH = {
     "invoice.void": "Bill void (delete) kiya", "journal.void": "Voucher void (delete) kiya", "pos.delete": "Counter bill delete kiya",
-    "invoice.edit": "Posted bill edit kiya", "journal.edit": "Posted voucher edit kiya", "approval.edit": "Approval wali entry edit ki",
-    "loss_ok": "Cost se neeche (loss) sale rate set kiya", "stock.adjust": "Stock adjustment kiya", "user.create": "Naya user banaya",
+    "invoice.edit": "Posted bill edit kiya", "journal.edit": "Posted voucher edit kiya", "approval.edit": "Edited an entry waiting for approval",
+    "loss_ok": "Cost se neeche (loss) sale rate set kiya", "stock.adjust": "Stock adjustment kiya", "user.create": "Made a new user",
     "user.role": "User ke rights badle", "user.delete": "User delete kiya", "user.active": "User band / chalu kiya",
     "settings.backdate": "Back date ki setting badli", "security.unlock": "Security unlock ki", "books.clear": "Books clear kiye",
     "item.merge": "Items merge kiye", "party.merge": "Parties merge kiye", "pos.recost": "Counter bill ki cost badli",
-    "item.costfix": "Item ki cost badli", "account.edit": "Account badla", "password.code": "Password reset code diya",
-    "trip.void": "Mill trip void kiya", "trip.reopen": "Mill trip dobara khola", "gslip.cancel": "Godown slip cancel ki",
-    "order.cancel": "Order cancel kiya", "pos.cash.fix_day": "Counter ka din theek (fix) kiya", "journal.move": "Voucher dusre account mein dala",
+    "item.costfix": "Item ki cost badli", "account.edit": "Account badla", "password.code": "Gave a password reset code",
+    "trip.void": "Mill trip void kiya", "trip.reopen": "Reopened a mill trip", "gslip.cancel": "Godown slip cancel ki",
+    "order.cancel": "Order cancel kiya", "pos.cash.fix_day": "Counter day fixed", "journal.move": "Moved a voucher to another account",
 }
 
 
@@ -395,7 +395,7 @@ def _clean_phone(p):
     if d.startswith("03") and len(d) == 11:                    # 0300 1234567 -> 92300 1234567
         d = "92" + d[1:]
     if len(d) < 10 or len(d) > 15:
-        raise ErpError("WhatsApp number theek likhein, jaise 923001234567")
+        raise ErpError("Write the WhatsApp number correctly, like 923001234567")
     return d
 
 
@@ -624,11 +624,11 @@ def activity_lines(T):
     if T.get("trip_n"):
         L.append("Mill direct trip: %d" % T["trip_n"])
     if T.get("rv_n"):
-        L.append("Payment mili (RV): %s (%d)" % (money(T["rv"]), T["rv_n"]))
+        L.append("Payment received (RV): %s (%d)" % (money(T["rv"]), T["rv_n"]))
     if T.get("pv_n"):
         L.append("Payment di (PV): %s (%d)" % (money(T["pv"]), T["pv_n"]))
     if T.get("ev_n"):
-        L.append("Kharcha (EV): %s (%d)" % (money(T["ev"]), T["ev_n"]))
+        L.append("Expense (EV): %s (%d)" % (money(T["ev"]), T["ev_n"]))
     if T.get("jv_n"):
         L.append("JV: %d" % T["jv_n"])
     if T.get("del_n"):
@@ -644,7 +644,7 @@ def _clock():
 def _ts_pk(ts):
     """'2026-11-12 04:10:00' saved by SQLite (UTC) -> '09:10' Pakistan time."""
     try:
-        return (dt.datetime.fromisoformat(str(ts)[:19]) + dt.timedelta(hours=5)).strftime("%H:%M")
+        return (dt.datetime.fromisoformat(str(ts)[:19]) + dt.timedelta(seconds=__import__('erp.pktime', fromlist=['x']).offset_now())).strftime("%H:%M")
     except ValueError:
         return str(ts or "")[11:16]
 
@@ -660,10 +660,10 @@ def j_notices(db, c):
         if first or not reachable(db, n["to_user"], c):
             continue
         frm = (" (%s)" % n["from_user"]) if n["from_user"] else ""
-        t = ("Naya kaam" if n["task"] else "Pegham") + frm + ": " + (n["title"] or "")
+        t = ("New work" if n["task"] else "Pegham") + frm + ": " + (n["title"] or "")
         b = n["body"] or ""
         if n["due"]:
-            b += ("\n" if b else "") + "Kab tak: " + n["due"]
+            b += ("\n" if b else "") + "Until: " + n["due"]
         send(db, n["to_user"], t, b, kind="alert" if n["task"] else "info", go="mywork", c=c)
     kv_set(db, "init_notice", 1)
 
@@ -691,8 +691,8 @@ def j_pending(db, c):
         lines = ["%s: %s (%s)%s" % (p["number"] or "", p["label"] or "", p["created_by"] or "", (" " + money(p["amount"])) if p["amount"] else "")
                  for p in mine[:10]]
         if len(mine) > 10:
-            lines.append("... aur %d" % (len(mine) - 10))
-        send(db, u["username"], "Approval ke liye %d nayi entry" % len(mine), "\n".join(lines), kind="alert", go="approvals", arg="pending", c=c)
+            lines.append("... and %d more" % (len(mine) - 10))
+        send(db, u["username"], "%d new entries for approval" % len(mine), "\n".join(lines), kind="alert", go="approvals", arg="pending", c=c)
 
 
 def j_watch(db, c):
@@ -724,9 +724,9 @@ def j_watch(db, c):
         lines = ["%s %s: %s%s" % (_ts_pk(a["ts"]), a["username"], WATCH.get(a["action"], a["action"]),
                                   (" - " + _short(a["detail"], 140)) if a["detail"] else "") for a in mine[:15]]
         if len(mine) > 15:
-            lines.append("... aur %d" % (len(mine) - 15))
+            lines.append("... and %d more" % (len(mine) - 15))
         for f in bad:
-            lines.append("%d dafa ghalat password: user '%s' (15 minute mein)" % (f["n"], f["username"]))
+            lines.append("%d wrong passwords: user '%s' (in 15 minutes)" % (f["n"], f["username"]))
         if lines:
             send(db, u["username"], "Dhyan dein: %d hassas kaam" % (len(mine) + len(bad)), "\n".join(lines), kind="alert", go="audit", c=c)
 
@@ -800,9 +800,9 @@ def j_audit(db, c):
         return
     lines = ["%s: %s%s" % (f.get("check"), f.get("detail"), (" (%s)" % f["by"]) if f.get("by") else "") for f in high[:12]]
     if len(high) > 12:
-        lines.append("... aur %d" % (len(high) - 12))
+        lines.append("... and %d more" % (len(high) - 12))
     for r in shorts:
-        lines.append("Counter SHORT: %s ne counter %s short band kiya (hona chahiye tha %s, gina %s)" %
+        lines.append("Counter SHORT: %s closed counter %s short (should have been %s, counted %s)" %
                      (r["user"], money_r(-r["short_over"]), money_r(r.get("should_have")), money_r(r.get("counted"))))
     send_many(db, report_to(db, c), "Audit: %d ghalti / shak" % (len(high) + len(shorts)), "\n".join(lines), kind="alert", go="smartaudit", c=c)
 
@@ -825,13 +825,13 @@ def j_down(db, c):
         kv_set(db, "down_since", seen_at)
         at = dt.datetime.fromtimestamp(seen_at).strftime("%H:%M")
         send_many(db, report_to(db, c), "Shop server se rabta toot gaya",
-                  "Aakhri rabta %s baje (%d minute pehle).\nDukan ka PC, bijli ya internet check karein. Shop ki entries online nahi aa rahi, "
-                  "aur Door Check ke alerts bhi ruk sakte hain." % (at, gap // 60), kind="alert", prio="urgent", c=c)
+                  "Last contact at %s (%d minutes ago).\nCheck the shop PC, power or internet. The shop's entries are not coming online, "
+                  "and the Door Check alerts may also stop." % (at, gap // 60), kind="alert", prio="urgent", c=c)
     elif gap <= lim and since:
         kv_set(db, "down_since", "")
         a = dt.datetime.fromtimestamp(int(since))
-        send_many(db, report_to(db, c), "Shop server wapas online",
-                  "Band raha: %d minute (%s se %s tak). Entries ab dobara aa rahi hain." %
+        send_many(db, report_to(db, c), "Shop server back online",
+                  "Was down: %d minutes (from %s to %s). Entries are coming in again." %
                   ((time.time() - int(since)) // 60, a.strftime("%H:%M"), _clock()), kind="info", c=c)
 
 
@@ -881,7 +881,7 @@ def j_hourly(db, c):
             L.append("Godown / store ki entries (%d):" % len(sl))
             L += sl[:25]
             if len(sl) > 25:
-                L.append("... aur %d" % (len(sl) - 25))
+                L.append("... and %d more" % (len(sl) - 25))
         kv_set(db, "slip_seen", last)
         pl, P = AI.pending_text(db, short=True)
         if pl:
@@ -891,11 +891,11 @@ def j_hourly(db, c):
         sys.stderr.write("v18c bot: store lines failed: %r\n" % (e,))
     if T.get("pending") and not any(x.startswith("*Approval") for x in L):
         L.append("")
-        L.append("Approval ke intezar mein: %d entry" % T["pending"])
+        L.append("Waiting for approval: %d entries" % T["pending"])
     if not activity_lines(D) and not dg and not any(x.startswith("Godown /") for x in L):
-        L.insert(0, "Is waqt mein koi naya kaam nahi hua.")
-    head = "Aaj ab tak: counter %s, sale bills %s, purchase %s" % (money(T["pos"] - T["posr"]), money(T["si"] - T["sr"]), money(T["pi"]))
-    send_many(db, report_to(db, c), "%s baje ka hisaab (%s se ab tak)" % (now.strftime("%H:00"), since), head + "\n\n" + "\n".join(L),
+        L.insert(0, "No new work in this time.")
+    head = "Today so far: counter %s, sale bills %s, purchase %s" % (money(T["pos"] - T["posr"]), money(T["si"] - T["sr"]), money(T["pi"]))
+    send_many(db, report_to(db, c), "Summary at %s (from %s until now)" % (now.strftime("%H:00"), since), head + "\n\n" + "\n".join(L),
               kind="hourly", go="daysheet", c=c)
 
 
@@ -917,8 +917,8 @@ def staff_morning(db, u, c):
                 except (TypeError, ValueError):
                     pass
             lines.append(ln)
-        lines.append("\nERP mein 'My work' kholein, har kaam wahan hai.")
-        send(db, u["username"], "Subah bakhair %s! Aaj ka kaam (%d)" % (name(u), sum(it["n"] for it in items)), "\n".join(lines),
+        lines.append("\nOpen 'My work' in the ERP: every task is there.")
+        send(db, u["username"], "Good morning %s! Today's work (%d)" % (name(u), sum(it["n"] for it in items)), "\n".join(lines),
              kind="morning", go="mywork", c=c)
         msgs += 1
     if can(u, "recover") and not boss(u):
@@ -946,14 +946,14 @@ def recovery_text(db, u, day="aaj"):
             if x.get("phone"):
                 s += ", " + x["phone"]
             if x.get("ok"):
-                s += "  [ho gaya]"
+                s += "  [done]"
             L.append(s)
         if len(rows) > 20:
-            L.append("... aur %d" % (len(rows) - 20))
+            L.append("... and %d more" % (len(rows) - 20))
     left = P.get("left") or []
     if left:
         L.append("")
-        L.append("Pichhli list mein reh gaye (rabta nahi hua): " + ", ".join("%s %s" % (x["name"], money_r(x["balance"])) for x in left[:10]))
+        L.append("Left from the last list (not contacted): " + ", ".join("%s %s" % (x["name"], money_r(x["balance"])) for x in left[:10]))
     if not rows:
         try:
             due = [x for x in M.due_list(db, u)["rows"] if x.get("late")]
@@ -962,14 +962,14 @@ def recovery_text(db, u, day="aaj"):
         if not due and not left:
             return None
         due.sort(key=lambda x: -(x.get("days") or 0))
-        L.insert(0, "Aaj ki list khali hai. Sab se purane baqaya:")
+        L.insert(0, "Today's list is empty. Oldest balances:")
         for i, x in enumerate(due[:10], 1):
             L.insert(i, "%d. %s - %s late (%d din)%s" % (i, x["name"], money_r(x.get("late")), x.get("days") or 0, (", " + x["phone"]) if x.get("phone") else ""))
-        return ("Recovery: aaj ki list nahi bani", "\n".join(L) + "\n\nApp mein Recovery > Aaj ki list mein party chunein.")
+        return ("Recovery: today's list was not made", "\n".join(L) + "\n\nApp mein Recovery > Aaj ki list mein party chunein.")
     t = "Aaj ki recovery: %d party, %s" % (len(rows), money_r(P.get("total")))
     if P.get("done_count"):
-        t += " (%d ho gaye)" % P["done_count"]
-    return (t, "\n".join(L) + "\n\nRabta ho jaye to app mein 'Rabta ho gaya' dabayein.")
+        t += " (%d done)" % P["done_count"]
+    return (t, "\n".join(L) + "\n\nRabta ho jaye to app mein 'Contacted' dabayein.")
 
 
 def owner_brief(db, u, c, day):
@@ -979,15 +979,15 @@ def owner_brief(db, u, c, day):
     try:
         dy = D2.dashboard(db, y)
         t = dy.get("today") or {}
-        L.append("Kal ki sale %s, gross profit %s, kharcha %s, net %s" % (money_r(t.get("sale")), money_r(t.get("gross_profit")),
+        L.append("Yesterday's sale %s, gross profit %s, expenses %s, net %s" % (money_r(t.get("sale")), money_r(t.get("gross_profit")),
                                                                           money_r(t.get("expenses")), money_r(t.get("net_profit"))))
         d = D2.dashboard(db, day)
         L.append("Cash %s, bank %s" % (money_r(d.get("cash")), money_r(d.get("bank"))))
-        L.append("Lene hain (customers) %s, dene hain (suppliers) %s" % (money_r(d.get("receivable")), money_r(d.get("payable"))))
+        L.append("Owed to us (customers) %s, we owe (suppliers) %s" % (money_r(d.get("receivable")), money_r(d.get("payable"))))
         od = sorted(d.get("top_debtors") or [], key=lambda r: -(r.get("total") or 0))
         if od:
             L.append("")
-            L.append("Sab se bada baqaya:")
+            L.append("Biggest balances:")
             L += ["- %s %s" % (r.get("party"), money_r(r.get("total"))) for r in od[:5]]
     except Exception as e:
         sys.stderr.write("v18a bot: owner brief failed: %r\n" % (e,))
@@ -1020,10 +1020,10 @@ def shop_state(db):
     try:
         from . import sync as S
         if S.site(db) != "O" or not S.paired(db):
-            return "jura hua nahi"
+            return "not linked"
         s = int(S.get(db, "peer_seen", "0") or 0)
         if not s:
-            return "abhi tak koi rabta nahi"
+            return "not contacted yet"
         gap = int(time.time() - s)
         return "online" if gap < 120 else "%d minute se rabta nahi (aakhri %s)" % (gap // 60, dt.datetime.fromtimestamp(s).strftime("%d-%m %H:%M"))
     except Exception:
@@ -1056,8 +1056,8 @@ def night_text(db, u, day):
     try:
         d = D2.dashboard(db, day)
         t = d.get("today") or {}
-        L.append("Sale %s, maal ki cost %s, gross profit %s" % (money_r(t.get("sale")), money_r(t.get("cost")), money_r(t.get("gross_profit"))))
-        L.append("Kharcha %s, net profit %s" % (money_r(t.get("expenses")), money_r(t.get("net_profit"))))
+        L.append("Sale %s, cost of goods %s, gross profit %s" % (money_r(t.get("sale")), money_r(t.get("cost")), money_r(t.get("gross_profit"))))
+        L.append("Expenses %s, net profit %s" % (money_r(t.get("expenses")), money_r(t.get("net_profit"))))
         L.append("Cash %s, bank %s" % (money_r(d.get("cash")), money_r(d.get("bank"))))
     except Exception as e:
         sys.stderr.write("v18a bot: night dashboard failed: %r\n" % (e,))
@@ -1075,8 +1075,8 @@ def night_text(db, u, day):
             if so < 0:
                 s += ", SHORT %s" % money_r(-so)
             elif so > 0:
-                s += ", zyada %s" % money_r(so)
-            s += ", " + ("band" if r.get("status") == "Closed" else "BAND NAHI HUA" if r.get("status") == "Open" else "band kar ke phir bill bane")
+                s += ", more %s" % money_r(so)
+            s += ", " + ("band" if r.get("status") == "Closed" else "NOT CLOSED" if r.get("status") == "Open" else "band kar ke phir bill bane")
             if r.get("deleted_n"):
                 s += ", %d bill delete" % r["deleted_n"]
             L.append(s)
@@ -1084,7 +1084,7 @@ def night_text(db, u, day):
     if fs:
         h = [f for f in fs if f.get("level") == "high"]
         L.append("")
-        L.append("Smart audit: %d serious, %d baqi" % (len(h), len(fs) - len(h)))
+        L.append("Smart audit: %d serious, %d left" % (len(h), len(fs) - len(h)))
         cnt = {}
         for f in h:
             cnt[f.get("check")] = cnt.get(f.get("check"), 0) + 1
@@ -1108,7 +1108,7 @@ def night_text(db, u, day):
         items = [it for it in MW.compute(db, u) if not it["soft"] and it["key"] in ("approvals", "chalans", "grn", "unpurchased", "millpu", "trips", "close")]
         if items:
             L.append("")
-            L.append("Kal ke liye reh gaya:")
+            L.append("Left for tomorrow:")
             L += ["- %s: %d" % (it["label"], it["n"]) for it in items]
     except Exception:
         pass
@@ -1123,7 +1123,7 @@ def j_night(db, c):
     kv_set(db, "night_done", day)
     for u in report_to(db, c):
         if reachable(db, u["username"], c):
-            send(db, u["username"], "Aaj ka poora hisaab (%s)" % dt.date.fromisoformat(day).strftime("%d-%m-%Y"), night_text(db, u, day),
+            send(db, u["username"], "Today's full summary (%s)" % dt.date.fromisoformat(day).strftime("%d-%m-%Y"), night_text(db, u, day),
                  kind="hourly", go="daysheet", c=c)
 
 
@@ -1142,7 +1142,7 @@ def j_slips(db, c):
         mark(db, "slip:%s" % s["id"])
     L = ["- %s %s: %s, %s se (%s)" % (s["number"], AI.SLIP_KIND.get(s["kind"], s["kind"]), _short(s["pname"] or "", 30), AI._age(s["created_at"]), s["created_by"])
          for s in late[:20]]
-    send_many(db, report_to(db, c), "%d godown slip %d ghante se zyada bina bill" % (len(late), hl), "\n".join(L) + "\n\nRate daal kar bill banwayein.",
+    send_many(db, report_to(db, c), "%d godown slips over %d hours without a bill" % (len(late), hl), "\n".join(L) + "\n\nRate daal kar bill banwayein.",
               kind="alert", go="gslips", c=c)
 
 
@@ -1173,23 +1173,23 @@ def tick(db, force=False):
 
 
 # ---------------------------------------------------------------- asking the bot ("aaj", "kaam", "recovery", "stock dalda" ...)
-HELP = [("aaj", "aaj ka hisaab ab tak", "reports"), ("cash", "cash, bank aur counters", "reports"), ("audit", "aaj ki ghaltiyan / shak", "audit"),
-        ("counter", "counter wale: sale, short, band hua ya nahi", "reports"), ("approval", "approval ke intezar wali entries", "approve"),
+HELP = [("aaj", "today's summary so far", "reports"), ("cash", "cash, bank and counters", "reports"), ("audit", "aaj ki ghaltiyan / shak", "audit"),
+        ("counter", "counter staff: sale, short, closed or not", "reports"), ("approval", "entries waiting for approval", "approve"),
         ("kaam", "mera pending kaam", ""), ("recovery", "aaj ki recovery list", "recover"), ("stock <naam>", "item ka stock aur rate", "view"),
-        ("party <naam>", "party ka baqaya", "recover"), ("kal", "kal ka poora hisaab", "reports"),
-        ("ledger <naam>", "party ka poora ledger, PDF ke saath (sirf naam likhna bhi kaafi)", "recover"),
-        ("pending", "kaun si slips ka bill nahi bana, kab se", "reports"), ("store", "store wale ki aaj ki entries", "reports"),
+        ("party <naam>", "party balance", "recover"), ("kal", "yesterday's full summary", "reports"),
+        ("ledger <naam>", "a party's full ledger, with PDF (just the name is enough)", "recover"),
+        ("pending", "which slips have no bill yet, and since when", "reports"), ("store", "the store keeper's entries today", "reports"),
         ("bill <number>", "kisi bill / slip ki tafseel", "view")]
 
 
 def help_text(u):
     rows = [h for h in HELP if not h[2] or can(u, h[2]) or (h[2] == "recover" and can(u, "reports"))]
-    return ("Kuch bhi apni zuban mein poochein (spelling ki fikar nahi). Misal ke taur pe:\n" + "\n".join("- %s: %s" % (a, b) for a, b, _ in rows))
+    return ("Ask anything in your own language (spelling does not matter). For example:\n" + "\n".join("- %s: %s" % (a, b) for a, b, _ in rows))
 
 
 def _need(u, perm):
     if not can(u, perm):
-        raise ErpError("Ye aap ke login ki ijazat mein nahi hai.")
+        raise ErpError("This is not allowed for your login.")
 
 
 def answer(db, u, text):
@@ -1203,36 +1203,36 @@ def answer(db, u, text):
     if w in ("aaj", "today", "report", "hisaab", "hisab", "sale") and not rest:
         _need(u, "reports")
         T = totals(db, day)
-        return ("Aaj ab tak (%s)" % _clock(), night_text(db, u, day) if T else "Abhi koi kaam nahi hua.", "daysheet", "")
+        return ("Today so far (%s)" % _clock(), night_text(db, u, day) if T else "No work done yet.", "daysheet", "")
     if w in ("kal", "yesterday") and not rest:
         _need(u, "reports")
         y = (dt.date.today() - dt.timedelta(days=1)).isoformat()
-        return ("Kal ka hisaab (%s)" % dt.date.fromisoformat(y).strftime("%d-%m-%Y"), night_text(db, u, y), "daysheet", "")
+        return ("Yesterday's summary (%s)" % dt.date.fromisoformat(y).strftime("%d-%m-%Y"), night_text(db, u, y), "daysheet", "")
     if w in ("cash", "bank", "balance"):
         _need(u, "reports")
         from . import dash2 as D2
         d = D2.dashboard(db, day)
         L = ["Cash %s, bank %s" % (money_r(d.get("cash")), money_r(d.get("bank")))]
         for r in counter_rows(db, day):
-            L.append("- %s: abhi counter pe %s, %s" % (r["user"], money_r(r.get("still_at_counter")), "band" if r.get("status") == "Closed" else "khula"))
-        return ("Cash aur bank", "\n".join(L), "cashbook", "")
+            L.append("- %s: now at the counter %s, %s" % (r["user"], money_r(r.get("still_at_counter")), "band" if r.get("status") == "Closed" else "khula"))
+        return ("Cash and bank", "\n".join(L), "cashbook", "")
     if w in ("audit", "ghalti", "ghaltiyan", "galti", "galtiyan", "mistake", "mistakes"):
         _need(u, "audit")
         fs = findings(db, day)
         if not fs:
-            return ("Aaj ka audit", "Aaj koi ghalti / shak nahi mila.", "smartaudit", "")
+            return ("Aaj ka audit", "No mistake or doubt found today.", "smartaudit", "")
         fs.sort(key=lambda f: {"high": 0, "medium": 1}.get(f.get("level"), 2))
         ev = [f for f in fs if f.get("check") not in QUIET_CHECKS and f.get("level") in ("high", "medium")]
         L = ["%s %s: %s%s" % ("[!]" if f.get("level") == "high" else "-", f.get("check"), _short(f.get("detail"), 170), (" (%s)" % f["by"]) if f.get("by") else "")
              for f in ev[:15]]
         if len(ev) > 15:
-            L.append("... aur %d" % (len(ev) - 15))
+            L.append("... and %d more" % (len(ev) - 15))
         cnt = {}
         for f in fs:
             if f not in ev[:15]:
                 cnt[f.get("check")] = cnt.get(f.get("check"), 0) + 1
         if not L:
-            L.append("Aaj koi nayi ghalti / shak (bill ya entry wali) nahi mili.")
+            L.append("No new mistake or doubt (in bills or entries) found today.")
         if cnt:
             L.append("")
             L.append("Baqi (ginti): " + ", ".join("%s %d" % (k, n) for k, n in sorted(cnt.items(), key=lambda x: -x[1])))
@@ -1244,33 +1244,33 @@ def answer(db, u, text):
         if not can(u, "reports"):
             rows = [r for r in rows if r["user"] == u["username"]]
         if not rows:
-            return ("Counter", "Aaj counter pe abhi koi bill nahi.", "possum", "")
+            return ("Counter", "No bill at the counter yet today.", "possum", "")
         L = []
         for r in rows:
             so = r.get("short_over") or 0
             L.append("- %s: %s (%d bill), counter pe %s, %s%s" % (r["user"], money_r(r["sales"]), r["bills"], money_r(r.get("still_at_counter")),
-                                                              r.get("status"), (", short %s" % money_r(-so)) if so < 0 else (", zyada %s" % money_r(so)) if so > 0 else ""))
+                                                              r.get("status"), (", short %s" % money_r(-so)) if so < 0 else (", more %s" % money_r(so)) if so > 0 else ""))
         return ("Counter aaj", "\n".join(L), "possum", "")
     if w in ("approval", "approvals", "pending", "approve"):
         _need(u, "approve")
         ps = db.execute("SELECT * FROM pending WHERE status='pending' ORDER BY id DESC LIMIT 25").fetchall()
         if not ps:
-            return ("Approvals", "Koi entry intezar mein nahi.", "approvals", "pending")
+            return ("Approvals", "No entry is waiting.", "approvals", "pending")
         n = db.execute("SELECT COUNT(*) FROM pending WHERE status='pending'").fetchone()[0]
         L = ["%s: %s (%s)%s" % (p["number"], p["label"], p["created_by"], (" " + money(p["amount"])) if p["amount"] else "") for p in ps]
-        return ("Approval ke intezar mein: %d" % n, "\n".join(L), "approvals", "pending")
+        return ("Waiting for approval: %d" % n, "\n".join(L), "approvals", "pending")
     if w in ("kaam", "work", "mera", "task", "tasks") or t in ("mera kaam", "my work"):
         from . import mywork as MW
         items = [it for it in MW.compute(db, u) if not it["soft"]]
         if not items:
-            return ("Mera kaam", "Abhi aap ka koi pending kaam nahi.", "mywork", "")
+            return ("Mera kaam", "You have no pending work right now.", "mywork", "")
         return ("Mera kaam (%d)" % sum(it["n"] for it in items), "\n".join("- %s: %d" % (it["label"], it["n"]) for it in items[:15]), "mywork", "")
     if w in ("recovery", "vasooli", "wasooli", "list"):
         if not (can(u, "recover") or can(u, "reports")):
             _need(u, "recover")
         r = recovery_text(db, u, "kal" if rest in ("kal", "tomorrow") else "aaj")
         if not r:
-            return ("Recovery", "Aaj ki recovery list khali hai aur koi late baqaya nahi.", "mobile", "ra")
+            return ("Recovery", "Today's recovery list is empty and nothing is overdue.", "mobile", "ra")
         return (r[0], r[1], "mobile", "rk" if rest in ("kal", "tomorrow") else "ra")
     if w in ("stock", "item", "rate", "maal") and rest:
         _need(u, "view")
@@ -1279,7 +1279,7 @@ def answer(db, u, text):
         if not (can(u, "recover") or can(u, "reports")):
             _need(u, "recover")
         return ("Party: " + rest, party_text(db, u, rest), "mobile", "due")
-    return ("Samajh nahi aaya", "'%s' samajh nahi aaya.\n\n%s" % (_short(text, 60), help_text(u)), "abot", "")
+    return ("Did not understand", "Did not understand '%s'.\n\n%s" % (_short(text, 60), help_text(u)), "abot", "")
 
 
 def _words(q):
@@ -1290,11 +1290,11 @@ def stock_text(db, u, q):
     from . import lastbuy as LB
     ws = _words(q)
     if not ws:
-        return "Item ka naam likhein, jaise: stock dalda 5"
+        return "Write the item name, e.g.: stock oil 5"
     cond = " AND ".join(["LOWER(name || ' ' || COALESCE(brand,'') || ' ' || COALESCE(weight_kg,'')) LIKE ?"] * len(ws))
     items = db.execute("SELECT * FROM item WHERE active=1 AND " + cond + " ORDER BY name LIMIT 60", ["%" + w + "%" for w in ws]).fetchall()
     if not items:
-        return "'%s' ka koi item nahi mila." % q
+        return "No item found for '%s'." % q
     try:
         see = LB.may_see(u)
     except Exception:
@@ -1317,7 +1317,7 @@ def party_text(db, u, q):
     from . import bills as B
     ws = _words(q)
     if not ws:
-        return "Party ka naam likhein, jaise: party ali traders"
+        return "Write the party name, e.g.: party ali traders"
     cond = " AND ".join(["LOWER(name || ' ' || COALESCE(city,'') || ' ' || COALESCE(phone,'')) LIKE ?"] * len(ws))
     ps = db.execute("SELECT * FROM party WHERE active=1 AND " + cond + " ORDER BY name LIMIT 8", ["%" + w + "%" for w in ws]).fetchall()
     lim = None
@@ -1329,7 +1329,7 @@ def party_text(db, u, q):
     if lim is not None:
         ps = [p for p in ps if p["id"] in lim]
     if not ps:
-        return "'%s' naam ki koi party nahi mili%s." % (q, " (aap ki list mein)" if lim is not None else "")
+        return "No party named '%s' was found%s." % (q, " (in your list)" if lim is not None else "")
     day = _today()
     asd = dt.date.fromisoformat(day)
     L = []
@@ -1338,14 +1338,14 @@ def party_text(db, u, q):
                          "AND j.reversal_of IS NULL", (p["account_id"],)).fetchone()[0]     # v18c: a void's own reversal does not count either
         s = "- %s (%s): " % (p["name"], {"customer": "customer", "supplier": "vendor"}.get(p["kind"], p["kind"]))
         if p["kind"] == "supplier":
-            s += ("dene hain %s" % money(-bal)) if bal < 0 else ("advance %s" % money(bal)) if bal > 0 else "hisaab barabar"
+            s += ("we owe %s" % money(-bal)) if bal < 0 else ("advance %s" % money(bal)) if bal > 0 else "settled"
         else:
-            s += ("lene hain %s" % money(bal)) if bal > 0 else ("advance %s" % money(-bal)) if bal < 0 else "hisaab barabar"
+            s += ("owes us %s" % money(bal)) if bal > 0 else ("advance %s" % money(-bal)) if bal < 0 else "settled"
             try:
                 bl, adv = B.open_items(db, p, day)
                 late = [b for b in bl if b["open"] and (asd - dt.date.fromisoformat(b["due_date"])).days > 0]
                 if late:
-                    s += ", late %s (%d din tak)" % (money(sum(b["open"] for b in late)), max((asd - dt.date.fromisoformat(b["due_date"])).days for b in late))
+                    s += ", overdue %s (up to %d days)" % (money(sum(b["open"] for b in late)), max((asd - dt.date.fromisoformat(b["due_date"])).days for b in late))
             except Exception:
                 pass
             lp = db.execute("SELECT MAX(j.vdate) FROM journal_line l JOIN journal j ON j.id=l.journal_id WHERE l.account_id=? AND j.vtype='RV' AND j.voided=0 "
@@ -1417,18 +1417,18 @@ def api_sub(ctx):
     ep = str(b.get("endpoint") or "")
     keys = b.get("keys") or {}
     if not ep.startswith("https://") or not keys.get("p256dh") or not keys.get("auth"):
-        raise ErpError("Notification set-up adhoora hai. Dobara try karein.")
+        raise ErpError("Notification set-up is not complete. Please try again.")
     try:
         if len(_b64u_dec(keys["p256dh"])) != 65 or len(_b64u_dec(keys["auth"])) < 8:
             raise ValueError
     except Exception:
-        raise ErpError("Notification set-up adhoora hai. Dobara try karein.")
+        raise ErpError("Notification set-up is not complete. Please try again.")
     dev = _short(re.sub(r"\s+", " ", str(b.get("device") or "")), 80)
     db.execute("INSERT INTO abot_push(endpoint, username, p256dh, auth, device, made_at) VALUES(?,?,?,?,?,?) ON CONFLICT(endpoint) DO UPDATE SET "
                "username=excluded.username, p256dh=excluded.p256dh, auth=excluded.auth, device=excluded.device, fails=0",
                (ep, u["username"], keys["p256dh"], keys["auth"], dev, _now().strftime("%Y-%m-%d %H:%M")))
     db.commit()
-    send(db, u["username"], "Notifications chalu ho gayi", "Ab aap ka kaam aur zaroori baatein is phone pe aayengi.", go="abot")
+    send(db, u["username"], "Notifications are on", "Your work and important news will now come to this phone.", go="abot")
     db.commit()
     return {"ok": True}
 
@@ -1457,10 +1457,10 @@ def api_prefs(ctx):
 
 def api_test(ctx):
     db, u = _db(), _me(ctx)
-    n = send(db, u["username"], "Test: bot theek chal raha hai", "Ye test message hai (%s)." % _now().strftime("%d-%m-%Y %H:%M"), prio="high", go="abot")
+    n = send(db, u["username"], "Test: the bot is working", "This is a test message (%s)." % _now().strftime("%d-%m-%Y %H:%M"), prio="high", go="abot")
     db.commit()
     if not n:
-        raise ErpError("Is user ke liye na koi phone (notification) laga hai na WhatsApp. Pehle 'Notifications ON' dabayein.")
+        raise ErpError("This user has neither a phone (notifications) nor WhatsApp set up. First press 'Notifications ON'.")
     return {"ok": True, "queued": n}
 
 
@@ -1486,7 +1486,7 @@ def api_ask(ctx):
     db, u = _db(), _me(ctx)
     text = str((ctx["body"] or {}).get("text") or "")[:1500]
     if not text.strip():
-        raise ErpError("Kuch likh kar poochein")
+        raise ErpError("Type something to ask")
     jid = ask_bot(db, u, "app", "", text)
     db.commit()
     v = AI.job_view(db, jid, u["username"])
@@ -1546,7 +1546,7 @@ def api_admin_save(ctx):
             try:
                 keep[k] = max(lo, min(hi, int(b[k])))
             except (TypeError, ValueError):
-                raise ErpError("Minutes number mein likhein")
+                raise ErpError("Write the minutes as a number")
     for k in ("hourly", "wa_on", "tg_on", "ai_on"):
         if k in b:
             keep[k] = bool(b[k])
@@ -1555,17 +1555,17 @@ def api_admin_save(ctx):
             try:
                 keep[k] = max(lo, min(hi, int(b[k])))
             except (TypeError, ValueError):
-                raise ErpError("%s number mein likhein" % k)
+                raise ErpError("Write %s as a number" % k)
     if "ai_model" in b:
         v = str(b["ai_model"] or "").strip()
         if v and not re.fullmatch(r"[a-z0-9.\-]{3,60}", v):
-            raise ErpError("AI model ka naam theek nahi")
+            raise ErpError("The AI model name is not right")
         keep["ai_model"] = v or DEFAULT["ai_model"]
     for k in ("wa_ver", "wa_phone_id", "wa_tpl", "wa_lang", "tg_bot"):
         if k in b:
             v = re.sub(r"\s+", "", str(b[k] or ""))
             if v and not re.fullmatch(r"[A-Za-z0-9_.\-]{1,64}", v):
-                raise ErpError("%s theek nahi" % k)
+                raise ErpError("%s is not right" % k)
             keep[k] = (v.lstrip("@") if k == "tg_bot" else v) or DEFAULT[k]
     if "report_to" in b:
         rt = b["report_to"]
@@ -1596,13 +1596,13 @@ def api_admin_wa_test(ctx):
     db = _db()
     c = cfg(db)
     if not wa_ready(c):
-        raise ErpError("Pehle WhatsApp ON karein aur Phone number ID aur token save karein.")
+        raise ErpError("First turn WhatsApp ON and save the Phone number ID and token.")
     ph = _clean_phone((ctx["body"] or {}).get("phone"))
     w = db.execute("SELECT * FROM abot_wa WHERE phone=?", (ph,)).fetchone()
     if not w:
-        raise ErpError("Ye number list mein nahi. Pehle number aur user save karein.")
+        raise ErpError("This number is not in the list. Save the number and user first.")
     db.execute("INSERT INTO abot_out(made, username, channel, target, kind, title) VALUES(?,?,?,?,?,?)",
-               (time.time(), w["username"], "wa_tpl", ph, "ping", "Test - WhatsApp set-up theek hai"))
+               (time.time(), w["username"], "wa_tpl", ph, "ping", "Test - WhatsApp set-up is working"))
     kv_set(db, "wa_error", "")
     db.commit()
     return {"ok": True}
@@ -1675,7 +1675,7 @@ def api_wa_post(ctx):
                     continue
                 if low in ("report", "reports"):
                     db.execute("INSERT INTO abot_out(made, username, channel, target, kind, title, body) VALUES(?,?,?,?,?,?,?)",
-                               (time.time(), u["username"], "wa", ph, "reply", "Koi rukka hua message nahi", help_text(u)))
+                               (time.time(), u["username"], "wa", ph, "reply", "No message is stuck", help_text(u)))
                 elif txt.strip():
                     ask_bot(db, u, "wa", ph, txt)                # v18c: the AI (or the plain answer) replies through the outbox
                 n += 1
@@ -1688,7 +1688,7 @@ def api_tg_link(ctx):
     db, u = _db(), _me(ctx)
     c = cfg(db)
     if not (tg_ready(c) and c.get("tg_bot")):
-        raise ErpError("Telegram abhi set nahi hua (admin: Bot screen > Telegram).")
+        raise ErpError("Telegram is not set up yet (admin: Bot screen > Telegram).")
     code = secrets.token_urlsafe(12).replace("-", "x").replace("_", "y")
     kv_set(db, "tgcode:" + code, "%s|%d" % (u["username"], time.time()))
     db.execute("DELETE FROM abot_kv WHERE k LIKE 'tgcode:%' AND CAST(substr(v, instr(v,'|')+1) AS REAL) < ?", (time.time() - 3600,))
@@ -1708,7 +1708,7 @@ def api_admin_tg_hook(ctx):
     db = _db()
     c = cfg(db)
     if not c.get("tg_token"):
-        raise ErpError("Pehle Telegram bot ka token save karein.")
+        raise ErpError("Save the Telegram bot token first.")
     sec = kv(db, "tg_secret")
     if not sec:
         sec = secrets.token_urlsafe(24)
@@ -1764,16 +1764,16 @@ def api_tg_post(ctx):
                 db.execute("INSERT INTO abot_tg(chat_id, username, tg_name, linked_at) VALUES(?,?,?,?) ON CONFLICT(chat_id) DO UPDATE SET "
                            "username=excluded.username, tg_name=excluded.tg_name, linked_at=excluded.linked_at",
                            (chat, un, _short(who, 60), _now().strftime("%Y-%m-%d %H:%M")))
-                reply("Jud gaya: %s" % un, "Ab ERP ke messages yahan aayenge.\n\n" + help_text(user(db, un)), un)
+                reply("Connected: %s" % un, "Ab ERP ke messages yahan aayenge.\n\n" + help_text(user(db, un)), un)
                 db.commit()
                 return {"ok": True}
-        reply("Link purana ya ghalat hai", "ERP > Bot screen mein 'Telegram jodein' dobara dabayein.")
+        reply("The link is old or wrong", "Press 'Connect Telegram' again in ERP > Bot screen.")
         db.commit()
         return {"ok": True}
     r = db.execute("SELECT username FROM abot_tg WHERE chat_id=?", (chat,)).fetchone()
     u = user(db, r[0]) if r else None
     if not u or not u.get("active"):
-        reply("Pehle jodein", "Ye Telegram abhi kisi ERP login se nahi juda. ERP > Bot screen mein 'Telegram jodein' dabayein.")
+        reply("Connect first", "This Telegram is not linked to any ERP login yet. Press 'Connect Telegram' in ERP > Bot screen.")
         db.commit()
         return {"ok": True}
     if txt.strip():

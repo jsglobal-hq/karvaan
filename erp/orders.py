@@ -97,8 +97,8 @@ def _short_text(it, st, qty, gname):
         return ""
     u = it["unit"] or ""
     if s == "short":
-        return "%s: %s mein sirf %g %s hai (chahiye %g)" % (I._label(it), gname, st["free"], u, qty)
-    return "%s: %s mein stock nahi (chahiye %g %s)" % (I._label(it), gname, qty, u) + (", doosre godown mein %g hai" % st["other"] if st and st["other"] > 0 else "")
+        return "%s: only %g %s in %s (need %g)" % (I._label(it), gname, st["free"], u, qty)
+    return "%s: no stock in %s (need %g %s)" % (I._label(it), gname, qty, u) + (", %g in the other godown" % st["other"] if st and st["other"] > 0 else "")
 
 
 # ---------------------------------------------------------------- orders
@@ -166,21 +166,21 @@ def _clean_lines(db, lines):
             continue
         it = I._item(db, int(l["item_id"]))
         if not it["active"]:
-            raise ErpError("%s band (inactive) hai" % I._label(it))
+            raise ErpError("%s is closed (inactive)" % I._label(it))
         q = I.qty_of(it, l)
         if q <= 0:
-            raise ErpError("%s ki qty zero se zyada honi chahiye" % I._label(it))
+            raise ErpError("The qty of %s must be above zero" % I._label(it))
         rate = to_paisa(l.get("rate")) if l.get("rate") not in (None, "") else (it["sale_price"] or 0)
         if rate < 0:
-            raise ErpError("%s ka rate minus mein nahi ho sakta" % I._label(it))
+            raise ErpError("The rate of %s cannot be minus" % I._label(it))
         cd = None
         if l.get("credit_days") not in (None, ""):        # credit days of this item (sugar 3 days, atta 10 days on one bill)
             try:
                 cd = int(float(l.get("credit_days")))
             except (TypeError, ValueError):
-                raise ErpError("%s ke udhaar din number mein likhein" % I._label(it))
+                raise ErpError("Write the credit days of %s as a number" % I._label(it))
             if cd < 0 or cd > 365:
-                raise ErpError("%s ke udhaar din 0 se 365 tak hon" % I._label(it))
+                raise ErpError("The credit days of %s must be from 0 to 365" % I._label(it))
         if it["id"] in seen:                       # the same item twice: one line
             seen[it["id"]]["qty"] += q
             continue
@@ -189,7 +189,7 @@ def _clean_lines(db, lines):
     if not out:
         raise ErpError("Kam se kam ek item daalein")
     if len(out) > 150:
-        raise ErpError("Ek order mein 150 se zyada item nahi")
+        raise ErpError("No more than 150 items in one order")
     return out
 
 
@@ -230,7 +230,7 @@ def create_order(db, user, b):
 def edit_order(db, user, oid, b):
     o = _order(db, oid)
     if o["status"] not in ("open", "done"):
-        raise ErpError("Sirf khula order badal sakte hain (ye order %s hai)" % SN.get(o["status"], o["status"]))
+        raise ErpError("Only an open order can be changed (this order is %s)" % SN.get(o["status"], o["status"]))
     lines = _clean_lines(db, b.get("lines"))
     sent, load = _moved(db, oid)
     lines = _locked(db, int(b["party_id"]) if b.get("party_id") else o["party_id"], lines)
@@ -241,13 +241,13 @@ def edit_order(db, user, oid, b):
             continue
         it = I._item(db, iid)
         if iid not in new:
-            raise ErpError("%s pehle se chalan pe hai (%g %s): order se nahi hata sakte" % (I._label(it), qn(q), it["unit"]))
+            raise ErpError("%s is already on a chalan (%g %s): it cannot be removed from the order" % (I._label(it), qn(q), it["unit"]))
         if new[iid]["qty"] < q:
-            raise ErpError("%s: %g %s pehle se chalan pe hai, order is se kam nahi ho sakta" % (I._label(it), qn(q), it["unit"]))
+            raise ErpError("%s: %g %s is already on a chalan, the order cannot be less than that" % (I._label(it), qn(q), it["unit"]))
     party_id, gid = o["party_id"], o["godown_id"]
     if b.get("party_id") and int(b["party_id"]) != o["party_id"]:
         if db.execute("SELECT 1 FROM chalan WHERE order_id=? AND status IN ('to_load','open','invoiced')", (int(oid),)).fetchone():
-            raise ErpError("Is order ke chalan ban chuke hain: customer nahi badal sakte")
+            raise ErpError("Chalans are already made for this order: the customer cannot be changed")
         party_id = I._party(db, int(b["party_id"]), ("customer",))["id"]
     if b.get("godown_id"):
         gid = I._godown(db, int(b["godown_id"]))["id"]
@@ -274,17 +274,17 @@ def set_state(db, user, oid, action, b=None):
     note = _note((b or {}).get("note"), 200)
     if action == "close":
         if o["status"] not in ("open", "done"):
-            raise ErpError("Ye order %s hai" % SN.get(o["status"], o["status"]))
+            raise ErpError("This order is %s" % SN.get(o["status"], o["status"]))
         db.execute("UPDATE sorder SET status='closed', closed_by=?, closed_at=?, close_note=? WHERE id=?", (user, _now(), note, o["id"]))
     elif action == "cancel":
         if o["status"] not in ("open", "done", "closed"):
-            raise ErpError("Ye order %s hai" % SN.get(o["status"], o["status"]))
+            raise ErpError("This order is %s" % SN.get(o["status"], o["status"]))
         if db.execute("SELECT 1 FROM chalan WHERE order_id=? AND status IN ('to_load','open','invoiced')", (o["id"],)).fetchone():
-            raise ErpError("Is order ka maal chalan pe ja chuka hai: cancel nahi ho sakta. 'Order band karein' dabayein (aur maal nahi jayega).")
+            raise ErpError("Goods of this order already went on a chalan: it cannot be cancelled. Press 'Close order' (no more goods will go).")
         db.execute("UPDATE sorder SET status='cancelled', closed_by=?, closed_at=?, close_note=? WHERE id=?", (user, _now(), note, o["id"]))
     elif action == "reopen":
         if o["status"] != "closed":
-            raise ErpError("Sirf band order dobara khul sakta hai")
+            raise ErpError("Only a closed order can be opened again")
         db.execute("UPDATE sorder SET status='open', closed_by='', closed_at='', close_note='' WHERE id=?", (o["id"],))
         refresh(db, o["id"])
     else:
@@ -348,7 +348,7 @@ def list_orders(db, status="active", party_id=None, mine=None, q=""):
 def make_chalan(db, user, oid, b):
     o = _order(db, oid)
     if o["status"] != "open":
-        raise ErpError("Chalan sirf khule order se banta hai (ye order %s hai)" % SN.get(o["status"], o["status"]))
+        raise ErpError("A chalan can only be made from an open order (this order is %s)" % SN.get(o["status"], o["status"]))
     g = I._godown(db, int(b.get("godown_id") or o["godown_id"]))
     ol = {r["item_id"]: r for r in db.execute("SELECT * FROM sorder_line WHERE order_id=?", (o["id"],))}
     sent, load = _moved(db, o["id"])
@@ -358,19 +358,19 @@ def make_chalan(db, user, oid, b):
             continue
         iid = int(l["item_id"])
         if iid not in ol:
-            raise ErpError("Ye item order mein nahi hai")
+            raise ErpError("This item is not in the order")
         it = I._item(db, iid)
         q = I.qty_of(it, l)
         if q < 0:
-            raise ErpError("%s ki qty minus mein nahi ho sakti" % I._label(it))
+            raise ErpError("The qty of %s cannot be minus" % I._label(it))
         if q == 0:
             continue
         pend = ol[iid]["qty"] - sent.get(iid, 0) - load.get(iid, 0)
         if q > pend:
-            raise ErpError("%s: is order pe sirf %g %s baqi hai" % (I._label(it), qn(max(pend, 0)), it["unit"]))
+            raise ErpError("%s: only %g %s is left on this order" % (I._label(it), qn(max(pend, 0)), it["unit"]))
         want.append((it, q, ol[iid]["rate"], ol[iid]["credit_days"]))
     if not want:
-        raise ErpError("Kam se kam ek item ki qty likhein")
+        raise ErpError("Write the qty of at least one item")
     st = stock_info(db, [w[0]["id"] for w in want], g["id"])
     try:
         cid = db.execute("INSERT INTO chalan(number,cdate,party_id,godown_id,vehicle,driver,note,created_by,status,order_id,made_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -394,7 +394,7 @@ def _chalan(db, cid):
     c = db.execute("SELECT c.*, p.name pn, g.name gn, o.number onum FROM chalan c JOIN party p ON p.id=c.party_id JOIN godown g ON g.id=c.godown_id "
                    "LEFT JOIN sorder o ON o.id=c.order_id WHERE c.id=?", (int(cid),)).fetchone()
     if not c:
-        raise ErpError("Chalan nahi mila")
+        raise ErpError("Chalan not found")
     return c
 
 
@@ -432,7 +432,7 @@ def loading_list(db, gid=None):
 def confirm_load(db, user, cid, b):
     c = _chalan(db, cid)
     if c["status"] != "to_load":
-        raise ErpError("%s load ke liye nahi hai (%s)" % (c["number"], {"open": "pehle hi load ho chuka", "invoiced": "bill ban chuka", "cancelled": "cancel ho chuka"}.get(c["status"], c["status"])))
+        raise ErpError("%s is not for loading (%s)" % (c["number"], {"open": "already loaded", "invoiced": "bill ban chuka", "cancelled": "cancel ho chuka"}.get(c["status"], c["status"])))
     day = _today()
     acct.check_open(db, day)
     got = {}
@@ -449,14 +449,14 @@ def confirm_load(db, user, cid, b):
         else:
             q = ask
         if q < 0:
-            raise ErpError("%s: load qty minus mein nahi ho sakti" % I._label(it))
+            raise ErpError("%s: the loaded qty cannot be minus" % I._label(it))
         if q > ask:
-            raise ErpError("%s: %g %s manga tha. Is chalan pe is se zyada load nahi ho sakta - naya chalan banwayein." % (I._label(it), qn(ask), it["unit"]))
+            raise ErpError("%s: %g %s was ordered. No more than that can be loaded on this chalan - make a new chalan." % (I._label(it), qn(ask), it["unit"]))
         plan.append((l, it, q))
         if q < ask:
             short.append("%s %g %s" % (I._label(it), qn(ask - q), it["unit"]))
     if not any(q > 0 for l, it, q in plan):
-        raise ErpError("Kuch load nahi hua. Agar maal nahi ja sakta to 'Load nahi ho sakta' dabayein.")
+        raise ErpError("Nothing was loaded. If the goods cannot go, press 'Cannot load'.")
     veh = _note(b.get("vehicle", c["vehicle"]), 40)
     drv = _note(b.get("driver", c["driver"]), 60)
     try:
@@ -473,7 +473,7 @@ def confirm_load(db, user, cid, b):
         if total:
             jid = acct.post(db, user, day, "DC", "Delivery chalan", [{"account": "1430", "debit": rs(total)}, {"account": "1410", "credit": rs(total)}],
                             ref_type="chalan", ref_id=c["id"], commit=False)
-        note = ("Load nahi hua: " + ", ".join(short)) if short else ""
+        note = ("Not loaded: " + ", ".join(short)) if short else ""
         extra = _note(b.get("note"), 200)
         if extra:
             note = (note + ". " if note else "") + extra
@@ -484,12 +484,12 @@ def confirm_load(db, user, cid, b):
             if q > 0:
                 h = I.on_hand(db, it["id"], c["godown_id"])
                 if h < 0:
-                    neg.append("%s: books mein %g %s (minus)" % (I._label(it), qn(h), it["unit"]))
+                    neg.append("%s: %g %s in the books (minus)" % (I._label(it), qn(h), it["unit"]))
         if c["order_id"]:
             refresh(db, c["order_id"])
         audit(db, user, "chalan.loaded", c["number"] + ((" short: " + ", ".join(short)) if short else ""))
-        _tell(db, c["created_by"], user, "%s load ho gaya" % c["number"],
-              "%s: maal %s ne load kiya%s.%s" % (c["pn"], user, (" (gaari " + veh + ")") if veh else "", (" Load nahi hua: " + ", ".join(short) + " (order " + (c["onum"] or "") + " pe baqi hai).") if short else ""),
+        _tell(db, c["created_by"], user, "%s loaded" % c["number"],
+              "%s: goods loaded by %s%s.%s" % (c["pn"], user, (" (vehicle " + veh + ")") if veh else "", (" Not loaded: " + ", ".join(short) + " (order " + (c["onum"] or "") + " pe baqi hai).") if short else ""),
               ["orders", str(c["order_id"])] if c["order_id"] else ["chlist", ""])
         db.commit()
     except Exception:
@@ -501,15 +501,15 @@ def confirm_load(db, user, cid, b):
 def cancel_load(db, user, cid, b):
     c = _chalan(db, cid)
     if c["status"] != "to_load":
-        raise ErpError("%s load ke liye nahi hai" % c["number"])
+        raise ErpError("%s is not for loading" % c["number"])
     why = _note((b or {}).get("reason"), 200)
     if not why:
-        raise ErpError("Wajah likhein ke maal kyun load nahi ho sakta")
-    db.execute("UPDATE chalan SET status='cancelled', load_note=?, loaded_by=?, loaded_at=? WHERE id=?", ("Load nahi hua: " + why, user, _now(), c["id"]))
+        raise ErpError("Write the reason why the goods cannot be loaded")
+    db.execute("UPDATE chalan SET status='cancelled', load_note=?, loaded_by=?, loaded_at=? WHERE id=?", ("Not loaded: " + why, user, _now(), c["id"]))
     if c["order_id"]:
         refresh(db, c["order_id"])
     audit(db, user, "chalan.notloaded", "%s: %s" % (c["number"], why))
-    _tell(db, c["created_by"], user, "%s load nahi hua" % c["number"], "%s: %s ne kaha maal load nahi ho sakta: %s. Maal order %s pe baqi hai." % (c["pn"], user, why, c["onum"] or ""),
+    _tell(db, c["created_by"], user, "%s not loaded" % c["number"], "%s: %s said the goods cannot be loaded: %s. The goods are still pending on order %s." % (c["pn"], user, why, c["onum"] or ""),
           ["orders", str(c["order_id"])] if c["order_id"] else ["chlist", ""])
     db.commit()
     return {"id": c["id"], "number": c["number"], "status": "cancelled"}
@@ -534,19 +534,19 @@ def print_loading(db, cid, auto=False):
     d = load_detail(db, cid)
     b = P._head(db, "Loading slip", d["number"], _dmy(d["date"]))
     b += "<style>%s</style>" % CSS_EXTRA
-    b += "<div class='big'>LOAD KARNA HAI</div>" if d["status"] == "to_load" else ""
+    b += "<div class='big'>TO LOAD</div>" if d["status"] == "to_load" else ""
     b += ("<div class='meta'><div><span>Customer:</span> <b>%s</b></div><div><span>Godown:</span> %s</div><div><span>Gaari:</span> %s</div>"
           "<div><span>Driver:</span> %s</div>%s<div><span>Banaya:</span> %s %s</div>%s</div>") % (
         e(d["party"]), e(d["godown"]), e(d["vehicle"]), e(d["driver"]), ("<div><span>Order:</span> %s</div>" % e(d["order"])) if d["order"] else "",
         e(d["made_by"]), e(_dmy(d["made_at"][:10]) + d["made_at"][10:16]), ("<div><span>Note:</span> %s</div>" % e(d["note"])) if d["note"] else "")
-    b += "<table><tr><th>#</th><th>Item</th><th class='r'>Load karna hai</th><th class='r'>Wazan kg</th><th class='r'>Kitna load hua</th></tr>"
+    b += "<table><tr><th>#</th><th>Item</th><th class='r'>To load</th><th class='r'>Weight kg</th><th class='r'>Loaded</th></tr>"
     tq = tk = 0
     for i, l in enumerate(d["lines"], 1):
         tq += l["asked"]; tk += l["kg"] or 0
         b += "<tr><td>%d</td><td>%s <span style='color:#5b6877'>(%s)</span></td><td class='r'><b>%s</b></td><td class='r'>%s</td><td class='r box'>%s</td></tr>" % (
             i, e(l["item"]), e(l["unit"]), P.fm(l["asked"]), (P.fm(l["kg"]) if l["kg"] else ""), P.fm(l["loaded"]) if l["loaded"] is not None else "")
     b += "<tr class='tot'><td></td><td>Total</td><td class='r'>%s</td><td class='r'>%s</td><td></td></tr></table>" % (P.fm(round(tq, 3)), P.fm(round(tk, 3)) if tk else "")
-    b += "<p class='sub'>Maal load karein, jitna load hua likhein, phir phone pe 'Load ho gaya' dabayein (Loading).</p>"
+    b += "<p class='sub'>Load the goods, write how much was loaded, then press 'Loaded' on the phone (Loading).</p>"
     b += "<div class='sig'><div>Load kiya (godown)</div><div>Driver</div><div>Check kiya</div></div>"
     return P.page(b, auto)
 
@@ -565,8 +565,8 @@ def print_order(db, oid, auto=False):
           % (L("Gahak", "گاہک"), e(o["party"]), L("Godown", "گودام"), e(o["godown"]), L("Order liya", "آرڈر لیا"), e(o["by"]),
              ("<div><span>%s:</span> %s</div>" % (L("Note", "نوٹ"), e(o["note"]))) if o["note"] else ""))
     b += ("<table><tr><th>#</th><th>%s</th><th class='r'>%s</th><th class='r'>%s</th><th class='r'>%s</th><th class='r'>%s</th><th class='r'>%s</th>"
-          "<th class='r'>%s</th><th class='r'>%s</th></tr>") % (L("Maal", "مال"), L("Tadaad", "تعداد"), L("Wazan kg", "وزن کلو"), L("Rate", "ریٹ"), L("Raqam", "رقم"),
-                                                             L("Udhaar din", "ادھار دن"), L("Load hua", "لوڈ ہوا"), L("Baqi", "باقی"))
+          "<th class='r'>%s</th><th class='r'>%s</th></tr>") % (L("Item", "مال"), L("Tadaad", "تعداد"), L("Weight kg", "وزن کلو"), L("Rate", "ریٹ"), L("Amount", "رقم"),
+                                                             L("Credit days", "ادھار دن"), L("Loaded", "لوڈ ہوا"), L("Left", "باقی"))
     for i, l in enumerate(o["lines"], 1):
         b += ("<tr><td>%d</td><td>%s <span style='color:#5b6877'>(%s)</span></td><td class='r'>%s</td><td class='r'>%s</td><td class='r'>%s</td><td class='r'>%s</td>"
               "<td class='r'>%s</td><td class='r'>%s</td><td class='r'>%s</td></tr>") % (i, e(l["item"]), e(l["unit"]), P.fm(l["qty"]), (P.fm(l["kg"]) if l["kg"] else ""), P.fm(l["rate"]),
@@ -584,8 +584,8 @@ def print_order(db, oid, auto=False):
 
 def _status_ur(c):
     from .urdubill import L
-    return {"to_load": L("Load hona hai", "لوڈ ہونا ہے"), "open": L("Load ho gaya, bill baqi", "لوڈ ہو گیا، بل باقی"),
-            "invoiced": L("Bill ban gaya", "بل بن گیا") + " " + e(c.get("invoice") or ""), "cancelled": L("Cancel", "منسوخ")}.get(c["status"], e(c["status"]))
+    return {"to_load": L("To load", "لوڈ ہونا ہے"), "open": L("Loaded, bill not made", "لوڈ ہو گیا، بل باقی"),
+            "invoiced": L("Billed", "بل بن گیا") + " " + e(c.get("invoice") or ""), "cancelled": L("Cancel", "منسوخ")}.get(c["status"], e(c["status"]))
 
 
 def _print_order_en(db, o, auto=False):
@@ -666,11 +666,11 @@ def w_load(db, u, P):
     for c in db.execute("SELECT c.*, p.name pn, g.name gn, (SELECT COUNT(*) FROM chalan_line WHERE chalan_id=c.id) n FROM chalan c JOIN party p ON p.id=c.party_id "
                         "JOIN godown g ON g.id=c.godown_id WHERE c.status='to_load' ORDER BY c.id"):
         rows.append({"ref": c["number"], "title": "%s  %s" % (c["number"], c["pn"]), "by": c["created_by"],
-                     "sub": "%d item, %s se%s. Load karke 'Load ho gaya' dabayein." % (c["n"], c["gn"], (", gaari " + c["vehicle"]) if c["vehicle"] else ""),
+                     "sub": "%d items, from %s%s. Load them and press 'Loaded'." % (c["n"], c["gn"], (", gaari " + c["vehicle"]) if c["vehicle"] else ""),
                      "go": ["loading", str(c["id"])]})
     if not rows:
         return None
-    return MW._item("loading", "Godown", "Load karne wale chalan", "Maal gaari pe load karein, jitna load hua likhein aur 'Load ho gaya' dabayein.", rows, ["loading", ""])
+    return MW._item("loading", "Godown", "Chalans to load", "Load the goods on the vehicle, write how much was loaded and press 'Loaded'.", rows, ["loading", ""])
 
 
 def w_orders(db, u, P):
@@ -681,10 +681,10 @@ def w_orders(db, u, P):
     for o in list_orders(db, "active", mine=u["username"]):
         if o["pending"] <= 0:
             continue
-        rows.append({"ref": o["number"], "title": "%s  %s" % (o["number"], o["party"]), "sub": "Baqi: " + o["left"], "go": ["orders", str(o["id"])]})
+        rows.append({"ref": o["number"], "title": "%s  %s" % (o["number"], o["party"]), "sub": "Left: " + o["left"], "go": ["orders", str(o["id"])]})
     if not rows:
         return None
-    return MW._item("sorders", "Sales", "Orders jin ka maal baqi hai", "Baqi maal ka delivery chalan banayein, ya order band karein.", rows,
+    return MW._item("sorders", "Sales", "Orders with goods still pending", "Make a delivery chalan for the pending goods, or close the order.", rows,
                     ["orders", ""], soft=True)
 
 

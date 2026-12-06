@@ -8,7 +8,7 @@ The owners get it every day at the shop's opening and closing time (Bot screen: 
 the rights gets it on asking ("bad debts"). Manesh asked for this list on 14-11-2026, in the phone layout (no zoom needed).
 v18g (15-11-2026): the recovery list (party, kul baqaya, due = the late part, din) is drawn the same narrow way, comes on asking
 ("recovery", "dues") and goes with the bad debts list at opening and closing. So does the suppliers' list (payments we have to make:
-"dene hain"), as its own list in the same layout.
+"we owe"), as its own list in the same layout.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md)."""
 import datetime as dt
 import io
@@ -71,7 +71,7 @@ def _n(v):
 
 
 def summary(d):
-    t = [("Old bad debts", d["old"]), ("New bad debts", d["new"]), ("Koi payment nahi aayi", d["none"])]
+    t = [("Old bad debts", d["old"]), ("New bad debts", d["new"]), ("No payment came", d["none"])]
     L = ["%s (%d): *Rs %s*" % (a, len(b), _n(sum(r["bal"] for r in b))) for a, b in t]
     L.append("Total (%d): *Rs %s*" % (sum(len(b) for a, b in t), _n(sum(sum(r["bal"] for r in b) for a, b in t))))
     return L
@@ -94,9 +94,9 @@ def layout(d, day):
         st["p"] = []
         pages.append(st["p"])
         y = PH - 20
-        T(PW / 2, y, "KARVAAN", 11, True, "c", 0, 0)
+        T(PW / 2, y, _company_name(), 11, True, "c", 0, 0)
         y -= 12
-        T(PW / 2, y, "Bad debts aur recovery - %s" % day, 8.2, False, "c", 0.35, 0)
+        T(PW / 2, y, "Bad debts and recovery - %s" % day, 8.2, False, "c", 0.35, 0)
         st["y"] = y - 16
 
     def cols_head():
@@ -116,7 +116,7 @@ def layout(d, day):
         st["y"] = y - 18
         cols_head()
         if not items:
-            T(M + 3, st["y"], "Koi nahi", FS, False, "l", 0.4, 0)
+            T(M + 3, st["y"], "None", FS, False, "l", 0.4, 0)
             st["y"] -= RH
         for i, r in enumerate(items):
             if st["y"] < 26:
@@ -137,7 +137,7 @@ def layout(d, day):
 
     new_page()
     y = st["y"]
-    rows = [("Old bad debts", d["old"]), ("New bad debts", d["new"]), ("Koi payment nahi aayi", d["none"])]
+    rows = [("Old bad debts", d["old"]), ("New bad debts", d["new"]), ("No payment came", d["none"])]
     st["p"].append(("box", M, y - 4 - 14 * len(rows) - 2, W, 14 * len(rows) + 22, 0.94))
     T(M + 4, y, "Khulasa", 9.4, True, "l", 0, 0)
     y -= 14
@@ -148,11 +148,11 @@ def layout(d, day):
     T(M + 4, y, "Total (%d)" % sum(len(b) for t, b in rows), FS, True, "l", 0, 0)
     T(xd, y, "Rs " + _n(sum(sum(r["bal"] for r in b) for t, b in rows)), FS + 0.4, True, "r", 0, 0)
     st["y"] = y - 14
-    T(M, st["y"], "Din = kitne din se late (ERP 31-10 se)", 7.2, False, "l", 0.4, 0)
+    T(M, st["y"], "Days = how many days overdue (since the ERP started)", 7.2, False, "l", 0.4, 0)
     st["y"] -= 14
     section("1) OLD BAD DEBTS", d["old"])
     section("2) NEW BAD DEBTS", d["new"])
-    section("3) Jin se koi payment nahi aayi", d["none"])
+    section("3) Customers who never paid", d["none"])
     for i, p in enumerate(pages):
         p.append(("text", PW / 2, 8, "%d / %d" % (i + 1, len(pages)), 7, False, "c", 0, 0))
     return pages
@@ -249,10 +249,10 @@ def _wrap(s, w, size, bold=False):
     return [a, AI._fit(" ".join(ws), w, size, bold)] if ws else [a]
 
 
-LBL = {"customer": {"head": "Recovery list", "late_head": "Late recovery", "kul": "Kul baqaya", "base": "Recovery",
-                    "s1": "1) Late / due parties", "note": ("Kul = poora baqaya, Due = jo late ho gaya, Din = sab se purana", "late bill kitne din se")},
-       "vendor": {"head": "Payments deni hain (suppliers)", "late_head": "Late payments (suppliers)", "kul": "Kul dena", "base": "Payments",
-                  "s1": "1) Late / due suppliers", "note": ("Kul = poora dena, Due = jis ki tareekh guzar gayi, Din = sab se", "purana bill kitne din se late")}}
+LBL = {"customer": {"head": "Recovery list", "late_head": "Late recovery", "kul": "Total balance", "base": "Recovery",
+                    "s1": "1) Late / due parties", "note": ("Total = full balance, Due = the overdue part, Days = how many days the oldest", "late bill is overdue")},
+       "vendor": {"head": "Payments due (suppliers)", "late_head": "Late payments (suppliers)", "kul": "Kul dena", "base": "Payments",
+                  "s1": "1) Late / due suppliers", "note": ("Total = full amount we owe, Due = past its date, Days = how many days the", "oldest bill is overdue")}}
 
 
 def rec_collect(db, u=None, only_late=False, got=None, kind="customer"):
@@ -278,7 +278,7 @@ def rec_summary(d, only_late=False, kind="customer"):
         L.append("%s (%d parties): *Rs %s*" % (LBL[kind]["kul"], len(a) + len(b), _n(sum(r["bal"] for r in a + b))))
     L.append("Late / due (%d): *Rs %s*" % (len(a), _n(sum(r["due"] for r in a))))
     if not only_late:
-        L.append("Abhi due nahi (%d): Rs %s" % (len(b), _n(sum(r["bal"] for r in b))))
+        L.append("Not due yet (%d): Rs %s" % (len(b), _n(sum(r["bal"] for r in b))))
     return L
 
 
@@ -305,7 +305,7 @@ def rec_layout(d, day, only_late=False, kind="customer"):
         st["p"] = []
         pages.append(st["p"])
         y = PH - 20
-        T(PW / 2, y, "KARVAAN", 11, True, "c", 0, 0)
+        T(PW / 2, y, _company_name(), 11, True, "c", 0, 0)
         y -= 12
         T(PW / 2, y, (lb["late_head"] if only_late else lb["head"]) + " - %s" % day, 8.2, False, "c", 0.35, 0)
         st["y"] = y - 16
@@ -328,7 +328,7 @@ def rec_layout(d, day, only_late=False, kind="customer"):
         st["y"] = y - 18
         cols_head()
         if not items:
-            T(M + 3, st["y"], "Koi nahi", FS, False, "l", 0.4, 0)
+            T(M + 3, st["y"], "None", FS, False, "l", 0.4, 0)
             st["y"] -= RH
         for i, r in enumerate(items):
             nm = _wrap(r["name"], nw, FS)
@@ -362,7 +362,7 @@ def rec_layout(d, day, only_late=False, kind="customer"):
     rows = [("Late / due (%d)" % len(a), sum(r["due"] for r in a))]
     if not only_late:
         rows = [("%s (%d)" % (lb["kul"], len(a) + len(b)), sum(r["bal"] for r in a + b))] + rows + \
-               [("Abhi due nahi (%d)" % len(b), sum(r["bal"] for r in b))]
+               [("Not due yet (%d)" % len(b), sum(r["bal"] for r in b))]
     st["p"].append(("box", M, y - 14 * len(rows) - 5, W, 14 * len(rows) + 17, 0.94))
     T(M + 4, y, "Khulasa", 9.4, True, "l", 0, 0)
     y -= 14
@@ -377,7 +377,7 @@ def rec_layout(d, day, only_late=False, kind="customer"):
     st["y"] -= 14
     section(lb["s1"], a, True)
     if not only_late:
-        section("2) Abhi due nahi", b, False)
+        section("2) Not due yet", b, False)
     for i, p in enumerate(pages):
         p.append(("text", PW / 2, 8, "%d / %d" % (i + 1, len(pages)), 7, False, "c", 0, 0))
     return pages
@@ -395,15 +395,15 @@ def rec_build(db, u=None, only_late=False, got=None, kind="customer"):
 def t_bad_debts(db, u, out):
     """tool: the bad debts / no-recovery list as a message + the phone PDF + PNG pages."""
     if not (AB.can(u, "reports") or AB.can(u, "recover")):
-        raise AI.Denied("Ye aap ke login mein nahi.")
+        raise AI.Denied("This is not in your login.")
     r = build(db, u)
-    out.text("Bad debts aur recovery (%s)" % r["day"], "\n".join(r["summary"]) + "\n\nPoori list PDF / tasveer mein.")
+    out.text("Bad debts and recovery (%s)" % r["day"], "\n".join(r["summary"]) + "\n\nPoori list PDF / tasveer mein.")
     stamp = r["day"]
     out.doc("Bad debts %s.pdf" % stamp, AI.doc_put(db, u, "baddebts.pdf", r["pdf"]))
     for i, png in enumerate(r["pngs"], 1):
         out.doc("Bad debts %s page %d.png" % (stamp, i), AI.doc_put(db, u, "baddebts.png", png))
     return {"old": len(r["data"]["old"]), "new": len(r["data"]["new"]), "no_payment": len(r["data"]["none"]),
-            "note": "List, PDF aur tasveerein bot khud bhej raha hai; dobara na likhein."}
+            "note": "The bot is sending the list, PDF and pictures itself; do not repeat them."}
 
 
 # ---------------------------------------------------------------- every day at opening and closing, to the owners
@@ -450,7 +450,7 @@ def send_report(db, c, when):
         if not AB.reachable(db, u["username"], c):
             continue
         bd = bd or build(db)
-        _push(db, c, u, "Bad debts aur recovery - %s (%s)" % (part, bd["day"]), bd["summary"], bd["pdf"], bd["pngs"], "Bad debts", bd["day"])
+        _push(db, c, u, "Bad debts and recovery - %s (%s)" % (part, bd["day"]), bd["summary"], bd["pdf"], bd["pngs"], "Bad debts", bd["day"])
         try:
             rc = rc or rec_build(db)
             _push(db, c, u, "Recovery list - %s (%s)" % (part, rc["day"]), rc["summary"], rc["pdf"], rc["pngs"], "Recovery", rc["day"])
@@ -459,7 +459,7 @@ def send_report(db, c, when):
         try:
             vd = vd or rec_build(db, kind="vendor")
             if vd["data"]["late"] or vd["data"]["ok"]:
-                _push(db, c, u, "Payments deni hain - %s (%s)" % (part, vd["day"]), vd["summary"], vd["pdf"], vd["pngs"], "Payments", vd["day"])
+                _push(db, c, u, "Payments due - %s (%s)" % (part, vd["day"]), vd["summary"], vd["pdf"], vd["pngs"], "Payments", vd["day"])
         except Exception as e:
             sys.stderr.write("v18g suppliers list failed: %r\n" % (e,))
         if when == "close":                                  # v18i: the day's mazdoori against the day's work
@@ -495,3 +495,15 @@ def install(g, ab, ai):
     AB, AI = ab, ai
     if j_baddebt not in AB.JOBS:
         AB.JOBS = tuple(AB.JOBS) + (j_baddebt,)
+
+
+def _company_name():
+    """The company name from Settings, in capitals, for report headings (Karvaan when none is set)."""
+    try:
+        from .db import setting as _s
+        import sys as _sys
+        _srv = _sys.modules.get("server") or _sys.modules.get("__main__")
+        _db = getattr(_srv, "DB", None)
+        return ((_s(_db, "company", "") if _db is not None else "") or "Karvaan").upper()
+    except Exception:
+        return "KARVAAN"

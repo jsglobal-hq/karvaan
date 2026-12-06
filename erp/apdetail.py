@@ -457,7 +457,7 @@ def _trip(db, d, tid, pv):
             "rows": [[r["item"], "%g" % r["bags"], "%g" % r["kg"], format(r["cut"], ",.0f"), format(r["net50"], ",.0f"), format(r.get("min50") or 0, ",.0f"),
                       format(r["rate_bag"], ",.2f"), format(r["amount"], ",.2f")] for r in bl["rows"]] +
                     [["Total", "", "%g" % bl["kg"], "", "", "", "kiraya %s" % format(bl["freight"], ",.2f"), format(bl["amount"], ",.2f")]]})
-    sec.append({"title": "Hisab", "cols": ["", "Rs"], "right": [1], "rows": [
+    sec.append({"title": "Account", "cols": ["", "Rs"], "right": [1], "rows": [
         ["Sales to parties", format(c["party_sales"], ",.2f")], ["Their purchase cost", format(c["party_cost"], ",.2f")],
         ["Kiraya (parties)", format(c["party_freight"], ",.2f")], ["To the godown (value)", format(c["godown_value"], ",.2f")],
         ["Net profit", format(c["net_profit"], ",.2f")]]})

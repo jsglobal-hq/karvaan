@@ -24,7 +24,7 @@ def _head(db, title, number, date):
 
 def page(body, auto):
     sc = "<script>window.onload=function(){setTimeout(function(){window.print()},300)}</script>" if auto else ""
-    return (f"<!doctype html><html><head><meta charset='utf-8'><title>Print</title><style>{CSS}</style></head><body><div class='page'>"
+    return (f"<!doctype html><html><head><meta charset='utf-8'><title>Print</title><style>{CSS}</style><script src='/ui/i18n.js?v=2'></script></head><body><div class='page'>"
             f"<p class='noprint'><button onclick='window.print()'>Print / Save as PDF</button></p>{body}</div>{sc}</body></html>").encode()
 
 def disc_text(l):

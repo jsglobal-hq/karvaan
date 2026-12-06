@@ -36,12 +36,12 @@
   var E = {inv: null, rows: []};
   W.SCREENS.invedit = async function (arg) {
     var m = $('main');
-    if (!isAdm()) { m.innerHTML = '<h2>Bill edit</h2><div class="card"><div class="msg e">Bill edit sirf admin kar sakta hai.</div></div>'; return; }
+    if (!isAdm()) { m.innerHTML = '<h2>Bill edit</h2><div class="card"><div class="msg e">Only the admin can edit a bill.</div></div>'; return; }
     m.innerHTML = '<h2>Bill edit (number stays the same)</h2><div class="card"><div class="row">' +
       '<label>Sale bill number<input id="ien" placeholder="SI-S00729 ya SI-000179" style="width:200px" autocomplete="off"></label>' +
       '<button type="button" id="ieg">Bill kholein</button></div>' +
-      '<p class="muted" style="margin:6px 0 0">Item, qty ya rate badlein, line add / delete karein, phir Save. Bill ka number, party, date, credit days aur due date wahi rahenge. ' +
-      'Purana roop void bill ki tarah record mein rahega.</p><div id="iebox"></div><div id="iem"></div></div>';
+      '<p class="muted" style="margin:6px 0 0">Change the item, qty or rate, add / delete lines, then Save. The bill number, party, date, credit days and due date stay the same. ' +
+      'The old version stays on record like a void bill.</p><div id="iebox"></div><div id="iem"></div></div>';
     $('ieg').onclick = function () { open($('ien').value); };
     $('ien').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); open($('ien').value); } };
     if (arg) { $('ien').value = String(arg); open(String(arg)); } else $('ien').focus();
@@ -64,7 +64,7 @@
     var h = '<div class="ie-hd"><span>Bill <b>' + esc(r.number) + '</b></span><span>Date <b>' + esc(dmy(r.date)) + '</b></span><span>Party <b>' + esc(r.party || 'Walk-in') + '</b></span>' +
       '<span>Due <b>' + esc(dmy(r.due_date)) + '</b> (' + (r.credit_days || 0) + ' din)</span><span>Banaya <b>' + esc(r.by || '') + '</b></span>' +
       (r.narration ? '<span>Note <b>' + esc(r.narration) + '</b></span>' : '') + '</div>';
-    if (r.why_not) { b.innerHTML = h + '<div class="msg e">Yeh bill yahan edit nahi ho sakta: ' + esc(r.why_not) + '</div>'; return; }
+    if (r.why_not) { b.innerHTML = h + '<div class="msg e">This bill cannot be edited here: ' + esc(r.why_not) + '</div>'; return; }
     h += '<table class="ie-t"><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th><th></th></tr>';
     E.rows.forEach(function (x, i) {
       var o = x.o, ch = o && (String(o.item_id) !== String(x.item_id) || n0(o.qty) !== n0(x.qty) || n0(o.rate) !== n0(x.rate));
@@ -93,7 +93,7 @@
   }
   W.iePick = function (i, el) {
     var it = W.findItem(el.value), x = E.rows[i]; if (!x) return;
-    if (!it) { if (el.value.trim()) msg('Is naam ka ek item nahi mila: "' + esc(el.value) + '". Thora aur likhein ya list se chunein.'); return; }
+    if (!it) { if (el.value.trim()) msg('Is naam ka ek item nahi mila: "' + esc(el.value) + '". Type a little more or choose from the list.'); return; }
     x.item_id = it.id;
     if (!x.rate && it.sale_price) x.rate = String(it.sale_price);
     msg(''); draw();
@@ -101,14 +101,14 @@
   W.ieDel = function (i) { E.rows.splice(i, 1); draw(); };
   async function save() {
     var lines = E.rows.filter(function (x) { return x.item_id; }).map(function (x) { return {item_id: x.item_id, qty: n0(x.qty), rate: n0(x.rate)}; });
-    if (!lines.length) return msg('Bill mein kam se kam ek item chahiye');
-    if (lines.some(function (l) { return !(l.qty > 0); })) return msg('Har line ki qty likhein');
+    if (!lines.length) return msg('The bill needs at least one item');
+    if (lines.some(function (l) { return !(l.qty > 0); })) return msg('Write the qty of every line');
     var same = lines.length === E.inv.lines.length && lines.every(function (l, i) { var o = E.inv.lines[i]; return String(o.item_id) === String(l.item_id) && n0(o.qty) === l.qty && n0(o.rate) === l.rate; });
-    if (same) return msg('Kuch nahi badla');
-    var b = $('iesave'); b.disabled = true; msg('Save ho raha hai...', true);
+    if (same) return msg('Nothing changed');
+    var b = $('iesave'); b.disabled = true; msg('Saving...', true);
     try {
       var r = await W.api('POST', '/api/invedit/' + E.inv.id, {lines: lines, note: ($('iewhy').value || '').trim()});
-      msg('&#10004; Bill <b>' + esc(r.number) + '</b> update ho gaya. Total ' + f2(r.old_total) + ' se <b>' + f2(r.total) + '</b>. Purana roop void bill ' + esc(r.old_copy) + ' mein record hai. ' +
+      msg('&#10004; Bill <b>' + esc(r.number) + '</b> updated. Total ' + f2(r.old_total) + ' se <b>' + f2(r.total) + '</b>. Purana roop void bill ' + esc(r.old_copy) + ' is on record. ' +
         '<a class="l" href="/print/invoice/' + r.id + '" target="_blank">Print / View</a>' + ((r.warnings || []).length ? '<br>' + r.warnings.map(esc).join('<br>') : ''), true);
       E.inv = null; $('iebox').innerHTML = '';
       try { W.loadMasters(); } catch (e) {}

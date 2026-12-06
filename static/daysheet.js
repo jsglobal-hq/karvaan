@@ -1,5 +1,5 @@
 /* Karvaan v15o2 - Daily sheet, simple: the day's work in plain books, for the owner and for the accountant who posts it in the
-   manual books. 1 Counter sale (per user, udhaar given / received at the counter), 2 Cash book, 3 Bank book, 4 Sale bills, 5 Purchase bills,
+   manual books. 1 Counter sale (per user, credit given / received at the counter), 2 Cash book, 3 Bank book, 4 Sale bills, 5 Purchase bills,
    6 Journal vouchers (only those that touch no cash and no bank - the rest are already in the cash / bank book, so nothing is posted twice).
    Print / Save as PDF, or Download Excel (CSV). */
 (function () {
@@ -69,8 +69,8 @@
     csvRow([]); csvRow(['COUNTER SALE']);
     if (!c.rows.length) { h += '<p class="none">No counter sale.</p>'; csvRow(['None']); }
     else {
-      csvRow(['User', 'Bills', 'Sale', 'Return', 'Udhaar', 'Card / bank', 'Cash'].concat(one ? ['Counter'] : []));
-      h += '<table><tr><th>User</th><th class="r">Bills</th><th class="r">Sale</th><th class="r">Return</th><th class="r">Udhaar</th><th class="r">Card / bank</th><th class="r">Cash</th>' +
+      csvRow(['User', 'Bills', 'Sale', 'Return', 'Credit', 'Card / bank', 'Cash'].concat(one ? ['Counter'] : []));
+      h += '<table><tr><th>User</th><th class="r">Bills</th><th class="r">Sale</th><th class="r">Return</th><th class="r">Credit</th><th class="r">Card / bank</th><th class="r">Cash</th>' +
         (one ? '<th>Counter</th>' : '') + '</tr>' + c.rows.map(function (r) {
           var cl = '';
           if (one) {
@@ -85,15 +85,15 @@
         '<td class="r">' + z(c.total.udhaar) + '</td><td class="r">' + z(c.total.card_bank) + '</td><td class="r">' + f0(c.total.cash) + '</td>' + (one ? '<td></td>' : '') + '</tr></table>';
       csvRow(['Total', c.total.bills, c.total.sale, c.total.returns || '', c.total.udhaar || '', c.total.card_bank || '', c.total.cash]);
       if ((d.counter_udhaar || []).length) {
-        h += '<h4>Udhaar given at the counter</h4><table><tr><th>Bill</th><th>Customer</th><th>User</th><th class="r">Bill amount</th><th class="r">Paid now</th><th class="r">Udhaar</th></tr>' +
+        h += '<h4>Credit given at the counter</h4><table><tr><th>Bill</th><th>Customer</th><th>User</th><th class="r">Bill amount</th><th class="r">Paid now</th><th class="r">Credit</th></tr>' +
           d.counter_udhaar.map(function (r) { return '<tr><td>' + esc(r.number) + '</td><td>' + esc(r.party) + '</td><td>' + esc(r.user) + '</td><td class="r">' + f0(r.total) + '</td><td class="r">' + z(r.paid) + '</td><td class="r"><b>' + f0(r.udhaar) + '</b></td></tr>'; }).join('') + '</table>';
-        csvRow([]); csvRow(['Udhaar given at the counter']); csvRow(['Bill', 'Customer', 'User', 'Bill amount', 'Paid now', 'Udhaar']);
+        csvRow([]); csvRow(['Credit given at the counter']); csvRow(['Bill', 'Customer', 'User', 'Bill amount', 'Paid now', 'Credit']);
         d.counter_udhaar.forEach(function (r) { csvRow([r.number, r.party, r.user, r.total, r.paid || '', r.udhaar]); });
       }
       if ((d.counter_received || []).length) {
-        h += '<h4>Udhaar received at the counter</h4><table><tr><th>Customer</th><th>User</th><th class="r">Amount</th></tr>' +
+        h += '<h4>Credit received at the counter</h4><table><tr><th>Customer</th><th>User</th><th class="r">Amount</th></tr>' +
           d.counter_received.map(function (r) { return '<tr><td>' + esc(r.party) + '</td><td>' + esc(r.user) + '</td><td class="r">' + f0(r.amount) + '</td></tr>'; }).join('') + '</table>';
-        csvRow([]); csvRow(['Udhaar received at the counter']); csvRow(['Customer', 'User', 'Amount']);
+        csvRow([]); csvRow(['Credit received at the counter']); csvRow(['Customer', 'User', 'Amount']);
         d.counter_received.forEach(function (r) { csvRow([r.party, r.user, r.amount]); });
       }
     }
@@ -105,7 +105,7 @@
     d.banks.forEach(function (b) { var nm = String(b.account || '').replace(/^\S+\s/, ''); h += '<h4>' + esc(nm) + '</h4>' + book(b, 'BANK - ' + nm); });
 
     // 4. sale bills, 5. purchase bills
-    h += '<h3>' + (n++) + '. Sale bills</h3>' + bills(d.sales, 'SALE BILLS', 'Udhaar');
+    h += '<h3>' + (n++) + '. Sale bills</h3>' + bills(d.sales, 'SALE BILLS', 'Credit');
     h += '<h3>' + (n++) + '. Purchase bills</h3>' + bills(d.purchases, 'PURCHASE BILLS', 'Balance');
 
     // 6. journal vouchers that touch no cash / bank

@@ -2,7 +2,7 @@
    1. Item boxes (sale, purchase, returns, P.O., transfer...): a list of matching items opens while typing; any words of the name
       in any order ("atta 10"), the barcode or an old barcode; arrow keys + Enter, or tap. Stock shows beside each item.
    2. Long drop-down lists (vendor, customer, account, item...): a small search box beside the list.
-   3. Long tables (lists and reports): "Is list mein dhoondein" box on top that hides the rows that do not match.
+   3. Long tables (lists and reports): "Search in this list" box on top that hides the rows that do not match.
    Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). */
 (function () {
   'use strict';
@@ -57,7 +57,7 @@
     DD.L = L; DD.on = L.length ? 0 : -1;
     DD.el.innerHTML = L.length ? L.map(function (it, i) {
       return '<div class="f2-o' + (i === 0 ? ' on' : '') + '" data-i="' + i + '"><b>' + esc(it.label) + '</b><small>' + esc(it.barcode || '') + '</small><small>Stock ' + fq(it.on_hand) + '</small></div>';
-    }).join('') : '<div class="f2-n">Koi item nahi mila. Naam ke aur hisse likhein (jaise "atta 10") ya barcode.</div>';
+    }).join('') : '<div class="f2-n">No item found. Write more of the name (like "atta 10") or the barcode.</div>';
     place(inp, DD.el);
     DD.el.querySelectorAll('.f2-o').forEach(function (o) {
       o.onmousedown = function (ev) { ev.preventDefault(); };

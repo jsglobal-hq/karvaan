@@ -77,19 +77,19 @@
     var mayRecv = can('grn'), mayBill = can('purchase');
     var h = '<h2>Receive goods</h2>' + FLASH; FLASH = '';
     if (mayRecv) {
-      h += '<div class="card"><p class="muted" style="margin-top:0">Gaari aaye to maal utarwayein, gin lein, phir yahan likhein kitna utra. Is se stock nahi badalta: purchase wala isi se bill banayega.</p>' +
-        '<div class="row"><button type="button" id="rvnew">Bina P.O. maal aaya</button></div>' +
-        (pos.length ? '<h3>P.O. ka maal (aana hai)</h3>' + pos.map(function (p) {
+      h += '<div class="card"><p class="muted" style="margin-top:0">When the vehicle comes, unload the goods, count them, then write here how much was unloaded. This does not change the stock: the purchase person makes the bill from it.</p>' +
+        '<div class="row"><button type="button" id="rvnew">Goods came without a P.O.</button></div>' +
+        (pos.length ? '<h3>P.O. goods (coming)</h3>' + pos.map(function (p) {
           return '<div class="rv-card"><div class="nm">' + esc(p.number) + ' &middot; ' + esc(p.party) + '</div><div class="sb">' + dmy(p.date) + (p.deliver_by ? ' &middot; aana hai ' + dmy(p.deliver_by) : '') +
-            ' &middot; baqi ' + fq(p.pending) + '</div><div class="row" style="margin-top:6px"><button type="button" data-po="' + p.id + '">Maal aaya</button></div></div>';
-        }).join('') : '<p class="muted">Koi P.O. ka maal baqi nahi.</p>') + '</div>';
+            ' &middot; baqi ' + fq(p.pending) + '</div><div class="row" style="margin-top:6px"><button type="button" data-po="' + p.id + '">Goods came</button></div></div>';
+        }).join('') : '<p class="muted">No P.O. goods pending.</p>') + '</div>';
     }
-    h += '<div class="card"><h3 style="margin-top:0">Receive kiya maal (pichle 10 din)</h3>' + (rs.length ? rs.map(function (r) {
+    h += '<div class="card"><h3 style="margin-top:0">Goods received (last 10 days)</h3>' + (rs.length ? rs.map(function (r) {
       return '<div class="rv-card" data-r="' + r.id + '"><div class="nm">' + esc(r.number) + ' &middot; ' + esc(r.party) + ' ' + statusChip(r) + '</div>' +
         '<div class="sb">' + dmy(r.at) + ' &middot; ' + esc(r.by) + (r.po ? ' &middot; ' + esc(r.po) : '') + (r.vehicle ? ' &middot; Gaari ' + esc(r.vehicle) : '') + '</div>' +
         '<div class="sb">' + r.lines.map(function (l) { return esc(l.item) + ' ' + fq(l.qty) + ' ' + esc(l.unit) + (l.damaged ? ' (' + fq(l.damaged) + ' toota)' : ''); }).join('; ') + '</div>' +
         (mayBill && r.status === 'open' ? '<div class="row" style="margin-top:6px"><button type="button" data-bill="' + r.id + '">Make purchase bill</button></div>' : '') + '</div>';
-    }).join('') : '<p class="muted">Abhi kuch nahi.</p>') + '</div>';
+    }).join('') : '<p class="muted">Nothing yet.</p>') + '</div>';
     m.innerHTML = h;
     if ($('rvnew')) $('rvnew').onclick = function () { W.go('receive', 'new'); };
     m.querySelectorAll('[data-po]').forEach(function (b) { b.onclick = function () { W.go('receive', 'po:' + b.getAttribute('data-po')); }; });
@@ -123,10 +123,10 @@
         '<label style="display:block">Vendor (maal kis ne bheja)<input id="rvq" type="search" placeholder="Party dhoondein (vendor ya customer)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px"><select id="rvp"></select></label>') +
       '<div class="row">' + (gs2.length > 1 ? '<label>Godown<select id="rvg">' + gs2.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' : '') +
       '<label>Gaari number<input id="rvv" maxlength="40"></label><label>Driver<input id="rvd" maxlength="60"></label><label>Bilty<input id="rvb" maxlength="60"></label></div></div>' +
-      '<div class="card"><h3 style="margin-top:0">Maal (jitna utra woh likhein)</h3>' +
-      '<div class="row"><label style="flex:1">Aur item<input id="rvit" list="itemdl" autocomplete="off" placeholder="Naam likhein ya barcode scan karein, phir Enter"></label></div><div id="rvitm"></div>' +
+      '<div class="card"><h3 style="margin-top:0">Goods (write how much was unloaded)</h3>' +
+      '<div class="row"><label style="flex:1">More items<input id="rvit" list="itemdl" autocomplete="off" placeholder="Type the name or scan the barcode, then Enter"></label></div><div id="rvitm"></div>' +
       '<div id="rvlines"></div><label style="display:block">Note<input id="rvn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="jaise: 2 bori geeli thi"></label>' +
-      '<div class="row" style="margin-top:8px"><button type="button" class="rv-ok" id="rvsave">Maal receive ho gaya</button><button type="button" class="sec2" id="rvback">Wapas</button></div><div id="rvm"></div></div>';
+      '<div class="row" style="margin-top:8px"><button type="button" class="rv-ok" id="rvsave">Goods received</button><button type="button" class="sec2" id="rvback">Back</button></div><div id="rvm"></div></div>';
     if (typeof W.itemDL === 'function') { try { W.itemDL(); } catch (e) {} }
     if ($('rvg')) { $('rvg').value = String(F.godown_id); $('rvg').onchange = function () { F.godown_id = +this.value; }; }
     if (!F.po) {
@@ -158,7 +158,7 @@
     box.setAttribute('data-v', v);
     box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Kaunsa item? Tap karein:</div>' + M.map(function (x) {
       return '<button type="button" class="sec2 rv-pk" data-id="' + x.id + '">' + esc(x.label) + '</button>'; }).join('') :
-      '<div class="msg e">"' + esc(v) + '" naam ka koi item nahi mila.</div>';
+      '<div class="msg e">"' + esc(v) + '" - no item with this name was found.</div>';
     box.querySelectorAll('.rv-pk').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { el.value = ''; addIt(itemById(+b.getAttribute('data-id'))); }; });
     keepVisible(el);
   }
@@ -207,7 +207,7 @@
     var l = F.lines[i], it = itemById(l.item_id), q = n0(l.qty), k = $('rvk' + i); if (!k) return;
     var kg = kgOf(it, q), t = kg ? fq(kg) + ' kg' : '';
     if (l.pending != null && String(l.qty).trim() !== '') {
-      if (q < l.pending) t += ' <span class="rv-c y">' + fq(l.pending - q) + ' kam aaya</span>';
+      if (q < l.pending) t += ' <span class="rv-c y">' + fq(l.pending - q) + ' came short</span>';
       else if (q > l.pending) t += ' <span class="rv-c r">' + fq(q - l.pending) + ' P.O. se zyada</span>';
       else t += ' <span class="rv-c g">poora</span>';
     }
@@ -216,18 +216,18 @@
   async function save(btn) {
     var bad = '';
     var lines = F.lines.filter(function (l) { return String(l.qty).trim() !== '' || String(l.dmg).trim() !== ''; }).map(function (l) {
-      var q = n0(l.qty), d = n0(l.dmg); if (q < 0 || d < 0) bad = 'Minus nahi likh sakte'; if (d > q) bad = 'Toota / kharab utre hue maal se zyada nahi ho sakta';
+      var q = n0(l.qty), d = n0(l.dmg); if (q < 0 || d < 0) bad = 'Cannot write minus'; if (d > q) bad = 'Broken / damaged cannot be more than the goods unloaded';
       return {item_id: l.item_id, qty: q, damaged: d};
     }).filter(function (l) { return l.qty > 0 || l.damaged > 0; });
     if (bad) return msg($('rvm'), bad);
-    if (!F.po && !$('rvp').value) return msg($('rvm'), 'Vendor chunein');
-    if (!lines.length) return msg($('rvm'), 'Har aaye hue item ka likhein kitna utra');
+    if (!F.po && !$('rvp').value) return msg($('rvm'), 'Choose the vendor');
+    if (!lines.length) return msg($('rvm'), 'Write how much of each item was unloaded');
     btn.disabled = true;
     try {
       var r = await post('/api/recv', {po_id: F.po ? F.po.id : '', party_id: F.po ? F.po.party_id : $('rvp').value, godown_id: $('rvg') ? $('rvg').value : F.godown_id,
         vehicle: $('rvv').value, driver: $('rvd').value, bilty: $('rvb').value, note: $('rvn').value, lines: lines});
-      FLASH = '<div class="rv-box"><div class="t">&#10004; ' + esc(r.number) + ': maal receive ho gaya</div><div>' + esc(r.party) + (r.po ? ' &middot; ' + esc(r.po) : '') +
-        '. Purchase wale ko bill banane ke liye bhej diya. Stock bill ke baad badhega.</div><div class="row" style="margin-top:8px"><a class="l" href="/print/recv/' + r.id + '" target="_blank">Print</a></div></div>';
+      FLASH = '<div class="rv-box"><div class="t">&#10004; ' + esc(r.number) + ': goods received</div><div>' + esc(r.party) + (r.po ? ' &middot; ' + esc(r.po) : '') +
+        '. Sent to the purchase person to make the bill. The stock goes up after the bill.</div><div class="row" style="margin-top:8px"><a class="l" href="/print/recv/' + r.id + '" target="_blank">Print</a></div></div>';
       W.go('receive', '');
     } catch (e) { btn.disabled = false; msg($('rvm'), e.message); }
   }
@@ -248,7 +248,7 @@
     $('rvlist').onclick = function () { W.go('receive', ''); };
     if ($('rvbill')) $('rvbill').onclick = function () { W.SCREENS.recvbill(r.id); };
     if ($('rvcan')) $('rvcan').onclick = async function () {
-      var why = prompt('Cancel kyun? (wajah likhein)'); if (!why) return;
+      var why = prompt('Why cancel? (write the reason)'); if (!why) return;
       try { await post('/api/recv/' + r.id + '/cancel', {reason: why}); view(r.id); } catch (e) { msg($('rvm'), e.message); }
     };
   }

@@ -1,5 +1,5 @@
 """v17pw10: take a GST put on a purchase bill line by mistake off the bill, and keep the bill and its number (Manesh, 04-11-2026:
-"PI-14 ko edit karo, void nahi" - MAIDA MAKE AND BAKE 50 kg on PI-000014 got the purchase screen's 18% GST, Rs 28,620).
+"Edit PI-14, do not void it" - MAIDA MAKE AND BAKE 50 kg on PI-000014 got the purchase screen's 18% GST, Rs 28,620).
 The line, the bill total, its voucher (stock and the supplier), the stock value of the line, the cost given to the sales made
 before the bill (its sale-without-stock settlement and that voucher) and the cost of the sales made after it (each at the
 average cost as it would have been; one voucher per day for the difference) are put right. Nothing is voided or deleted, the
@@ -186,7 +186,7 @@ def fix(db, user, number, item_ids=None, dry=False):
 def api_fix(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     b = ctx.get("body") or {}
     return fix(_G["g"]["DB"], u.get("username"), b.get("number"), b.get("item_ids"), bool(b.get("dry")))
 

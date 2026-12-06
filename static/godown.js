@@ -22,7 +22,7 @@
     return at.slice(0, 10) === r.date ? dmy(at) : '<b>' + dmy(r.date) + '</b> (entry ' + dmy(at) + ')';
   }
   function msg(el, t, ok) { if (el) el.innerHTML = '<div class="msg ' + (ok ? 'k' : 'e') + '">' + esc(t) + '</div>'; }
-  var KT = {sale: 'Maal gaya (sale / loading)', purchase: 'Maal aaya (purchase)', 'return': 'Maal wapas aaya (return)', vreturn: 'Maal wapas gaya (mill / vendor ko)'};
+  var KT = {sale: 'Goods out (sale / loading)', purchase: 'Goods in (purchase)', 'return': 'Goods back (return)', vreturn: 'Goods returned (to mill / vendor)'};
   var KS = {sale: 'Sale', purchase: 'Purchase', 'return': 'Return', vreturn: 'Mill wapsi'};
   var DOC = {sale: 'SI', purchase: 'PI', 'return': 'SR', vreturn: 'PR'};   // v18l: mill / vendor return slip -> purchase return
   function css() {
@@ -116,8 +116,8 @@
   }
   async function openPrint(id) {                 // v17px5: the slip on paper, inside the app (the phone app has no browser tabs)
     var html;
-    try { var res = await fetch('/print/gslip/' + id, {credentials: 'same-origin'}); html = await res.text(); if (!res.ok) throw new Error('Print nahi khula'); }
-    catch (e) { alert(e.message || 'Print nahi khula'); return; }
+    try { var res = await fetch('/print/gslip/' + id, {credentials: 'same-origin'}); html = await res.text(); if (!res.ok) throw new Error('Print did not open'); }
+    catch (e) { alert(e.message || 'Print did not open'); return; }
     var o = $('gdprint'); if (o) o.remove();
     o = D.createElement('div'); o.id = 'gdprint';
     o.innerHTML = '<div class="bar"><button type="button" id="gdpp" style="background:#16a34a;color:#fff">Print / PDF</button><button type="button" id="gdpx">Band karein</button></div><iframe id="gdpf"></iframe>';
@@ -145,7 +145,7 @@
     v.disabled = F.terms === 'ex';
   }
   function gaadi(r) {
-    if (!r.vehicle_id) return 'Party ki apni gaadi' + (r.vehicle_no ? ' ' + esc(r.vehicle_no) : '');
+    if (!r.vehicle_id) return 'Party\'s own vehicle' + (r.vehicle_no ? ' ' + esc(r.vehicle_no) : '');
     return esc(r.vehicle) + ', kiraya ' + (r.fare_payer === 'party' ? 'party degi' : 'hum denge');
   }
 
@@ -165,7 +165,7 @@
     var st = can('grn') || can('load'), of = can('post');
     if (!st && !of) return;
     var h = '';
-    if (st) h += '<div class="tile hot gdtile" data-go="godown"><b>Godown entry</b><span id="gdtm">Maal gaya / aaya / wapas</span></div>';
+    if (st) h += '<div class="tile hot gdtile" data-go="godown"><b>Godown entry</b><span id="gdtm">Goods out / in / back</span></div>';
     if (of) h += '<div class="tile gdtile" data-go="gslips"><b>Godown slips</b><span id="gdto">Bill banana hai</span></div>';
     box.insertAdjacentHTML('afterbegin', h);
     box.querySelectorAll('.gdtile').forEach(function (t) { t.onclick = function () { W.go(t.getAttribute('data-go'), ''); }; });
@@ -174,7 +174,7 @@
     get('/api/gslip/count').then(function (c) {
       TB = false;
       if ($('gdtm') && c.mine) $('gdtm').textContent = 'Maal gaya / aaya / wapas (aaj ' + c.mine + ')';
-      if ($('gdto')) $('gdto').textContent = (c.open || 0) + ' slip ka bill baqi';
+      if ($('gdto')) $('gdto').textContent = (c.open || 0) + ' slips not billed';
     }).catch(function () { TB = false; });
   }
   try { new MutationObserver(function () { if (D.querySelector('#mob .tiles') && !D.querySelector('#mob .gdtile')) tiles(); }).observe(D.body || D.documentElement, {childList: true, subtree: true}); } catch (e) {}
@@ -195,8 +195,8 @@
   function tripNote() {
     var c = W.CUR; if (!c || c[0] !== 'cf_purchases' || !$('iv_t') || $('gdtrn')) return;
     var f = D.querySelector('#main .cf-filter'); if (!f) return;
-    f.insertAdjacentHTML('afterend', '<div id="gdtrn" class="muted" style="margin:6px 2px 10px;font-size:13px">Mill Direct Trip ke purchase bill is list mein nahi aate. ' +
-      'Woh <a href="#" id="gdtrl">Mill Direct Trip &gt; Trips</a> mein hain.</div>');
+    f.insertAdjacentHTML('afterend', '<div id="gdtrn" class="muted" style="margin:6px 2px 10px;font-size:13px">Mill Direct Trip purchase bills are not in this list. ' +
+      'They are in <a href="#" id="gdtrl">Mill Direct Trip &gt; Trips</a>.</div>');
     $('gdtrl').onclick = function (e) { e.preventDefault(); W.go('trips', ''); };
   }
   try { new MutationObserver(tripNote).observe(D.body || D.documentElement, {childList: true, subtree: true}); } catch (e) {}
@@ -246,22 +246,22 @@
     var m = $('main');
     m.innerHTML = '<h2>Godown entry</h2><p class="muted">Please wait...</p>';
     var rs = [], er = '';
-    try { rs = await get('/api/gslip?days=3'); } catch (e) { er = netErr(e) ? 'Internet nahi hai. Slips net aane par dikhengi; nayi entry abhi bhi bharein, woh phone mein mehfooz rahegi.' : e.message; }
+    try { rs = await get('/api/gslip?days=3'); } catch (e) { er = netErr(e) ? 'No internet. Slips will show when the internet is back; you can still fill a new entry, it stays safe on the phone.' : e.message; }
     var h = '<h2>Godown entry</h2>' + FLASH; FLASH = '';
     var dr = ['sale', 'purchase', 'return', 'vreturn'].map(dget).filter(function (d) { return d && !dempty(d); });
-    if (dr.length) h += '<div class="gd-dr"><div class="t">Adhoori entry (save nahi hui)</div>' + dr.map(function (d) {
+    if (dr.length) h += '<div class="gd-dr"><div class="t">Unfinished entry (not saved)</div>' + dr.map(function (d) {
       var n = (d.lines || []).length;
-      return '<div class="gd-drl"><div><b>' + esc(KS[d.kind]) + '</b> &middot; ' + esc(d.party || 'party nahi chuni') + ' &middot; ' + n + ' item' + (d.sdate && d.sdate !== dayBack(0) ? ' &middot; date ' + dmy(d.sdate) : '') + ' &middot; ' + dwhen(d.ts) + '</div>' +
+      return '<div class="gd-drl"><div><b>' + esc(KS[d.kind]) + '</b> &middot; ' + esc(d.party || 'no party chosen') + ' &middot; ' + n + ' item' + (d.sdate && d.sdate !== dayBack(0) ? ' &middot; date ' + dmy(d.sdate) : '') + ' &middot; ' + dwhen(d.ts) + '</div>' +
         '<div class="row" style="gap:8px;margin-top:6px"><button type="button" class="gd-ok" data-dk="' + d.kind + '">Jaari rakhein</button><button type="button" class="sec2" data-dx="' + d.kind + '">Hata dein</button></div></div>';
     }).join('') + '</div>';
-    h += '<div class="gd-tiles"><div class="gd-t" data-k="sale"><b>Maal gaya (Sale / Loading)</b><span>Customer ko maal diya / gaadi mein load kiya</span></div>' +
-      '<div class="gd-t o" data-k="purchase"><b>Maal aaya (Purchase)</b><span>Vendor / mill se maal aaya</span></div>' +
-      '<div class="gd-t rt" data-k="return"><b>Maal wapas aaya (Return)</b><span>Customer ne maal wapas kiya</span></div>' +
-      '<div class="gd-t vr" data-k="vreturn"><b>Maal wapas gaya (Mill / vendor ko)</b><span>Purana / kharab maal mill ya vendor ko wapas</span></div></div>';
-    h += '<div class="card"><h3 style="margin-top:0">Pichle 3 din ki slips</h3>' + (er ? '<div class="msg e">' + esc(er) + '</div>' : rs.length ? rs.map(card).join('') : '<p class="muted">Abhi koi slip nahi.</p>') + '</div>';
+    h += '<div class="gd-tiles"><div class="gd-t" data-k="sale"><b>Goods out (Sale / Loading)</b><span>Goods given to a customer / loaded on a vehicle</span></div>' +
+      '<div class="gd-t o" data-k="purchase"><b>Goods in (Purchase)</b><span>Goods came from a vendor / mill</span></div>' +
+      '<div class="gd-t rt" data-k="return"><b>Goods back (Return)</b><span>A customer returned goods</span></div>' +
+      '<div class="gd-t vr" data-k="vreturn"><b>Goods returned (to mill / vendor)</b><span>Old / damaged goods sent back to the mill or vendor</span></div></div>';
+    h += '<div class="card"><h3 style="margin-top:0">Pichle 3 din ki slips</h3>' + (er ? '<div class="msg e">' + esc(er) + '</div>' : rs.length ? rs.map(card).join('') : '<p class="muted">No slip yet.</p>') + '</div>';
     m.innerHTML = h;
     m.querySelectorAll('[data-dk]').forEach(function (b) { b.onclick = function () { W.go('godown', b.getAttribute('data-dk')); }; });
-    m.querySelectorAll('[data-dx]').forEach(function (b) { b.onclick = function () { if (confirm('Yeh adhoori entry hata dein? Wapas nahi aayegi.')) { ddrop(b.getAttribute('data-dx')); home(); } }; });
+    m.querySelectorAll('[data-dx]').forEach(function (b) { b.onclick = function () { if (confirm('Remove this unfinished entry? It cannot be brought back.')) { ddrop(b.getAttribute('data-dx')); home(); } }; });
     m.querySelectorAll('.gd-t').forEach(function (t) { t.onclick = function () { W.go('godown', t.getAttribute('data-k')); }; });
     m.querySelectorAll('.gd-card[data-s]').forEach(function (c) { c.onclick = function () { W.go('godown', c.getAttribute('data-s')); }; });
   }
@@ -285,26 +285,26 @@
       F.lines = (P.lines || []).map(function (l) { return {item_id: l.item_id, qty: l.qty == null ? '' : String(l.qty), rate: l.rate == null ? '' : String(l.rate), bori: l.bori == null ? '' : String(l.bori), bw: l.bw == null || l.bw === '' ? 50 : l.bw, brate: l.brate == null ? '' : String(l.brate)}; });
       if (P.party_id && P.party && !(W.PARTS || []).some(function (p) { return p.id == P.party_id; })) (W.PARTS || (W.PARTS = [])).push({id: +P.party_id, name: P.party, kind: P.party_kind || 'customer'});
     }
-    var who = kind === 'purchase' ? 'Party (maal kis se aaya)' : kind === 'return' ? 'Party (kis ne wapas kiya)' : kind === 'vreturn' ? 'Party (kis ko wapas gaya: mill / vendor)' : 'Party (kis ko maal gaya)';
+    var who = kind === 'purchase' ? 'Party (who the goods came from)' : kind === 'return' ? 'Party (who returned them)' : kind === 'vreturn' ? 'Party (who they went back to: mill / vendor)' : 'Party (who the goods went to)';
     m.innerHTML = '<h2>' + (S ? 'Slip edit: ' + esc(S.number) + ' ' : '') + esc(KT[kind]) + '</h2>' +
-      (P && !S ? '<div class="gd-dr" id="gddr"><div class="t">Pichli adhoori entry wapas aa gayi (' + dwhen(P.ts) + ')</div><div class="gd-sm">Jo likha tha sab yahan hai. Save karein, ya nayi shuru karein.</div>' +
-        '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gddrx">Isay hata kar nayi shuru karein</button></div></div>' : '') +
-      '<div class="card"><b>Kis din ka maal hai?</b><div class="gd-ch" id="gddt"><label data-v="0">Aaj</label><label data-v="1">Kal</label><label data-v="2">Parso</label>' +
-      '<label data-v="x">Aur din</label></div><input id="gdd" type="date" style="display:none;font-size:16px;margin-bottom:4px"><div id="gddn" class="gd-sm" style="margin-bottom:8px"></div>' +
+      (P && !S ? '<div class="gd-dr" id="gddr"><div class="t">Your last unfinished entry is back (' + dwhen(P.ts) + ')</div><div class="gd-sm">Everything you wrote is here. Save it, or start a new one.</div>' +
+        '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gddrx">Remove it and start a new one</button></div></div>' : '') +
+      '<div class="card"><b>Which day are the goods from?</b><div class="gd-ch" id="gddt"><label data-v="0">Today</label><label data-v="1">Yesterday</label><label data-v="2">Day before</label>' +
+      '<label data-v="x">Other day</label></div><input id="gdd" type="date" style="display:none;font-size:16px;margin-bottom:4px"><div id="gddn" class="gd-sm" style="margin-bottom:8px"></div>' +
       '<label style="display:block">' + who + '<input id="gdq" type="search" placeholder="Naam likh kar dhoondein" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px">' +
       '<select id="gdp" style="width:100%"></select></label><div id="gdpk"></div><div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gdnp">+ Nayi party</button></div><div id="gdnpb"></div>' +
       (M.godowns.length > 1 ? '<label>Godown<select id="gdg">' + M.godowns.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' : '') +
       '<div style="margin-top:10px"><b>Soda</b><div class="gd-ch" id="gdterms"><label data-v="ex"><input type="radio" name="gdt" value="ex">Ex</label><label data-v="pohnch"><input type="radio" name="gdt" value="pohnch">Pohnch</label></div></div>' +
-      '<div style="margin-top:6px"><b>Gaadi</b><select id="gdv" style="width:100%;font-size:16px;margin-top:4px"><option value="own">Party ki apni gaadi</option>' +
+      '<div style="margin-top:6px"><b>Vehicle</b><select id="gdv" style="width:100%;font-size:16px;margin-top:4px"><option value="own">Party\'s own vehicle</option>' +
       M.vehicles.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('') + '</select>' +
-      '<div id="gdvno" style="margin-top:6px"><label>Party ki gaadi ka number (agar pata ho)<input id="gdvn" maxlength="40"></label></div>' +
+      '<div id="gdvno" style="margin-top:6px"><label>Party\'s vehicle number (if known)<input id="gdvn" maxlength="40"></label></div>' +
       '<div id="gdpay" style="display:none"><b>Kiraya</b><div class="gd-ch"><label data-v="us" class="on"><input type="radio" name="gdpy" value="us" checked>Hum denge</label>' +
       '<label data-v="party"><input type="radio" name="gdpy" value="party">Party degi</label></div></div></div></div>' +
       '<div class="card"><h3 style="margin-top:0">Maal</h3>' +
-      '<div class="row"><label style="flex:1">Item<input id="gdit" list="itemdl" autocomplete="off" placeholder="Naam likhein ya barcode scan karein"></label></div><div id="gditm"></div>' +
-      '<div id="gdlines"></div><p class="gd-sm">Rate zaroori nahi. Pata ho to likh dein, office check karke bill banayega.</p>' +
+      '<div class="row"><label style="flex:1">Item<input id="gdit" list="itemdl" autocomplete="off" placeholder="Type the name or scan the barcode"></label></div><div id="gditm"></div>' +
+      '<div id="gdlines"></div><p class="gd-sm">The rate is not needed. Write it if you know it; the office will check it and make the bill.</p>' +
       '<label style="display:block">Note<input id="gdn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="jaise: 2 bori geeli thi, bill number ..."></label>' +
-      '<div class="row" style="margin-top:8px"><button type="button" class="gd-ok" id="gdsave">Save karein</button><button type="button" class="sec2" id="gdback">Wapas</button></div><div id="gdm"></div></div>';
+      '<div class="row" style="margin-top:8px"><button type="button" class="gd-ok" id="gdsave">Save</button><button type="button" class="sec2" id="gdback">Back</button></div><div id="gdm"></div></div>';
     if (typeof W.itemDL === 'function') { try { W.itemDL(); } catch (e) {} }
     var fill = function (k, keep) {
       k = (k || '').trim().toLowerCase();
@@ -354,14 +354,14 @@
       $('gdn').value = P.note || '';
       if ($('gdg') && P.godown_id) $('gdg').value = String(P.godown_id);
     }
-    if (S) $('gdsave').textContent = 'Slip ki tabdeeli save karein';
+    if (S) $('gdsave').textContent = 'Save the slip changes';
     if ($('gddrx')) $('gddrx').onclick = function () { if (confirm('Pichli adhoori entry hata kar nayi shuru karein?')) { ddrop(kind); form(kind); } };
     draw();
   }
   function newParty(kind, fill) {
     var b = $('gdnpb');
     if (b.innerHTML) { b.innerHTML = ''; return; }
-    b.innerHTML = '<div class="gd-np"><b>Nayi party</b><label style="display:block">Poora naam (jagah ke saath)<input id="npn" maxlength="80" style="width:100%;box-sizing:border-box" placeholder="jaise: AKBAR STORE NOOR MOHD GOTH"></label>' +
+    b.innerHTML = '<div class="gd-np"><b>New party</b><label style="display:block">Full name (with place)<input id="npn" maxlength="80" style="width:100%;box-sizing:border-box" placeholder="e.g.: AKBAR STORE NOOR MOHD GOTH"></label>' +
       '<div class="gd-ch" id="npk"><label data-v="customer"' + (kind !== 'purchase' && kind !== 'vreturn' ? ' class="on"' : '') + '><input type="radio" name="npk">Customer</label>' +
       '<label data-v="supplier"' + (kind === 'purchase' || kind === 'vreturn' ? ' class="on"' : '') + '><input type="radio" name="npk">Vendor</label></div>' +
       '<div class="row"><label>Phone<input id="npp" maxlength="30" inputmode="tel"></label><label>Area / shehar<input id="npc" maxlength="60"></label></div>' +
@@ -369,13 +369,13 @@
     var k = kind === 'purchase' || kind === 'vreturn' ? 'supplier' : 'customer';
     b.querySelectorAll('#npk label').forEach(function (l) { l.onclick = function () { k = l.getAttribute('data-v'); b.querySelectorAll('#npk label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
     $('npsave').onclick = async function () {
-      var n = $('npn').value.trim(); if (n.length < 3) return msg($('npm'), 'Party ka poora naam likhein');
+      var n = $('npn').value.trim(); if (n.length < 3) return msg($('npm'), 'Write the party\'s full name');
       this.disabled = true;
       try {
         var r = await post('/api/gslip/party', {name: n, kind: k, phone: $('npp').value, city: $('npc').value});
         (W.PARTS || (W.PARTS = [])).push({id: r.id, name: r.name, kind: r.kind});
         try { if (typeof PARTS !== 'undefined' && PARTS !== W.PARTS) PARTS.push({id: r.id, name: r.name, kind: r.kind}); } catch (e) {}
-        b.innerHTML = '<div class="msg k">Nayi party ban gayi: ' + esc(r.name) + '</div>';
+        b.innerHTML = '<div class="msg k">New party made: ' + esc(r.name) + '</div>';
         $('gdq').value = ''; fill('', r.id); dkeep();
       } catch (e) { this.disabled = false; msg($('npm'), e.message); }
     };
@@ -393,7 +393,7 @@
     box.setAttribute('data-v', v);
     box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Kaunsa item? Tap karein:</div>' + M.map(function (x) {
       return '<button type="button" class="sec2 gd-pk" data-id="' + x.id + '">' + esc(x.label || x.name) + '</button>'; }).join('') :
-      '<div class="msg e">"' + esc(v) + '" naam ka koi item nahi mila.</div>';
+      '<div class="msg e">"' + esc(v) + '" - no item with this name was found.</div>';
     box.querySelectorAll('.gd-pk').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { el.value = ''; addIt(itemById(+b.getAttribute('data-id'))); }; });
     keepVisible(el);
   }
@@ -429,9 +429,9 @@
         (kg ? '<label>Bori<input class="gd-b" data-i="' + i + '" inputmode="decimal" value="' + esc(l.bori) + '"></label><label>Kg / bori<input class="gd-bw" data-i="' + i + '" inputmode="decimal" value="' + esc(l.bw) + '"></label>' : '') +
         '<label>' + (kg ? 'Kul kg' : 'Qty (' + esc(it.unit) + ')') + '<input class="gd-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
         (kg ? '<label>Rate / bori<input class="gd-br" data-i="' + i + '" inputmode="decimal" value="' + esc(l.brate) + '"></label>' : '') +
-        '<label>Rate' + (kg ? ' / kg' : '') + ' (zaroori nahi)<input class="gd-r" data-i="' + i + '" inputmode="decimal" value="' + esc(l.rate) + '"></label>' +
+        '<label>Rate' + (kg ? ' / kg' : '') + ' (optional)<input class="gd-r" data-i="' + i + '" inputmode="decimal" value="' + esc(l.rate) + '"></label>' +
         '<span class="gd-k" id="gdk' + i + '"></span></div></div>';
-    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="gdmore">+ Aur item</button></div>' : '<p class="muted">Upar item ka naam likhein ya barcode scan karein.</p>';
+    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="gdmore">+ Aur item</button></div>' : '<p class="muted">Type the item name above or scan the barcode.</p>';
     if ($('gdmore')) $('gdmore').onclick = function () { var it = $('gdit'); if (it) { it.value = ''; it.focus(); keepVisible(it); } };
     function on(cls, fn) { box.querySelectorAll(cls).forEach(function (x) { x.oninput = function () { var i = +x.getAttribute('data-i'); fn(F.lines[i], x.value, i); calc(i); }; }); }
     on('.gd-q', function (l, v) { l.qty = v; });
@@ -453,15 +453,15 @@
   async function save(btn) {
     var bad = '';
     var lines = F.lines.map(function (l) {
-      var q = n0(l.qty), r = n0(l.rate); if (q < 0 || r < 0) bad = 'Minus nahi likh sakte';
+      var q = n0(l.qty), r = n0(l.rate); if (q < 0 || r < 0) bad = 'Cannot write minus';
       return {item_id: l.item_id, qty: q, rate: r};
     }).filter(function (l) { return l.qty > 0; });
     if (bad) return msg($('gdm'), bad);
     var pid = $('gdp').value;
-    if (!pid) return msg($('gdm'), 'Party chunein (ya + Nayi party)');
-    if (!F.terms) return msg($('gdm'), 'Ex ya Pohnch chunein');
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(F.sdate || '') || F.sdate > dayBack(0)) return msg($('gdm'), 'Date sahi chunein (aaj, kal, parso ...)');
-    if (!lines.length) return msg($('gdm'), 'Har item ki qty likhein');
+    if (!pid) return msg($('gdm'), 'Choose the party (or + New party)');
+    if (!F.terms) return msg($('gdm'), 'Choose Ex or Delivered');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(F.sdate || '') || F.sdate > dayBack(0)) return msg($('gdm'), 'Choose the date properly (today, yesterday, day before ...)');
+    if (!lines.length) return msg($('gdm'), 'Write the qty of every item');
     var v = $('gdv').value;
     btn.disabled = true;
     if (F.edit) {
@@ -479,12 +479,12 @@
       ddrop(F.kind); F = null;
       var wa = '';
       try { wa = waBtns(await get('/api/gslip/' + r.id)); } catch (e) {}
-      FLASH = '<div class="gd-box"><div class="t">&#10004; ' + esc(r.number) + ' save ho gayi' + (r.date && r.date !== dayBack(0) ? ' (date ' + dmy(r.date) + ')' : '') + '</div><div>' + esc(r.party) + '. Office isi se bill banayega.' +
-        (r.again ? ' (Yeh slip net jaane se pehle hi save ho chuki thi, dobara nahi bani.)' : '') + '</div>' + wa + '</div>';
+      FLASH = '<div class="gd-box"><div class="t">&#10004; ' + esc(r.number) + ' saved' + (r.date && r.date !== dayBack(0) ? ' (date ' + dmy(r.date) + ')' : '') + '</div><div>' + esc(r.party) + '. Office isi se bill banayega.' +
+        (r.again ? ' (This slip was already saved before the internet went, it was not made twice.)' : '') + '</div>' + wa + '</div>';
       W.go('godown', '');
     } catch (e) {
       btn.disabled = false;
-      if (netErr(e)) { dkeep(); msg($('gdm'), 'Internet nahi hai, slip abhi save nahi hui. Entry phone mein mehfooz hai, gum nahi hogi. Net aane par "Save karein" dobara dabayein.'); }
+      if (netErr(e)) { dkeep(); msg($('gdm'), 'No internet, the slip is not saved yet. The entry is safe on the phone and will not be lost. Press "Save" again when the internet is back.'); }
       else msg($('gdm'), e.message);
     }
   }
@@ -503,7 +503,7 @@
     m.innerHTML = h;
     $('gdlist').onclick = function () { W.go(back, ''); };
     if ($('gdcan')) $('gdcan').onclick = async function () {
-      var why = prompt('Cancel kyun? (wajah likhein)'); if (!why) return;
+      var why = prompt('Why cancel? (write the reason)'); if (!why) return;
       try { await post('/api/gslip/' + r.id + '/cancel', {reason: why}); view(r.id, back); } catch (e) { msg($('gdm'), e.message); }
     };
   }
@@ -523,8 +523,8 @@
     try { open = await get('/api/gslip?status=open'); done = await get('/api/gslip?days=3'); } catch (e) { m.innerHTML = '<h2>Godown slips</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     done = done.filter(function (r) { return r.status !== 'open'; });
     var h = '<h2>Godown slips</h2>' + LAST; LAST = '';
-    h += '<div class="card"><h3 style="margin-top:0">Bill banana hai (' + open.length + ')</h3>' + (open.length ? open.map(card).join('') : '<p class="muted">Koi slip baqi nahi.</p>') + '</div>';
-    h += '<div class="card"><h3 style="margin-top:0">Pichle 3 din: bill ban gaya / cancel</h3>' + (done.length ? done.map(card).join('') : '<p class="muted">Kuch nahi.</p>') + '</div>';
+    h += '<div class="card"><h3 style="margin-top:0">Bill banana hai (' + open.length + ')</h3>' + (open.length ? open.map(card).join('') : '<p class="muted">No slip pending.</p>') + '</div>';
+    h += '<div class="card"><h3 style="margin-top:0">Last 3 days: billed / cancelled</h3>' + (done.length ? done.map(card).join('') : '<p class="muted">Nothing.</p>') + '</div>';
     m.innerHTML = h;
     m.querySelectorAll('.gd-card[data-s]').forEach(function (c) { c.onclick = function () { W.go('gslips', c.getAttribute('data-s')); }; });
   }
@@ -540,9 +540,9 @@
       '<div class="muted">' + sday(r) + ' &middot; ' + esc(r.by) + ' &middot; ' + (r.terms === 'pohnch' ? 'Pohnch' : 'Ex') + (r.note ? ' &middot; Note: ' + esc(r.note) : '') +
       (r.edited_by ? ' &middot; <b>edit: ' + esc(r.edited_by) + ' ' + dmy(r.edited_at) + '</b>' : '') + '</div>' +
       '<div class="row" style="margin-top:8px"><label>Bill date<input id="gbd" type="date" value="' + esc(r.date) + '"></label>' +
-      '<label>Udhaar din<input id="gbc" inputmode="numeric" value="' + esc(r.credit_days || 0) + '" style="width:70px"></label>' +
-      '<label>' + (doc === 'SI' ? 'Cash mila abhi (Rs)' : doc === 'PI' ? 'Cash diya abhi (Rs)' : doc === 'PR' ? 'Cash wapas mila abhi (Rs)' : 'Cash wapas diya abhi (Rs)') + '<input id="gbpaid" inputmode="decimal" value="0" style="width:90px"></label>' +
-      '<label>Gaadi<select id="gbv"><option value="own">Party ki apni gaadi (kiraya nahi)</option>' + M.vehicles.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('') + '</select></label>' +
+      '<label>Credit days<input id="gbc" inputmode="numeric" value="' + esc(r.credit_days || 0) + '" style="width:70px"></label>' +
+      '<label>' + (doc === 'SI' ? 'Cash mila abhi (Rs)' : doc === 'PI' ? 'Cash given now (Rs)' : doc === 'PR' ? 'Cash received back now (Rs)' : 'Cash given back now (Rs)') + '<input id="gbpaid" inputmode="decimal" value="0" style="width:90px"></label>' +
+      '<label>Vehicle<select id="gbv"><option value="own">Party\'s own vehicle (no fare)</option>' + M.vehicles.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('') + '</select></label>' +
       '<label>Kiraya<select id="gbp"><option value="us">Hum denge</option><option value="party">Party degi</option></select></label></div>' +
       '<table class="gd-tb" style="margin-top:8px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>' + B.lines.map(function (l, i) {
         return '<tr><td>' + esc(l.item) + ' <span class="muted">(' + esc(l.unit) + ')</span><div class="gd-sm" id="gbs' + i + '">' + esc(srcT[l.src || ''] || '') + '</div></td>' +
@@ -569,14 +569,14 @@
     $('gbback').onclick = function () { W.go('gslips', ''); };
     $('gbed').onclick = function () { W.go('godown', 'edit:' + r.id); };
     $('gbcan').onclick = async function () {
-      var why = prompt('Slip cancel kyun? (wajah likhein)'); if (!why) return;
+      var why = prompt('Why cancel the slip? (write the reason)'); if (!why) return;
       try { await post('/api/gslip/' + r.id + '/cancel', {reason: why}); W.go('gslips', ''); } catch (e) { msg($('gbm'), e.message); }
     };
     $('gbgo').onclick = async function () {
       var miss = B.lines.filter(function (l) { return !(n0(l.rate) > 0) || !(n0(l.qty) > 0); });
-      if (miss.length) return msg($('gbm'), 'Har item ka qty aur rate likhein: ' + miss.map(function (l) { return l.item; }).join(', '));
+      if (miss.length) return msg($('gbm'), 'Write the qty and rate of every item: ' + miss.map(function (l) { return l.item; }).join(', '));
       var paid = n0($('gbpaid').value), total = r2(B.lines.reduce(function (a, l) { return a + r2(n0(l.qty) * n0(l.rate)); }, 0) - n0($('gbdisc').value));
-      if (paid < 0 || paid > total) return msg($('gbm'), 'Cash 0 se bill ke total (Rs ' + fm(total) + ') tak hi ho sakta hai');
+      if (paid < 0 || paid > total) return msg($('gbm'), 'Cash 0 se bill ke total (Rs ' + fm(total) + ') at most');
       var v = $('gbv').value, payer = $('gbp').value;
       var body = {type: doc, date: $('gbd').value || r.date, party_id: r.party_id, godown_id: r.godown_id, paid: paid, cash_account: '1100',
         discount: n0($('gbdisc').value), credit_days: Math.max(0, Math.round(n0($('gbc').value))), narration: $('gbn').value.trim(), gslip_id: r.id,
@@ -586,8 +586,8 @@
       this.disabled = true;
       try {
         var x = await post('/api/invoices', body);
-        if (x.pending) { LAST = '<div class="gd-box"><div class="t">' + esc(x.number) + ' approval ke liye gaya</div><div>' + esc(x.message || '') + '</div></div>'; W.go('gslips', ''); return; }
-        LAST = '<div class="gd-box"><div class="t">&#10004; ' + esc(x.number) + ' ban gaya: Rs ' + fm(x.total) + '</div><div>' + esc(r.number) + ', ' + esc(r.party) +
+        if (x.pending) { LAST = '<div class="gd-box"><div class="t">' + esc(x.number) + ' went for approval</div><div>' + esc(x.message || '') + '</div></div>'; W.go('gslips', ''); return; }
+        LAST = '<div class="gd-box"><div class="t">&#10004; ' + esc(x.number) + ' made: Rs ' + fm(x.total) + '</div><div>' + esc(r.number) + ', ' + esc(r.party) +
           (x.fare ? ' &middot; kiraya Rs ' + fm(x.fare) : '') + '</div>' + ((x.warnings || []).length ? '<div class="gd-sm">' + x.warnings.map(esc).join('<br>') + '</div>' : '') +
           (x.fare_note ? '<div class="gd-sm">' + esc(x.fare_note) + '</div>' : '') + '<div class="row" style="margin-top:6px"><a class="l" href="/print/invoice/' + x.id + '" target="_blank">Print</a></div></div>';
         W.go('gslips', '');

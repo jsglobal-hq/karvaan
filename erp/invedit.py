@@ -54,7 +54,7 @@ def _find(db, number=None, inv_id=None):
     else:
         n = str(number or "").strip().upper()
         if not n:
-            raise ErpError("Bill number likhein")
+            raise ErpError("Write the bill number")
         inv = db.execute("SELECT * FROM invoice WHERE upper(number)=?", (n,)).fetchone()
         if not inv and n.isdigit():
             inv = db.execute("SELECT * FROM invoice WHERE doc_type='SI' AND (number=? OR number=?) ORDER BY id DESC",
@@ -67,22 +67,22 @@ def _find(db, number=None, inv_id=None):
 def why_not(db, inv):
     """Why this bill cannot be edited here ('' = it can)."""
     if inv["doc_type"] != "SI":
-        return "Abhi sirf sale bill (SI) edit hota hai"
+        return "Only sale bills (SI) can be edited for now"
     if inv["status"] != "posted":
-        return "%s void hai" % inv["number"]
+        return "%s is void" % inv["number"]
     if inv["kind_note"] == "POS":
-        return "POS counter ka bill hai: counter par return / exchange karein"
+        return "This is a POS counter bill: do the return / exchange at the counter"
     if inv["from_chalan"]:
-        return "Delivery chalan se bana bill hai"
+        return "This bill was made from a delivery chalan"
     if inv["trip_id"]:
-        return "Mill direct trip ka bill hai: trip se badlein"
+        return "This bill is from a mill direct trip: change it from the trip"
     r = db.execute("SELECT number FROM invoice WHERE ref_invoice_id=? AND status='posted'", (inv["id"],)).fetchone()
     if r:
-        return "Is bill par return %s bani hui hai: pehle return void karein" % r[0]
+        return "Return %s is made against this bill: void the return first" % r[0]
     T = _tables(db)
     for t, c in LINK:
         if t in T and c in _cols(db, t) and db.execute("SELECT 1 FROM %s WHERE %s=? LIMIT 1" % (t, c), (inv["id"],)).fetchone():
-            return "Bill %s se juda hua hai" % t
+            return "The bill is linked to %s" % t
     return ""
 
 
@@ -116,16 +116,16 @@ def edit(db, user, inv_id, lines, note=""):
         except (TypeError, ValueError):
             raise ErpError("Qty / rate number hona chahiye")
         if q <= 0:
-            raise ErpError("Har line ki qty 0 se zyada honi chahiye")
+            raise ErpError("The qty of every line must be above 0")
         if r < 0:
-            raise ErpError("Rate minus nahi ho sakta")
+            raise ErpError("The rate cannot be minus")
         x = {"item_id": int(l["item_id"]), "qty": q, "rate": r}
         for k in ("disc_pct", "disc_amt"):
             if l.get(k) not in (None, "", 0, "0"):
                 x[k] = l.get(k)
         new.append(x)
     if not new:
-        raise ErpError("Bill mein kam se kam ek item chahiye")
+        raise ErpError("The bill needs at least one item")
     num = inv["number"]
     oj = inv["journal_id"]
     ojv = (db.execute("SELECT vno FROM journal WHERE id=?", (oj,)).fetchone() or [""])[0] if oj else ""
@@ -135,7 +135,7 @@ def edit(db, user, inv_id, lines, note=""):
     moved = {t: db.execute("SELECT COUNT(*) FROM %s WHERE bill_line_id IN (%s)" % (t, ",".join(str(i) for i in old_ar)), ()).fetchone()[0]
              for t in ("allocation", "pdc_bill") if t in T and old_ar}
     if sum(moved.values()) and len(old_ar) != 1:
-        raise ErpError("Is bill par wasooli kai hisson mein lagi hai: pehle wasooli hata kar edit karein")
+        raise ErpError("Payments are allocated to this bill in several parts: remove the payment first, then edit")
     due_from = None
     if inv["due_date"] and inv["credit_days"] is not None:
         try:
@@ -185,7 +185,7 @@ def edit(db, user, inv_id, lines, note=""):
                 if n:
                     db.execute("UPDATE %s SET bill_line_id=? WHERE bill_line_id=?" % t, (new_ar[0], old_ar[0]))
         db.execute("UPDATE invoice SET narration=? WHERE id=?",
-                   ((("%s | " % inv["narration"]) if inv["narration"] else "") + "Purana roop: bill %s edit hua, naya bill %s number par hi hai" % (num, num), inv["id"]))
+                   ((("%s | " % inv["narration"]) if inv["narration"] else "") + "Old version: bill %s was edited, the new bill keeps number %s" % (num, num), inv["id"]))
         audit(db, user, "invoice.edit", "%s: Rs %s -> Rs %s%s" % (num, "{:,.2f}".format(rs(inv["total"])), "{:,.2f}".format(res.get("total") or 0),
                                                                  (" (" + note.strip()[:80] + ")") if note and note.strip() else ""))
         db.commit()
@@ -239,23 +239,23 @@ def item_merge(db, user, keep_id, merge_ids, note="", dry=False, unit_ok=False):
     if not keep:
         raise ErpError("Item nahi mila")
     if not keep["active"]:
-        raise ErpError("%s band hai; jo item rakhna hai woh chalu hona chahiye" % I._label(keep))
+        raise ErpError("%s is inactive; the item you keep must be active" % I._label(keep))
     ids = []
     for m in merge_ids or []:
         m = int(m)
         if m != keep["id"] and m not in ids:
             ids.append(m)
     if not ids:
-        raise ErpError("Merge karne ke liye item chunein")
+        raise ErpError("Choose the item to merge into")
     its = []
     for m in ids:
         it = db.execute("SELECT * FROM item WHERE id=?", (m,)).fetchone()
         if not it:
             raise ErpError("Item %s nahi mila" % m)
         if (it["unit"] or "") != (keep["unit"] or "") and not unit_ok:          # unit_ok: the admin says 1 of one = 1 of the other
-            raise ErpError("%s (%s) aur %s (%s) ki unit alag hai" % (I._label(it), it["unit"], I._label(keep), keep["unit"]))
+            raise ErpError("%s (%s) and %s (%s) have different units" % (I._label(it), it["unit"], I._label(keep), keep["unit"]))
         if float(it["weight_kg"] or 0) != float(keep["weight_kg"] or 0):
-            raise ErpError("%s aur %s ka bag weight alag hai" % (I._label(it), I._label(keep)))
+            raise ErpError("%s and %s have different bag weights" % (I._label(it), I._label(keep)))
         its.append(it)
     date = _today(db)
     A.check_open(db, date)
@@ -336,14 +336,14 @@ def mill_undo(db, user, inv_id, note=""):
     from . import acct as A
     inv = db.execute("SELECT * FROM invoice WHERE id=?", (int(inv_id or 0),)).fetchone()
     if not inv or inv["doc_type"] != "SI" or inv["status"] != "posted":
-        raise ErpError("Bill nahi mila ya void hai")
+        raise ErpError("Bill not found or void")
     m = db.execute("SELECT * FROM mill_pickup WHERE invoice_id=?", (inv["id"],)).fetchone()
     if not m:
-        raise ErpError("%s mill pickup nahi hai" % inv["number"])
+        raise ErpError("%s is not a mill pickup" % inv["number"])
     if m["status"] != "pending" or m["pi_id"]:
-        raise ErpError("%s ki mill purchase ban chuki hai: pehle woh purchase void karein" % inv["number"])
+        raise ErpError("The mill purchase for %s is already made: void that purchase first" % inv["number"])
     if db.execute("SELECT 1 FROM stock_move WHERE doc_type='SI' AND doc_id=? LIMIT 1", (inv["id"],)).fetchone():
-        raise ErpError("%s ka stock pehle hi dukaan se nikal chuka hai" % inv["number"])
+        raise ErpError("The stock of %s has already left the shop" % inv["number"])
     A.check_open(db, inv["doc_date"])
     lines = db.execute("SELECT * FROM invoice_line WHERE invoice_id=? ORDER BY id", (inv["id"],)).fetchall()
     total, done = 0, []
@@ -363,7 +363,7 @@ def mill_undo(db, user, inv_id, note=""):
         db.execute("DELETE FROM mill_pickup WHERE id=?", (m["id"],))
         nar = str(inv["narration"] or "")
         cut = nar.find(" - mill pickup from ")
-        nar = (nar[:cut] if cut >= 0 else nar) + " | mill pickup galti se laga tha, maal dukaan se gaya" + ((" (" + str(note).strip()[:80] + ")") if note and str(note).strip() else "")
+        nar = (nar[:cut] if cut >= 0 else nar) + " | marked as mill pickup by mistake, the goods went from the shop" + ((" (" + str(note).strip()[:80] + ")") if note and str(note).strip() else "")
         db.execute("UPDATE invoice SET narration=? WHERE id=?", (nar, inv["id"]))
         try:
             from . import ext13 as X
@@ -379,7 +379,7 @@ def mill_undo(db, user, inv_id, note=""):
 
 
 def api_mill_undo(ctx):
-    _only_admin(ctx, "Yeh sirf admin kar sakta hai")
+    _only_admin(ctx, "Only the admin can do this")
     b = ctx.get("body") or {}
     inv_id = b.get("invoice_id")
     if not inv_id and b.get("number"):
@@ -388,13 +388,13 @@ def api_mill_undo(ctx):
 
 
 def api_item_merge(ctx):
-    _only_admin(ctx, "Item merge sirf admin kar sakta hai")
+    _only_admin(ctx, "Only the admin can merge items")
     b = ctx.get("body") or {}
     return item_merge(_db(), ctx["user"]["username"], b.get("keep_id"), b.get("merge_ids") or [], b.get("note") or "", bool(b.get("dry")),
                       bool(b.get("unit_ok")))
 
 
-def _only_admin(ctx, msg="Bill edit sirf admin kar sakta hai"):
+def _only_admin(ctx, msg="Only the admin can edit a bill"):
     role = str((ctx.get("user") or {}).get("role") or "")
     if not any(x in ("admin", "owner") for x in role.split("+")):
         raise ErpError(msg)

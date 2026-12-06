@@ -16,8 +16,8 @@ from decimal import Decimal
 from .db import ErpError, audit, qn, rs, seq_no, to_paisa
 
 _G = {}
-KINDS = {"sale": ("SI", "SS", "Maal gaya (sale)"), "purchase": ("PI", "PS", "Maal aaya (purchase)"), "return": ("SR", "RS", "Maal wapas aaya (return)")}
-OWN_NAME = "PARTY KI APNI GAADI"
+KINDS = {"sale": ("SI", "SS", "Goods out (sale)"), "purchase": ("PI", "PS", "Goods in (purchase)"), "return": ("SR", "RS", "Goods back (return)")}
+OWN_NAME = "PARTY'S OWN VEHICLE"
 
 
 def _g():
@@ -47,12 +47,12 @@ def _sdate(b):
     try:
         x = dt.date.fromisoformat(d)
     except ValueError:
-        raise ErpError("Date sahi nahi: %s" % d)
+        raise ErpError("Date is not right: %s" % d)
     t = dt.date.today()
     if x > t:
-        raise ErpError("Aage ki date nahi ho sakti (%s)" % x.strftime("%d-%m-%Y"))
+        raise ErpError("The date cannot be in the future (%s)" % x.strftime("%d-%m-%Y"))
     if (t - x).days > BACK_DAYS:
-        raise ErpError("%s din se purani date nahi daal sakte (%s). Office se baat karein." % (BACK_DAYS, x.strftime("%d-%m-%Y")))
+        raise ErpError("A date older than %s days cannot be entered (%s). Talk to the office." % (BACK_DAYS, x.strftime("%d-%m-%Y")))
     return x.isoformat()
 
 
@@ -83,9 +83,9 @@ def _dec(v, what):
     try:
         d = Decimal(str(v if v not in (None, "") else 0).replace(",", ""))
     except Exception:
-        raise ErpError("%s: sahi number likhein" % what)
+        raise ErpError("%s: write a valid number" % what)
     if d < 0 or d != d:
-        raise ErpError("%s: minus nahi ho sakta" % what)
+        raise ErpError("%s: cannot be minus" % what)
     return d
 
 
@@ -101,12 +101,12 @@ def _vehicle(db, vid):
     try:
         vid = int(vid)
     except (TypeError, ValueError):
-        raise ErpError("Gaadi theek se chunein")
+        raise ErpError("Choose the vehicle properly")
     if vid == _own_id(db):
         return None
     v = db.execute("SELECT * FROM party WHERE id=? AND kind='transporter'", (vid,)).fetchone()
     if not v:
-        raise ErpError("Gaadi nahi mili")
+        raise ErpError("Vehicle not found")
     return v
 
 
@@ -124,13 +124,13 @@ def _parse(db, b, kind):
     except (TypeError, ValueError):
         pid = 0
     if not pid:
-        raise ErpError("Party chunein (kis ko maal gaya / kis se aaya)")
+        raise ErpError("Choose the party (who the goods went to / came from)")
     p = I._party(db, pid, ("customer", "supplier"))
     gid = b.get("godown_id")
     g = I._godown(db, int(gid)) if gid else db.execute("SELECT * FROM godown WHERE active=1 ORDER BY id LIMIT 1").fetchone()
     terms = str(b.get("terms") or "").strip().lower()
     if terms not in ("ex", "pohnch"):
-        raise ErpError("Ex ya Pohnch chunein")
+        raise ErpError("Choose Ex or Delivered")
     v = _vehicle(db, b.get("vehicle_id"))
     payer = ""
     if v:
@@ -149,11 +149,11 @@ def _parse(db, b, kind):
         if q == 0:
             continue
         if it["id"] in seen:
-            raise ErpError("%s do dafa likha hai" % I._label(it))
+            raise ErpError("%s is written twice" % I._label(it))
         seen.add(it["id"])
         lines.append((it, int(q * 1000), to_paisa(r), str(l.get("note") or "").strip()[:120]))
     if not lines:
-        raise ErpError("Kam se kam ek item aur uski qty likhein")
+        raise ErpError("Write at least one item and its qty")
     return {"p": p, "g": g, "terms": terms, "v": v, "payer": payer, "lines": lines, "sdate": _sdate(b),
             "vehicle_no": str(b.get("vehicle_no") or "").strip()[:40] if not v else "", "note": str(b.get("note") or "").strip()[:300]}
 
@@ -161,7 +161,7 @@ def _parse(db, b, kind):
 def create(db, user, b):
     kind = str(b.get("kind") or "").strip().lower()
     if kind not in KINDS:
-        raise ErpError("Sale, purchase ya return chunein")
+        raise ErpError("Choose sale, purchase or return")
     cid = str(b.get("cid") or "").strip()
     cid = cid if re.fullmatch(r"[A-Za-z0-9_-]{6,40}", cid) else ""
     if cid:                                      # v17px6: the net went while saving and the phone sent it again: it is already saved
@@ -200,7 +200,7 @@ def update(db, user, sid, b):
     note. The slip keeps its number; what it was is kept in the audit."""
     s = _get(db, sid)
     if s["status"] != "open":
-        raise ErpError("%s ka bill ban chuka hai / cancel hai: ab bill edit karein" % s["number"])
+        raise ErpError("%s is already billed / cancelled: edit the bill now" % s["number"])
     keep = str(b.get("date") or "").strip()[:10] in ("", s["sdate"])     # the date as it was: not checked again
     if keep:
         b = dict(b, date="")
@@ -232,13 +232,13 @@ def print_slip(db, sid, auto=False):
     from html import escape as e
     from . import printing as P
     d = detail(db, sid)
-    title = {"sale": "Delivery slip (maal gaya)", "purchase": "Receiving slip (maal aaya)", "return": "Return slip (maal wapas aaya)"}.get(d["kind"], "Godown slip")
+    title = {"sale": "Delivery slip (goods out)", "purchase": "Receiving slip (goods in)", "return": "Return slip (goods back)"}.get(d["kind"], "Godown slip")
     dd = d["date"]
     b = P._head(db, title, d["number"], dd[8:10] + "-" + dd[5:7] + "-" + dd[:4])
     if d["status"] == "cancelled":
         b += "<div class='void'>CANCEL</div>"
     gaadi = (d["vehicle"] + (", kiraya party degi" if d["fare_payer"] == "party" else ", kiraya hum denge")) if d["vehicle_id"] else \
-        ("Party ki apni gaadi" + ((" " + d["vehicle_no"]) if d["vehicle_no"] else ""))
+        ("Party's own vehicle" + ((" " + d["vehicle_no"]) if d["vehicle_no"] else ""))
     b += ("<div class='meta'><div><span>Party:</span> <b>%s</b></div><div><span>Soda:</span> %s</div><div><span>Gaadi:</span> %s</div>"
           "<div><span>Godown:</span> %s</div><div><span>Entry:</span> %s %s</div>%s%s</div>") % (
         e(d["party"]), "Pohnch" if d["terms"] == "pohnch" else "Ex", e(gaadi), e(d["godown"]), e(d["by"]), e(_entry_when(d)),
@@ -255,9 +255,9 @@ def print_slip(db, sid, auto=False):
     if rated and tot:
         b += "<tr><td colspan='5' class='r'><b>Total</b></td><td class='r'><b>%s</b></td></tr>" % P.fm(round(tot, 2))
     b += "</table>"
-    who = "Maal lene wala (party)" if d["kind"] == "sale" else "Maal dene wala (party)"
+    who = "Received by (party)" if d["kind"] == "sale" else "Maal dene wala (party)"
     b += "<div class='sig'><div>Godown incharge</div><div>Driver</div><div>%s</div></div>" % who
-    b += "<p style='font-size:12px;color:#555'>Driver: maal ke saath ye slip le jayein aur party ka sign / mohar le kar wapas laayein.</p>"
+    b += "<p style='font-size:12px;color:#555'>Driver: take this slip with the goods and bring it back with the party's sign / stamp.</p>"
     return P.page(b, auto)
 
 
@@ -265,13 +265,13 @@ def cancel(db, user, sid, why):
     from . import auth
     s = _get(db, sid)
     if s["status"] != "open":
-        raise ErpError("%s ka bill ban chuka hai / cancel hai" % s["number"])
+        raise ErpError("%s is already billed / cancelled" % s["number"])
     u = db.execute("SELECT role FROM user WHERE username=?", (user,)).fetchone()
     if s["created_by"] != user and not (u and ("approve" in auth.ROLES.get(u["role"], ()) or "post" in auth.ROLES.get(u["role"], ()))):
-        raise ErpError("Sirf banane wala ya office isay cancel kar sakta hai")
+        raise ErpError("Only the person who made it or the office can cancel it")
     why = str(why or "").strip()[:200]
     if not why:
-        raise ErpError("Wajah likhein")
+        raise ErpError("Write the reason")
     db.execute("UPDATE gslip SET status='cancelled', cancel_note=? WHERE id=?", ("%s: %s" % (user, why), s["id"]))
     audit(db, user, "gslip.cancel", "%s %s" % (s["number"], why))
     db.commit()
@@ -352,13 +352,13 @@ def new_party(db, user, b):
     from . import acct
     name = " ".join(str(b.get("name") or "").split()).upper()
     if len(name) < 3:
-        raise ErpError("Party ka poora naam likhein")
+        raise ErpError("Write the party's full name")
     kind = str(b.get("kind") or "customer").strip().lower()
     if kind not in ("customer", "supplier"):
-        raise ErpError("Customer ya vendor chunein")
+        raise ErpError("Choose a customer or vendor")
     old = db.execute("SELECT id, name, kind FROM party WHERE lower(name)=lower(?)", (name,)).fetchone()
     if old:
-        raise ErpError("%s pehle se hai (%s). Usi ko chunein." % (old["name"], old["kind"]))
+        raise ErpError("%s already exists (%s). Choose that one." % (old["name"], old["kind"]))
     pid = acct.create_party(db, user, name, kind, str(b.get("phone") or "").strip()[:30], str(b.get("city") or "").strip()[:60], 0, 0)
     return {"id": pid, "name": name, "kind": kind}
 
@@ -424,18 +424,18 @@ def _inv_wrap(orig):
         except (TypeError, ValueError):
             raise ErpError("Galat slip")
         if s["status"] == "billed":
-            raise ErpError("%s ka bill pehle ban chuka hai: %s" % (s["number"], s["inv"] or ""))
+            raise ErpError("%s is already billed: %s" % (s["number"], s["inv"] or ""))
         if s["status"] == "cancelled":
-            raise ErpError("%s cancel hai" % s["number"])
+            raise ErpError("%s is cancelled" % s["number"])
         want = KINDS[s["kind"]][0]
         if str(b.get("type") or "").upper() != want:
-            raise ErpError("%s se %s hi banta hai" % (s["number"], want))
+            raise ErpError("%s can only be made from %s" % (s["number"], want))
         try:
             same = int(b.get("party_id") or 0) == s["party_id"]
         except (TypeError, ValueError):
             same = False
         if not same:
-            raise ErpError("%s %s ki slip hai. Bill par wohi party chunein." % (s["number"], s["pn"]))
+            raise ErpError("%s is a slip of %s. Choose the same party on the bill." % (s["number"], s["pn"]))
         vid, payer = None, ""
         if s["kind"] != "sale":                       # purchase / return: this module posts the kiraya after the bill
             v = _vehicle(db, b.pop("vehicle_id", None))
@@ -462,7 +462,7 @@ def _inv_wrap(orig):
                     db.rollback()
                 except Exception:
                     pass
-                res["warnings"] = list(res.get("warnings") or []) + ["Bill ban gaya, lekin gaadi ka kiraya nahi laga: %s. Transport > Freight mein dalein." % e]
+                res["warnings"] = list(res.get("warnings") or []) + ["Bill made, but the vehicle fare was not added: %s. Enter it in Transport > Freight." % e]
         if real:
             db.execute("UPDATE gslip SET status='billed', invoice_id=?, billed_by=?, billed_at=? WHERE id=?",
                        (res["id"], ctx["user"]["username"], _now(), s["id"]))
@@ -515,9 +515,9 @@ def w_gslips(db, u, P):
     for d in listing(db, "open"):
         rows.append({"ref": d["number"], "title": "%s  %s" % (d["number"], d["party"]),
                      "sub": "%s, %s %s: %s" % (d["kind_text"], d["by"], (d["at"] or "").replace("T", " ")[:16],
-                                               "; ".join("%s %g %s" % (l["item"], l["qty"], l["unit"]) for l in d["lines"][:4])) + ". Bill banayein.",
+                                               "; ".join("%s %g %s" % (l["item"], l["qty"], l["unit"]) for l in d["lines"][:4])) + ". Make the bill.",
                      "go": ["gslips", str(d["id"])]})
-    return MW._item("gslips", "Sales", "Godown slips: bill banana hai", "Godown wale ne likha kya maal gaya / aaya / wapas aaya. Rate check karke bill banayein.",
+    return MW._item("gslips", "Sales", "Godown slips: bills to make", "The godown wrote what goods went out / came in / came back. Check the rate and make the bill.",
                     rows, ["gslips", ""])
 
 
@@ -529,7 +529,7 @@ def _q(ctx, k):
 
 def _need(ctx, *perms):
     if not _can(ctx["user"], *perms):
-        raise ErpError("Aap ko is kaam ki ijazat nahi")
+        raise ErpError("You are not allowed to do this")
 
 
 def api_list(ctx):
@@ -646,7 +646,7 @@ def _floor_wrap(orig):
 def _admin(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Loss par sale sirf owner / admin khol sakta hai")
+        raise ErpError("Only the owner / admin can allow a sale at a loss")
     return u.get("username") or ""
 
 
@@ -686,12 +686,12 @@ def api_loss_set(ctx):
     bk = C.Book(db)
     cost = getattr(C.Book.floor, "_orig", C.Book.floor)(bk, it)
     if price >= cost:
-        raise ErpError(f"{lab}: Rs {rs(price):,.0f} cost Rs {rs(cost):,.0f} se kam nahi hai, iske liye loss ki ijazat ki zaroorat nahi. Seedha counter rate lagaein.")
+        raise ErpError(f"{lab}: Rs {rs(price):,.0f} is not below the cost of Rs {rs(cost):,.0f}, so no loss permission is needed. Set the counter rate directly.")
     db.execute("INSERT OR REPLACE INTO setting(k,v) VALUES(?,?)", (k, "%d|%d|%s|%s" % (price, cost, who.replace("|", " "), _today())))
     audit(db, who, "loss_ok", f"{lab}: lowest Rs {rs(price):,.2f} (cost Rs {rs(cost):,.2f}, loss Rs {rs(cost - price):,.2f} each)")
     db.commit()
     return {"ok": True, "item": lab, "price": rs(price), "cost": rs(cost), "loss_each": rs(cost - price),
-            "message": f"{lab}: ab Rs {rs(price):,.0f} tak bik sakta hai (cost Rs {rs(cost):,.0f}, har piece par loss Rs {rs(cost - price):,.0f})."}
+            "message": f"{lab}: can now sell down to Rs {rs(price):,.0f} (cost Rs {rs(cost):,.0f}, loss of Rs {rs(cost - price):,.0f} per piece)."}
 
 
 def _page_wrap(orig):

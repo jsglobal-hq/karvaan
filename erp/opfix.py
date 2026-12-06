@@ -292,7 +292,7 @@ def plan_xlsx(db, sid, odate, last_items=()):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Opening as on " + P["date"]
-    ws.append(["KARVAAN - STOCK AUDIT AS OPENING STOCK ON %s" % P["date"]])
+    ws.append([_company_name() + " - STOCK AUDIT AS OPENING STOCK ON %s" % P["date"]])
     ws.append(["Opening = counted - stock in/out of bills saved before the item was first scanned. Rate = audit purchase price."])
     ws.append([])
     head = ["ERP ID", "Item", "Counted", "First scan", "Last scan", "Scans", "Sold/returned before the count (put back)", "Opening qty",
@@ -479,3 +479,15 @@ def install(g):
     except Exception:
         import sys as _s2, traceback as _tb2
         _s2.stderr.write("v17ps invedit not loaded: " + _tb2.format_exc())
+
+
+def _company_name():
+    """The company name from Settings, in capitals, for report headings (Karvaan when none is set)."""
+    try:
+        from .db import setting as _s
+        import sys as _sys
+        _srv = _sys.modules.get("server") or _sys.modules.get("__main__")
+        _db = getattr(_srv, "DB", None)
+        return ((_s(_db, "company", "") if _db is not None else "") or "Karvaan").upper()
+    except Exception:
+        return "KARVAAN"

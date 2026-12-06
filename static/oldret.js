@@ -82,10 +82,10 @@
   };
 })();
 
-/* v17qi: Godown slip -> bill screen. What the office changes there (qty, rate, discount, cash, gaadi, kiraya, udhaar din, date,
+/* v17qi: Godown slip -> bill screen. What the office changes there (qty, rate, discount, cash, gaadi, kiraya, credit din, date,
    narration) is kept by itself in this browser, so going back and opening the slip again shows the same figures.
    The kept figures go away once the slip is no longer open (bill made / cancelled), when the slip itself is edited,
-   after 10 days, or with "Slip wali qty / rate wapas laayein". */
+   after 10 days, or with "Bring back the slip's qty / rate". */
 (function () {
   var W = window, D = document;
   if (typeof W.SCREENS !== 'object' || typeof W.SCREENS.gslips !== 'function' || W.__gsdraft17qi) return;
@@ -141,8 +141,8 @@
     var go = $('gbgo');
     if (!go || $('gsdnote')) return;
     go.parentNode.insertAdjacentHTML('beforebegin',
-      '<div id="gsdnote" class="msg k" style="margin-top:8px">Pichli dafa ki tabdeeliyan wapas aa gayi hain (ye khud save hoti hain). ' +
-      '<a href="javascript:void 0" id="gsdreset">Slip wali qty / rate wapas laayein</a></div>');
+      '<div id="gsdnote" class="msg k" style="margin-top:8px">Your last changes are back (they are saved by themselves). ' +
+      '<a href="javascript:void 0" id="gsdreset">Bring back the slip\'s qty / rate</a></div>');
     $('gsdreset').onclick = function () { rm(id); CUR = null; W.go('gslips', String(id)); };
   }
   function wire(id) {

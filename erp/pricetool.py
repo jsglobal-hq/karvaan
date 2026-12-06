@@ -213,7 +213,7 @@ def inquiry(db, user, code="", item_id=None, see_cost=False):
     bk = C.Book(db)
     if not it:
         if not many:
-            raise ErpError("Koi item nahi mila: %s" % (str(code or "").strip() or "-"))
+            raise ErpError("No item found: %s" % (str(code or "").strip() or "-"))
         out = []
         for r in many:
             q = db.execute("SELECT COALESCE(SUM(qty),0) FROM stock_move WHERE item_id=?", (r["id"],)).fetchone()[0]
@@ -252,7 +252,7 @@ def vendor_items(db, party_id, limit=600):
     """F2 on the purchase bill: every item bought from this vendor before, with the last cost price and date."""
     pid = int(party_id or 0)
     if not pid:
-        raise ErpError("Pehle vendor chunein")
+        raise ErpError("Choose the vendor first")
     rows = db.execute("SELECT l.item_id, l.rate, l.cost, l.net, l.qty, i.doc_date, i.number FROM invoice_line l JOIN invoice i ON i.id=l.invoice_id "
                       "WHERE i.doc_type='PI' AND i.status='posted' AND i.party_id=? AND l.qty>0 ORDER BY i.doc_date, i.id, l.id", (pid,)).fetchall()
     last, times = {}, {}
@@ -320,7 +320,7 @@ def api_sheet(ctx):
     rows = read_sheet(ctx.get("raw") or b"")
     rows = [r for r in rows if any(str(c).strip() for c in r)]
     if len(rows) > 1001:
-        raise ErpError("File mein 1000 se zyada lines hain")
+        raise ErpError("The file has more than 1000 lines")
     return {"rows": rows}
 
 

@@ -21,9 +21,16 @@
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
   function find(c) { for (var i = 0; i < LANGS.length; i++) if (LANGS[i][0] === c) return LANGS[i]; return null; }
 
+  /* region from the server (Settings > Region): currency, date format, time zone, default language */
+  var LOC = {currency: 'Rs', date_format: 'DD-MM-YYYY', tz_min: null, lang: 'en'};
+  try { var lx = new XMLHttpRequest(); lx.open('GET', '/api/locale', false); lx.send(); if (lx.status === 200) LOC = JSON.parse(lx.responseText) || LOC; } catch (e) {}
+  W.KV_LOCALE = LOC;
+  var CUR = LOC.currency && LOC.currency !== 'Rs' ? LOC.currency : null;
+  var DF = LOC.date_format && LOC.date_format !== 'DD-MM-YYYY' ? LOC.date_format : null;
+
   var q = (location.search.match(/[?&]lang=([a-z]{2,3})\b/) || [])[1];
   if (q && find(q)) store('kv_lang', q);
-  var info = find(store('kv_lang')) || LANGS[0], LANG = info[0];
+  var info = find(store('kv_lang')) || find(LOC.lang) || LANGS[0], LANG = info[0];
   var collecting = store('kv_i18n_collect') === '1';
   var DICT = null, LOWER = null, MISSING = {};
 
@@ -52,6 +59,7 @@
     return null;
   }
   function tr(s) {
+    if (!DICT) return null;
     var k = s.replace(/\s+/g, ' ').trim();
     if (!k || k.length > 160 || !LETTER.test(k)) return null;
     var t = look(k);
@@ -61,6 +69,20 @@
     }
     if (!t && collecting && k.length < 90) { var n = 0, key = k.replace(NUM, function () { return '{' + (n++) + '}'; }); MISSING[key] = (MISSING[key] || 0) + 1; }
     return t || null;
+  }
+
+  /* "Rs 1,200" -> "$1,200", "(Rs)" -> "($)"; "06-12-2026" -> the chosen date format */
+  function region(s) {
+    if (CUR && s.indexOf('Rs') >= 0)
+      s = s.replace(/\bRs\.?(?![A-Za-z])( ?)(-?)(\d)?/g, function (m, sp, neg, d) {
+        if (!d) return CUR + sp + neg;
+        return neg + CUR + (/^[A-Za-z]/.test(CUR) ? ' ' : '') + d;                 // "Rs -970" -> "-$970"
+      });
+    if (DF && /\d{2}-\d{2}-\d{4}/.test(s))
+      s = s.replace(/\b(\d{2})-(\d{2})-(\d{4})\b/g, function (m, d, mo, y) { return DF.replace('DD', d).replace('MM', mo).replace('YYYY', y); });
+    if (DF === 'YYYY-MM-DD' && /\d{2}\/\d{2}\/\d{4}/.test(s))                // the day-first "06/12/2026" too (only to ISO: it cannot be read twice)
+      s = s.replace(/\b(\d{2})\/(\d{2})\/(\d{4})\b/g, function (m, d, mo, y) { return y + '-' + mo + '-' + d; });
+    return s;
   }
 
   function doText(n) {
@@ -76,7 +98,8 @@
       t = tr(cur);
       if (t) t = cur.match(/^\s*/)[0] + t + cur.match(/\s*$/)[0];
     }
-    if (t && t !== cur) { n.__kvT = t; n.data = t; } else n.__kvT = cur;
+    t = region(t || cur);
+    if (t !== cur) { n.__kvT = t; n.data = t; } else n.__kvT = cur;
   }
 
   function doAttrs(el) {
@@ -118,7 +141,7 @@
   var queue = [], planned = false;
   function plan(n, self) { queue.push(self ? [n] : n); if (!planned) { planned = true; (W.requestAnimationFrame || setTimeout)(flush); } }
   function flush() {
-    planned = false; var q2 = queue; queue = []; if (!DICT) return;
+    planned = false; var q2 = queue; queue = []; if (!DICT && !CUR && !DF) return;
     for (var i = 0; i < q2.length; i++) {
       var n = q2[i];
       if (Array.isArray(n)) { n = n[0]; if (n.isConnected && !skipEl(n)) { if (n.nodeType === 3) doText(n); else doAttrs(n); } }
@@ -185,7 +208,8 @@
   W.KV_I18N = {
     lang: LANG, languages: LANGS.map(function (l) { return { code: l[0], name: l[1], rtl: !!l[2] }; }),
     set: function (c) { if (find(c)) { store('kv_lang', c); location.reload(); } },
-    t: function (s) { return (DICT && tr(s)) || s; },
+    t: function (s) { return region((DICT && tr(s)) || s); },
+    money: function (s) { return region(String(s)); },
     collect: function (on) { store('kv_i18n_collect', on === false ? '0' : '1'); location.reload(); },
     missing: function () {
       var keys = Object.keys(MISSING).sort(function (a, b) { return MISSING[b] - MISSING[a]; }), o = {};
@@ -198,4 +222,5 @@
 
   if (LANG !== 'en') load(LANG, use);
   else if (collecting) use({});
+  else if (CUR || DF) start();                         // English, but another currency or date format
 })();

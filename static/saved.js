@@ -19,10 +19,10 @@
   var UR = {SI: 'Sale invoice / Bill / فروخت کا بل', MS: 'Sale invoice / Bill / فروخت کا بل',
     SR: 'Sale return / Wapsi ka bill / واپسی کا بل', VR: 'Sale return / Wapsi ka bill / واپسی کا بل',
     DC: 'Delivery chalan / ڈلیوری چالان', SC: 'Sale contract / Sauda / سودا'};
-  var W2 = {date: ['Date', 'Date / Tareekh / تاریخ'], cust: ['Customer', 'Customer / Gahak / گاہک'], veh: ['Vehicle', 'Vehicle / Gaari / گاڑی'],
-    drv: ['Driver', 'Driver / ڈرائیور'], disc: ['Discount', 'Discount / Riayat / رعایت'], tot: ['Total', 'Total / Kul raqam / کل رقم'],
-    paid: ['Paid', 'Paid / Wusool / وصول'], bal: ['Balance', 'Balance / Baqaya / بقایا'], due: ['Due', 'Due / Adaigi / ادائیگی'],
-    val: ['Value', 'Value / Sauda ki raqam / سودے کی رقم'], days: ['days credit', 'days credit / din udhaar / دن ادھار'],
+  var W2 = {date: ['Date', 'Date'], cust: ['Customer', 'Customer / Gahak / گاہک'], veh: ['Vehicle', 'Vehicle'],
+    drv: ['Driver', 'Driver / ڈرائیور'], disc: ['Discount', 'Discount / Riayat / رعایت'], tot: ['Total', 'Total'],
+    paid: ['Paid', 'Paid'], bal: ['Balance', 'Balance'], due: ['Due', 'Due / Adaigi / ادائیگی'],
+    val: ['Value', 'Value'], days: ['days credit', 'days credit'],
     thanks: ['', 'Thank you / Shukriya / شکریہ']};
   function w2(k, L) { return W2[k][CUST[L.dt] ? 1 : 0]; }
   function title2(L, d) { return CUST[L.dt] ? UR[L.dt] : ((d && d.title) || NAMES[L.dt] || 'Bill'); }

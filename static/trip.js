@@ -213,7 +213,7 @@
   }
 
   /* v15y: the customer's own vehicle lifts the goods at the mill: no freight, no vehicle ledger */
-  var OWN = 'PARTY KI APNI GAADI';
+  var OWN = 'PARTY\'S OWN VEHICLE';
   function ownId() { var p = (W.PARTS || []).filter(function (x) { return x.kind === 'transporter' && String(x.name).toUpperCase() === OWN; })[0]; return p ? String(p.id) : ''; }
   function isOwn(v) { v = String(v == null ? '' : v); return v === 'own' || (v !== '' && v === ownId()); }
   function vehOpts(sel) {
@@ -383,7 +383,7 @@
     });
     if ($('tsalesum')) $('tsalesum').textContent = 'Total sale weight ' + fm(t.skg + t.storekg) + ' kg (' + fm((t.skg + t.storekg) / 1000) + ' ton)';
     if ($('tveh')) $('tveh').innerHTML = isOwn(vsel ? vsel.value : T.vehicle_id) ? '<div class="card" style="background:var(--soft);margin:0"><b>Customer ki apni gaadi' +
-      ($('tvno') && $('tvno').value ? ' (' + esc($('tvno').value) + ')' : '') + '</b><div class="muted">Maal mill se customer ki gaadi ne uthaya: is trip ka koi kiraya nahi, kisi gaadi ke ledger mein kuch nahi jaayega. Party block "Ex mill" rakhein.</div></div>' :
+      ($('tvno') && $('tvno').value ? ' (' + esc($('tvno').value) + ')' : '') + '</b><div class="muted">The customer\'s vehicle picked up the goods from the mill: no fare on this trip, nothing goes into any vehicle\'s ledger. Keep the party block on "Ex mill".</div></div>' :
       '<div class="card" style="background:var(--soft);margin:0"><div class="sumrow"><b>Vehicle ledger: ' + veh + '</b><b>Credit Rs ' + fm(t.trans) + '</b></div>' +
       '<div class="muted">Rs ' + fm(t.pfrt) + ' from delivered parties + Rs ' + fm(t.sfrt) + ' from main store, credited to the vehicle ledger</div></div>';
     if ($('tsum')) $('tsum').innerHTML = '<div class="sumrow"><span>Sales to parties</span><span>Rs ' + fm(t.sales) + '</span></div>' +
@@ -563,7 +563,7 @@
         {h: 'Customer', raw: 1, f: function (r) { return r.customers.length ? '<b>' + esc(r.customers.join(', ')) + '</b>' : '<span class="muted">no party yet</span>'; }, csv: function (r) { return r.customer; }},
         {h: 'Mill', k: 'mill'},
         {h: 'Mill gatepass', raw: 1, f: function (r) { return r.gatepass ? esc(r.gatepass) : (r.status === 'void' ? '' : '<span class="pill bad">No gatepass</span>'); }, csv: function (r) { return r.gatepass || ''; }},
-        {h: 'Vehicle', raw: 1, f: function (r) { return esc(r.own_vehicle ? 'Customer ki gaadi' : r.vehicle) + (r.vehicle_no ? ' <small>(' + esc(r.vehicle_no) + ')</small>' : ''); }, csv: function (r) { return (r.own_vehicle ? 'Customer vehicle' : r.vehicle) + (r.vehicle_no ? ' ' + r.vehicle_no : ''); }},
+        {h: 'Vehicle', raw: 1, f: function (r) { return esc(r.own_vehicle ? 'Customer\'s vehicle' : r.vehicle) + (r.vehicle_no ? ' <small>(' + esc(r.vehicle_no) + ')</small>' : ''); }, csv: function (r) { return (r.own_vehicle ? 'Customer vehicle' : r.vehicle) + (r.vehicle_no ? ' ' + r.vehicle_no : ''); }},
         {h: 'Weight kg', r: 1, f: function (r) { return fm(r.purchase_kg); }, csv: function (r) { return r.purchase_kg; }},
         {h: 'Sold kg', r: 1, f: function (r) { return fm(r.sold_kg); }, csv: function (r) { return r.sold_kg; }},
         {h: 'Left on truck kg', r: 1, f: function (r) { return fm(r.balance_kg); }, csv: function (r) { return r.balance_kg; }},

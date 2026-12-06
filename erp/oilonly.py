@@ -1,6 +1,6 @@
 """v18y: the oil munshi ID - a role that does only the loose oil godown work.
-Manesh, 29-11-2026: "jo khule tel pe munshi hai uske liye user bnana hai ... han srf oil ka bnao baki ka nahi" and then
-"meer ka kam filling ka hai oil utrwana dena stock pura krke dena uska kam hai".
+Manesh, 29-11-2026: "A user for the loose-oil clerk: oil only, nothing else" and then
+"The oil clerk fills: unloading oil, delivering it and keeping the stock right".
 - New role "Oil munshi" (oil), user meer. He makes no bills: he writes the godown slip (godown.py) for the oil that went out
   (sale), came in (purchase, unloading) or came back (return), the empty tins / gallons given / taken back (tin / gallon entry),
   and sees the oil stock and the tins with each party. The office makes the bills from his slips, as for the store keeper.
@@ -14,7 +14,7 @@ Manesh, 29-11-2026: "jo khule tel pe munshi hai uske liye user bnana hai ... han
 v18y3, Manesh 29-11-2026, asked whether Meer should count the tanks every day like the store keeper: "han wo bhi dalna hai usne
 khali dabon ka stock bhi dalna hai".
 - Every evening, with the store keeper's list (the count hour, Friday's on Saturday morning: CP.make_evening), the oil munshi gets
-  his own list "Roz ki ginti Tel / khali dabbe": every active item of Stock > Oil setup (the oil first, then the empty tins /
+  his own list "Daily count: oil / empty tins": every active item of Stock > Oil setup (the oil first, then the empty tins /
   gallons) in the oil godown, with the book stock beside it (the same list kind as the store keeper's). He types what he finds.
 - These items come off the store keeper's open lists of that godown (only the lines not counted yet): one person counts them.
 - Record only, as the store keeper's count (dailyconf): nothing is posted to the stock. The counted part of an older list stays as
@@ -28,15 +28,15 @@ from .db import ErpError
 
 _G = {}
 ROLE = "oil"
-TEXT = ("Oil munshi: sirf khula tel (Olein, Canola, POD, Sarso) aur khali kanastar / gallon ka godown ka kaam - tel aaya / gaya / "
-        "wapas aaya (godown slip), tin / gallon entry, oil stock, roz tel aur khali dabbon ki ginti")
-NOT_OIL = "Oil munshi ki ID se sirf tel aur khali kanastar / gallon ki entry ho sakti hai. Ye item tel ka nahi:"
+TEXT = ("Oil clerk: only loose oil (Olein, Canola, POD, Mustard) and empty tins / gallons in the godown - oil in / out / "
+        "back (godown slip), tin / gallon entry, oil stock, daily count of oil and empty tins")
+NOT_OIL = "The oil clerk's login can only enter oil and empty tins / gallons. This item is not oil:"
 LIGHT = {"w_tasks", "w_approvals", "w_pwreq", "w_rejected", "w_waiting", "w_count"}      # My work parts for this ID
 SLIP_GET = [r"/api/gslip", r"/api/gslip/\d+", r"/api/gslip/meta", r"/api/gslip/count", r"/print/gslip/\d+"]
 SLIP_POST = [r"/api/gslip", r"/api/gslip/party"]
 COUNT_GET = [r"/api/count/sheets", r"/api/count/sheet/\d+", r"/print/count/\d+"]
 COUNT_POST = [r"/api/count/sheet/\d+/line", r"/api/count/sheet/\d+/submit"]
-OIL_TITLE = "Roz ki ginti Tel / khali dabbe"
+OIL_TITLE = "Daily count: oil / empty tins"
 
 
 def _db():
@@ -287,7 +287,7 @@ def make_oil_list(db, user="ERP"):
         num, done, left = V.split_done(db, s, user)
         if left:
             db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?",
-                       ("Roz ki nayi tel list (%s) aa gayi: %d gine%s, %d nahi gine" % (day, done, (" (" + num + " mein record)") if num else "", left),
+                       ("New daily oil list (%s) is here: %d counted%s, %d not counted" % (day, done, (" (" + num + " mein record)") if num else "", left),
                         s["id"]))
         rolled.append((s["number"], num, done, left))
     if have:
@@ -334,7 +334,7 @@ def _evening_wrap(orig):
 def api_count_now(ctx):
     got = make_oil_list(_db(), (ctx.get("user") or {}).get("username") or "ERP")
     if not got:
-        raise ErpError("Oil munshi ki koi active ID ya Stock > Oil setup mein koi item nahi")
+        raise ErpError("No active oil clerk login, or no item in Stock > Oil setup")
     return dict(got, ok=True)
 
 

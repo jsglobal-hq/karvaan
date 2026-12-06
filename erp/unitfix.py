@@ -39,7 +39,7 @@ def unit_fix(db, user, item_id, unit, weight_kg, name=None):
 def api_unit_fix(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     b = ctx.get("body") or {}
     return unit_fix(_G["g"]["DB"], u.get("username"), b.get("item_id"), b.get("unit"), b.get("weight_kg"), b.get("name"))
 

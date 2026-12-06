@@ -3,7 +3,7 @@
 Manesh, 27-11-2026:
 - "store wala keh rha hai uske pas list wo nhi arrhi jo humne usko di thi jismein books ka stock dikh rha tha aur wo apna stock daal rha
   tha wo wali list isko daily jani chahiye sham ko" and, asked which list: "Ek hi list, books ke saath".
-- "aaj friday hai to usko friday ki sham ki jgah saturday ki subha 7 bje dukan khulne se pehle ajani chahiye list".
+- "On Friday the list should come on Saturday morning at 7, before the shop opens, instead of Friday evening".
 - "store wale ne jo counting dali hai wo post krne ki zarurat nhi hai wo srf daily ka record hota jaye fr end mein usko br br jab stock
   match khaeja fr save kreinge".
 Now (setting count_daily_mode: 'confirm' (this), 'blind' = the old v18i/v18k blind main-goods list):
@@ -82,7 +82,7 @@ def make_daily(db, user="ERP"):
             if s["kind"] == "verify":
                 carry.setdefault(s["godown_id"], []).extend(left_ids)
             db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?",
-                       ("Roz ki nayi list (%s) mein chali gayi: %d gine%s, %d nahi gine" % (day, done, (" (" + num + " mein record)") if num else "", left), s["id"]))
+                       ("Moved into the new daily list (%s): %d counted%s, %d not counted" % (day, done, (" (" + num + " mein record)") if num else "", left), s["id"]))
         rolled.append((s["number"], num, done, left))
     made = []
     for gid in _godowns(db):
@@ -105,8 +105,8 @@ def make_daily(db, user="ERP"):
             continue
         ms = set(main)
         g = db.execute("SELECT name FROM godown WHERE id=?", (gid,)).fetchone()
-        sid = SC.make_sheet(db, user, gid, "verify", [(i, "Main maal (roz)" if i in ms else "Ek dafa confirm (baqi)", 0, "") for i in ids],
-                            SC.counters(db), "Roz ki ginti " + (g[0] if g else "Godown"), commit=False)
+        sid = SC.make_sheet(db, user, gid, "verify", [(i, "Main goods (daily)" if i in ms else "Confirm once (the rest)", 0, "") for i in ids],
+                            SC.counters(db), "Daily count " + (g[0] if g else "Godown"), commit=False)
         num = db.execute("SELECT number FROM count_sheet WHERE id=?", (sid,)).fetchone()[0]
         made.append(num)
         audit(db, user, "count.daily_confirm", "%s: %d items with the book stock (%d main goods, %d to confirm once); earlier lists: %r"

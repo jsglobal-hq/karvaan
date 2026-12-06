@@ -144,7 +144,7 @@
       ok: function (a) { return a === 'new' || /^po:\d+$/.test(String(a || '')); },
       get: function () { var r = W.recvDraftGet ? W.recvDraftGet() : null; return r ? {r: r, f: fields()} : null; },
       count: function (st) { return ((st.r || {}).lines || []).filter(function (l) { return l && l.item_id && (String(l.qty).trim() !== '' || String(l.dmg).trim() !== ''); }).length; },
-      label: function (a, st) { var n = AD.receive.count(st), p = pname((st.r || {}).party_id); return {label: 'Maal receive' + (p ? ': ' + p : ''), sum: n + ' item likhe'}; },
+      label: function (a, st) { var n = AD.receive.count(st), p = pname((st.r || {}).party_id); return {label: 'Goods received' + (p ? ': ' + p : ''), sum: n + ' item likhe'}; },
       prep: function (a, st) { W.__recvDraft = st.r; },
       put: async function (a, st) { await putFields(st.f || {}); },
       hold: 'rvsave', saved: /^\/api\/recv$/
@@ -228,11 +228,11 @@
     if (CUR !== c || !sameScreen()) return;
     var old = main.querySelector('.dr-bar'); if (old) old.remove();
     var h = '<div class="card dr-bar" style="border-left:4px solid #f59e0b;padding:8px 12px">';
-    h += '<div class="row" style="align-items:center;gap:8px;margin:0"><b style="font-size:13px">' + (continued ? 'Draft se continue: pichli adhi entry wapas aa gayi.' : 'Draft (unfinished entry)') + '</b>' +
+    h += '<div class="row" style="align-items:center;gap:8px;margin:0"><b style="font-size:13px">' + (continued ? 'Continuing from the draft: your last unfinished entry is back.' : 'Draft (unfinished entry)') + '</b>' +
       '<span id="drstate" class="muted" style="font-size:12px">' + (continued ? 'Draft saved' : 'Saves by itself as you type') + '</span>' +
       '<button type="button" class="sec2" id="drhold" style="margin-left:auto">Hold (finish later)</button></div>';
     if (list.length) {
-      h += '<div style="margin-top:6px;font-size:13px">' + (list.length === 1 ? 'Ek adhi entry pari hai:' : list.length + ' adhi entries pari hain:') + '</div>' + list.slice(0, 8).map(function (d) {
+      h += '<div style="margin-top:6px;font-size:13px">' + (list.length === 1 ? 'One unfinished entry is waiting:' : list.length + ' unfinished entries are waiting:') + '</div>' + list.slice(0, 8).map(function (d) {
         return '<div class="row" style="align-items:center;gap:8px;margin:4px 0;font-size:13px"><span><b>' + esc(d.label) + '</b> <span class="muted">' + esc(d.sum || '') + ' &middot; ' + when(d.t) +
           (d.held ? ' &middot; hold' : '') + '</span></span><button type="button" data-dc="' + esc(d.did) + '">Continue</button><a class="l" style="color:#b91c1c" data-dx="' + esc(d.did) + '">Delete</a></div>';
       }).join('');
@@ -251,7 +251,7 @@
     box.querySelectorAll('[data-dx]').forEach(function (b) {
       b.onclick = function () {
         var d = list.filter(function (x) { return x.did === b.getAttribute('data-dx'); })[0]; if (!d) return;
-        if (!W.confirm('Ye adhi entry delete karein? ' + d.label + ' (' + (d.sum || '') + ')')) return;
+        if (!W.confirm('Delete this unfinished entry? ' + d.label + ' (' + (d.sum || '') + ')')) return;
         forget(d.did).then(function () { var r = b.closest('.row'); if (r) r.remove(); });
       };
     });
@@ -259,7 +259,7 @@
   function hold() {
     if (!CUR) return;
     var d = save('held');
-    if (!d) { W.alert('Abhi is entry mein kuch likha nahi (koi item nahi). Hold karne ko kuch nahi.'); return; }
+    if (!d) { W.alert('Nothing is written in this entry yet (no item). There is nothing to hold.'); return; }
     var c = CUR; c.done = true;
     W.go(c.s, c.a);                                             // a fresh empty form; the held one is in the list on top
   }

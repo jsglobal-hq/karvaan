@@ -3,7 +3,7 @@ return slip, and a reminder for slips not billed in 24 hours.
 
 Manesh, 25-11-2026: "jo store wala bnda sale purchase return ke en sbke challan bna leta hai loading wo real time stock se minus
 plus hojane chahiye taake stock ka balance mila sakein rate bhle baad mein dale post baad mein ho pr stock chalan bnate plus minus
-ho is wajah se bhi stock ki ginti mein match hone mein msla aaskta hai" ... "ye teen kam krlo".
+ho is wajah se bhi stock ki ginti mein match hone mein msla aaskta hai" ... "do these three things".
 
 1. Godown stock = the books +/- the godown slips not billed yet (sale and mill return go out, purchase and customer return come in).
    The books (stock value, cost, profit) still change only with the bill: a slip has no rate, and stock moved without its value
@@ -25,7 +25,7 @@ import sys
 from .db import qn, rs, setting
 
 SIGN = {"sale": -1, "purchase": 1, "return": 1, "vreturn": -1}
-VRETURN = ("PR", "VR", "Maal wapas gaya (mill / vendor ko)")
+VRETURN = ("PR", "VR", "Goods returned (to mill / vendor)")
 DUE_HOURS = 24
 DUE_AT = ("11:00", "17:00")
 _G = {}
@@ -219,10 +219,10 @@ def _w_wrap(orig):
             for r in rows:
                 d = old.get(r.get("ref"))
                 if d:
-                    r["title"] = "%s din se baqi - %s" % (max(1, d["days"]), r.get("title") or "")
+                    r["title"] = "pending for %s days - %s" % (max(1, d["days"]), r.get("title") or "")
             rows.sort(key=lambda r: (0, -old[r["ref"]]["hours"]) if r.get("ref") in old else (1, 0))
             if old:
-                item["sub"] = ("%d slip 24 ghante se zyada purani. " % len(old)) + str(item.get("sub") or "")
+                item["sub"] = ("%d slips older than 24 hours. " % len(old)) + str(item.get("sub") or "")
         except Exception as e:
             sys.stderr.write("v18l slips due in My work failed: %r\n" % (e,))
         return item
@@ -252,8 +252,8 @@ def due_text(rows):
         L.append("- %s, %s (%s): %d item, %s" % (d["number"], d["party"][:28], (d["date"] or "")[8:10] + "-" + (d["date"] or "")[5:7], d["items"],
                                               ("%d din se" % d["days"]) if d["days"] else "%d ghante se" % d["hours"]))
     if len(rows) > 25:
-        L.append("... aur %d" % (len(rows) - 25))
-    L += ["", "ERP > My work > Godown slips: rate check karke bill banayein. Bill ke baghair stock ki ginti nahi milti."]
+        L.append("... and %d more" % (len(rows) - 25))
+    L += ["", "ERP > My work > Godown slips: check the rate and make the bill. Without the bill the stock count is not right."]
     return L
 
 

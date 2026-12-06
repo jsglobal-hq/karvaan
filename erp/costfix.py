@@ -94,7 +94,7 @@ def fix(db, user, number, item_id, unit_cost=None, set_list=False, dry=False, to
 def api_fix(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     b = ctx.get("body") or {}
     return fix(_G["g"]["DB"], u.get("username"), b.get("number"), b.get("item_id"), b.get("unit_cost"), bool(b.get("list")), bool(b.get("dry")),
                b.get("total_cost"))

@@ -1,7 +1,7 @@
 """v17pw4: a godown sale bill always says how the goods went (Manesh, 04-11-2026: "godown mein daldo"), so the vehicle's
 delivery fare (kiraya) is never missed.
 - Sale invoice (godown): the delivery vehicle must be chosen. Our vehicle -> its delivery fare is posted as before (freight
-  expense, or the customer when he pays it, and the vehicle's account). "Customer khud le gaya (apni gaadi)" (or the vehicle
+  expense, or the customer when he pays it, and the vehicle's account). "Customer took it (own vehicle)" (or the vehicle
   party PARTY KI APNI GAADI) -> no fare, and the bill says so in its narration. No choice -> the bill is not saved.
 - Delivery fare: an item that has no delivery fare of its own and no weight no longer stops the bill once a vehicle is chosen;
   the fare is put on the items that have one, and the bill answer lists the items without a fare (to set in Vehicle fares).
@@ -17,10 +17,10 @@ from .db import ErpError
 
 _G = {}
 _TL = threading.local()
-OWN_NAME = "PARTY KI APNI GAADI"
-OWN_NOTE = "Customer ki apni gaadi (kiraya nahi)"
-NEED = ("Delivery vehicle chunein: hamari gaadi, ya 'Customer khud le gaya (apni gaadi)'. Is ke baghair godown ka bill save nahi hota, "
-        "taake gaadi ka kiraya na chhoote.")
+OWN_NAME = "PARTY'S OWN VEHICLE"
+OWN_NOTE = "Customer's own vehicle (no fare)"
+NEED = ("Choose the delivery vehicle: our vehicle, or 'Customer took it (own vehicle)'. Without it the godown bill is not saved, "
+        "so that the vehicle fare is not missed.")
 
 
 def _own_id(db):
@@ -39,7 +39,7 @@ def _inv_wrap(fn):
                 try:
                     own = int(vid) == _own_id(_G["g"]["DB"])
                 except (TypeError, ValueError):
-                    raise ErpError("Delivery vehicle theek se chunein")
+                    raise ErpError("Choose the delivery vehicle properly")
             if own:
                 b.pop("vehicle_id", None)
                 b["own_vehicle"] = True

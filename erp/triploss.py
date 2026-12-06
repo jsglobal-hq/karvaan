@@ -29,7 +29,7 @@ def loss_of(db, tid):
     np = c.get("net_profit")
     try:
         if np is not None and float(np) < 0 and not out:
-            out.append("sale, mill purchase + kiraya se kam hai")
+            out.append("sale is below the mill purchase + fare")
     except (TypeError, ValueError):
         pass
     return out, c
@@ -43,8 +43,8 @@ def _post_wrap(fn):
             loss, c = loss_of(_G["g"]["DB"], ctx["m"].group(1))
             if loss:
                 np = c.get("net_profit")
-                raise ErpError("Is trip mein loss hai (%s%s). Loss par trip sirf admin post kar sakta hai: rate theek karein, ya admin se "
-                               "post karwayein (trip draft mein save hai)." % (loss[0], "" if np is None else "; net profit Rs {:,.0f}".format(float(np))))
+                raise ErpError("This trip is at a loss (%s%s). Only the admin can post a trip at a loss: correct the rate, or ask the admin "
+                               "to post it (the trip is saved as a draft)." % (loss[0], "" if np is None else "; net profit Rs {:,.0f}".format(float(np))))
         return fn(ctx)
     post._v17pw2 = True
     return post

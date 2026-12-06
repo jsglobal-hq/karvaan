@@ -109,7 +109,7 @@
     var e = $('pfdet'); if (!e) return;
     var x = X(), r = x && F.cur >= 0 ? x.rows[F.cur] : null, f = fig(r);
     if (!f) {
-      e.innerHTML = '<div class="pf-nm" style="grid-column:1/-1"><span>Product detail</span><small>Kisi row par click karein ya barcode scan karein: uska stock, Net TP, last TP, vendor ka last TP, sale price aur GP yahan dikhega.</small></div>';
+      e.innerHTML = '<div class="pf-nm" style="grid-column:1/-1"><span>Product detail</span><small>Click a row or scan a barcode: its stock, Net TP, last TP, the vendor\'s last TP, sale price and GP show here.</small></div>';
       return;
     }
     var df = f.ltp ? f.ntp - f.ltp : 0, dp = f.ltp ? df * 100 / f.ltp : 0;
@@ -133,13 +133,13 @@
     var bar = D.createElement('div');
     bar.innerHTML = '<div id="pfbar" class="pf-bar">' +
       '<button type="button" data-a="new">New<small>Alt+N</small></button><button type="button" data-a="save" class="pf-pri">Save<small>Ctrl+S</small></button>' +
-      '<button type="button" data-a="hold">Hold<small>baad mein</small></button><span class="pf-sep"></span>' +
+      '<button type="button" data-a="hold">Hold<small>later</small></button><span class="pf-sep"></span>' +
       '<button type="button" data-a="ledger">Item Ledger<small>Alt+L</small></button><button type="button" data-a="inq">Price Inquiry<small>Alt+F9</small></button>' +
       '<button type="button" data-a="tpa">TP Analysis<small>Alt+T</small></button><span class="pf-sep"></span>' +
       '<button type="button" data-a="f2">Vendor items<small>F2</small></button><button type="button" data-a="f1">All items<small>F1</small></button>' +
       '<button type="button" data-a="f3">Receive note<small>F3</small></button><span class="pf-sep"></span>' +
       '<button type="button" data-a="imp">Import<small>Excel / CSV</small></button><button type="button" data-a="tpl">Download<small>Template</small></button>' +
-      '<label class="pf-chk" title="Save ke baad: jin items ka apna TP laga hai unka TP is bill ke Net TP par aa jaye (baqi items ka TP pehle hi aakhri bill se aata hai)">' +
+      '<label class="pf-chk" title="After saving: items with their own TP get this bill\'s Net TP as their TP (the other items already take their TP from the last bill)">' +
       '<input type="checkbox" id="pfntp"' + (lget('ntp', '1') === '1' ? ' checked' : '') + '> Update Net TP</label>' +
       '<input type="file" id="pffile" accept=".xlsx,.csv" style="display:none"></div>' +
       '<div class="pf-keys">F4 = vendor &middot; F2 = is vendor ke items &middot; F1 = sab items &middot; F3 = receive note &middot; Ctrl+S = save &middot; Alt+L = item ledger &middot; Alt+T = TP analysis &middot; Alt+F9 = price inquiry</div>';
@@ -239,14 +239,14 @@
   function pickList(title, rows, extraHead, extraCells, emptyMsg) {
     var o = pop(title, '<input class="pfp-q" id="pfpq" placeholder="Naam ya barcode se dhoondein" autocomplete="off">' +
       '<div id="pfpl"></div>', '<button type="button" id="pfpadd">Ticked items bill mein daalein (Enter)</button><span class="muted" id="pfpn"></span>' +
-      '<span class="muted" style="margin-left:auto">&uarr;&darr; chunein &middot; Shift+Space = tick &middot; Enter = daalein (kuch tick nahi to chuna hua) &middot; double-click = daalein &middot; Esc = band</span>');
+      '<span class="muted" style="margin-left:auto">&uarr;&darr; choose &middot; Shift+Space = tick &middot; Enter = add (the chosen one if nothing is ticked) &middot; double-click = add &middot; Esc = close</span>');
     var S = {hi: 0, on: {}, view: rows};
     function draw() {
       var q = $('pfpq').value.toLowerCase().split(/\s+/).filter(Boolean);
       S.view = rows.filter(function (r) { var t = (r.item + ' ' + r.barcode).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 400);
       if (S.hi >= S.view.length) S.hi = Math.max(0, S.view.length - 1);
       $('pfpl').innerHTML = !S.view.length ? '<p class="muted">' + (rows.length ? 'Is naam ka koi item nahi.' : emptyMsg) + '</p>' :
-        '<table><tr><th><input type="checkbox" id="pfpall" title="Sab"></th><th>Barcode</th><th>Item</th>' + extraHead + '</tr>' + S.view.map(function (r, i) {
+        '<table><tr><th><input type="checkbox" id="pfpall" title="All"></th><th>Barcode</th><th>Item</th>' + extraHead + '</tr>' + S.view.map(function (r, i) {
           var dis = inBill(r.item_id);
           return '<tr data-i="' + i + '" class="' + (i === S.hi ? 'hi' : '') + (dis ? ' dis' : '') + '"><td><input type="checkbox" data-id="' + r.item_id + '"' + (S.on[r.item_id] ? ' checked' : '') + (dis ? ' disabled' : '') + '></td>' +
             '<td>' + esc(r.barcode) + '</td><td class="it" title="' + esc(r.item) + '">' + esc(r.item) + (dis ? ' <span class="mut">(bill mein hai)</span>' : '') + '</td>' + extraCells(r) + '</tr>';
@@ -262,7 +262,7 @@
       if (!ids.length) { var r = S.view[S.hi]; if (r && !inBill(r.item_id)) ids = [r]; }
       popClose();
       var n = addItems(ids.map(function (r) { return {item_id: r.item_id}; }));
-      note(n ? n + ' item bill mein aa gaye. Ab har item ki Qty likhein (cost price is vendor ke aakhri bill se aayi hai).' : 'Koi naya item nahi daala (pehle se bill mein the).', !!n);
+      note(n ? n + ' items added to the bill. Now write each item\'s Qty (the cost price comes from this vendor\'s last bill).' : 'No new item added (they were already in the bill).', !!n);
     }
     $('pfpq').oninput = function () { S.hi = 0; draw(); };
     $('pfpq').onkeydown = function (ev) {
@@ -279,9 +279,9 @@
 
   async function vendorItems() {
     var pid = vend();
-    if (!pid) { note('Pehle vendor chunein (F4), phir F2.'); var d = $('dp'); if (d) d.focus(); return; }
+    if (!pid) { note('Choose the vendor first (F4), then F2.'); var d = $('dp'); if (d) d.focus(); return; }
     var name = $('dp').options[$('dp').selectedIndex].text;
-    pop('VENDOR WISE ITEMS: ' + esc(name), '<p class="muted">Aa rahe hain...</p>');
+    pop('VENDOR WISE ITEMS: ' + esc(name), '<p class="muted">Loading...</p>');
     var r;
     try { r = await W.api('GET', '/api/pricetool/vendor-items?party_id=' + encodeURIComponent(pid), 0, 0, 0, 1); }
     catch (e) { var b = $('pfpb'); if (b) b.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
@@ -290,7 +290,7 @@
       '<th class="r">Last cost price</th><th class="r">Last Net TP</th><th>Last bill</th><th class="r">Bills</th><th class="r">Stock</th><th class="r">Sale price</th>',
       function (x) { return '<td class="r">' + fp(P(x.cost_price)) + '</td><td class="r">' + fp(P(x.net_tp)) + '</td><td>' + esc(dmy(x.date)) + ' <span class="mut">' + esc(x.number) + '</span></td>' +
         '<td class="r">' + x.times + '</td><td class="r' + (n0(x.stock) <= 0 ? ' neg' : '') + '">' + fq(x.stock) + '</td><td class="r">' + fp(P(x.sale)) + '</td>'; },
-      'Is vendor se abhi tak koi item nahi liya. F1 se sab items mein se chunein.');
+      'Nothing has been bought from this vendor yet. Choose from all items with F1.');
   }
   function allItems() {
     var cats = W.DCAT || null;
@@ -298,18 +298,18 @@
       return {item_id: i.id, barcode: i.barcode || '', item: i.label || i.name, stock: i.on_hand, sale: i.sale_price, unit: i.unit};
     });
     pickList('ALL ITEMS (' + rows.length + ')', rows, '<th>Unit</th><th class="r">Stock</th><th class="r">Sale price</th>',
-      function (x) { return '<td>' + esc(x.unit || '') + '</td><td class="r' + (n0(x.stock) <= 0 ? ' neg' : '') + '">' + fq(x.stock) + '</td><td class="r">' + fp(P(x.sale)) + '</td>'; }, 'Koi item nahi.');
+      function (x) { return '<td>' + esc(x.unit || '') + '</td><td class="r' + (n0(x.stock) <= 0 ? ' neg' : '') + '">' + fq(x.stock) + '</td><td class="r">' + fp(P(x.sale)) + '</td>'; }, 'No items.');
   }
 
   async function recvNotes() {
-    pop('RECEIVE NOTES (godown mein aaya maal, bill abhi nahi bana)', '<p class="muted">Aa rahe hain...</p>');
+    pop('RECEIVE NOTES (goods came into the godown, bill not made yet)', '<p class="muted">Loading...</p>');
     var L;
     try { L = await W.api('GET', '/api/recv?status=open', 0, 0, 0, 1); }
     catch (e) { var b0 = $('pfpb'); if (b0) b0.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
     var b = $('pfpb'); if (!b) return;
     var pid = vend(), mine = pid ? L.filter(function (r) { return String(r.party_id) === String(pid); }) : L, show = mine.length ? mine : L;
-    b.innerHTML = !L.length ? '<p class="muted">Koi khula receive note nahi.</p>' :
-      (pid && !mine.length ? '<p class="muted">Is vendor ka koi khula receive note nahi; sab vendors ke dikh rahe hain.</p>' : '') +
+    b.innerHTML = !L.length ? '<p class="muted">No open receive note.</p>' :
+      (pid && !mine.length ? '<p class="muted">This vendor has no open receive note; showing all vendors.</p>' : '') +
       '<table><tr><th>Receive note</th><th>Date</th><th>Vendor</th><th>Godown</th><th class="r">Items</th><th>Vehicle</th><th></th></tr>' + show.map(function (r) {
         return '<tr><td><b>' + esc(r.number) + '</b></td><td>' + esc(dmy(r.date)) + '</td><td>' + esc(r.party) + '</td><td>' + esc(r.godown) + '</td><td class="r">' + (r.lines || []).length + '</td>' +
           '<td>' + esc(r.vehicle || '') + '</td><td><button type="button" data-rn="' + r.id + '">Is se bill banayein</button></td></tr>';
@@ -317,7 +317,7 @@
     Array.prototype.forEach.call(b.querySelectorAll('button[data-rn]'), function (bt) {
       bt.onclick = function () {
         var x = X();
-        if (x && x.rows.some(function (r) { return r.item_id; }) && !W.confirm('Is bill mein items hain. Receive note se naya bill kholein? (Yeh bill draft mein rahega)')) return;
+        if (x && x.rows.some(function (r) { return r.item_id; }) && !W.confirm('This bill has items. Open a new bill from the receive note? (This bill stays as a draft)')) return;
         popClose(); W.PI_FROM_RN = +bt.getAttribute('data-rn'); W.go('doc', 'PI');
       };
     });
@@ -325,10 +325,10 @@
 
   async function ledger() {
     var r = curRow();
-    if (!r || !r.item_id) { note('Pehle us item ki row par click karein, phir Item Ledger (Alt+L).'); return; }
+    if (!r || !r.item_id) { note('First click that item\'s row, then Item Ledger (Alt+L).'); return; }
     var it = W.itemOf(r.item_id) || {}, to = new Date(), fr = new Date(); fr.setDate(fr.getDate() - 90);
     var f = fr.toISOString().slice(0, 10), t = to.toISOString().slice(0, 10);
-    pop('ITEM LEDGER: ' + esc(it.label || it.name || ''), '<p class="muted">Aa raha hai...</p>', '<button type="button" class="sec2" id="pflfull">Poora stock ledger kholein</button><span class="muted">Pichle 90 din</span>');
+    pop('ITEM LEDGER: ' + esc(it.label || it.name || ''), '<p class="muted">Loading...</p>', '<button type="button" class="sec2" id="pflfull">Open the full stock ledger</button><span class="muted">Last 90 days</span>');
     $('pflfull').onclick = function () { popClose(); W.go('sledger', r.item_id); };
     var L;
     try { L = await W.api('GET', '/api/stock/ledger?item_id=' + r.item_id + '&from=' + f + '&to=' + t, 0, 0, 0, 1); }
@@ -340,12 +340,12 @@
         rows.slice(-200).map(function (x) {
           return '<tr><td>' + esc(dmy(x.date)) + '</td><td>' + esc(x.doc || '') + '</td><td>' + esc(x.godown || '') + '</td><td class="r pos">' + (x['in'] ? fq(x['in']) : '') + '</td>' +
             '<td class="r neg">' + (x.out ? fq(x.out) : '') + '</td><td class="r"><b>' + fq(x.balance) + '</b></td><td class="mut">' + esc(x.note || '') + '</td></tr>';
-        }).join('') + '</table>' : '<p class="muted">90 din mein is item ki koi entry nahi.</p>');
+        }).join('') + '</table>' : '<p class="muted">No entry for this item in 90 days.</p>');
   }
 
   function tpa() {
     var x = X(), rows = x ? x.rows.map(fig).filter(Boolean) : [];
-    if (!rows.length) { note('Bill mein abhi koi item nahi.'); return; }
+    if (!rows.length) { note('No item in the bill yet.'); return; }
     var c = {up: 0, dn: 0, 'new': 0, foc: 0};
     rows.forEach(function (f) { if (f.st) c[f.st]++; });
     pop('TP ANALYSIS (is bill ke items)',
@@ -366,7 +366,7 @@
   function template() {
     var text = HEAD.join(',') + '\n';
     var a = D.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + text], {type: 'text/csv'})); a.download = 'purchase_items_template.csv'; a.click();
-    note('Template download ho gaya. Excel mein kholein, har line mein Barcode (ya Item name), Qty aur Cost Price likhein, save karein, phir <b>Import</b>.', true);
+    note('Template downloaded. Open it in Excel, write the Barcode (or Item name), Qty and Cost Price on each line, save it, then <b>Import</b>.', true);
   }
   function colOf(h) {
     h = String(h || '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -385,8 +385,8 @@
     return '';
   }
   async function importFile(f) {
-    if (!vend()) { note('Pehle vendor chunein (F4), phir Import.'); return; }
-    note('File parh rahe hain...', true);
+    if (!vend()) { note('Choose the vendor first (F4), then Import.'); return; }
+    note('Reading the file...', true);
     var r;
     try { r = await W.api('POST', '/api/pricetool/sheet', null, await f.arrayBuffer(), f.name); }
     catch (e) { note(esc(e.message)); return; }
@@ -395,7 +395,7 @@
       var m = rows[i].map(colOf);
       if (m.indexOf('bc') >= 0 || m.indexOf('name') >= 0) { hi = i; map = m; break; }
     }
-    if (hi < 0) { note('Pehli line mein column ke naam chahiye: Barcode (ya Item name), Qty, Cost Price... <b>Download Template</b> dekhein.'); return; }
+    if (hi < 0) { note('The first line needs the column names: Barcode (or Item name), Qty, Cost Price... See <b>Download Template</b>.'); return; }
     var byName = {};
     (W.ITEMS || []).forEach(function (it) { byName[String(it.label || it.name).toLowerCase().trim()] = it; byName[String(it.name || '').toLowerCase().trim()] = byName[String(it.name || '').toLowerCase().trim()] || it; });
     var add = [], miss = [], dup = 0, seen = {};
@@ -413,7 +413,7 @@
       seen[it.id] = 1; o.item_id = it.id; add.push(o);
     });
     var n = add.length ? addItems(add) : 0;
-    note((n ? '&#10004; ' + n + ' items file se bill mein aa gaye. Qty / cost check kar lein.' : 'File se koi item nahi aaya.') +
+    note((n ? '&#10004; ' + n + ' items came into the bill from the file. Check the qty / cost.' : 'No item came from the file.') +
       (dup ? '<br>' + dup + ' line(s) chhor di: item pehle se bill mein tha.' : '') +
       (miss.length ? '<br><b>' + miss.length + ' line(s) ka item nahi mila:</b> ' + miss.slice(0, 12).map(esc).join(' &middot; ') + (miss.length > 12 ? ' ...' : '') : ''), n > 0 && !miss.length);
   }
@@ -427,7 +427,7 @@
     W.api('POST', '/api/pricetool/net-tp', {invoice_id: res.id}).then(function (r) {
       var m = box(); if (!m || !r.changed) return;
       var d = D.createElement('div'); d.className = 'msg k';
-      d.innerHTML = 'Update Net TP: ' + r.changed + ' item(s) ka TP is bill ke Net TP par aa gaya' + (r.items && r.items.length ? ' (' + r.items.slice(0, 6).map(function (x) { return esc(x.item) + ' ' + x.old + ' &rarr; ' + x['new']; }).join(', ') + (r.items.length > 6 ? ' ...' : '') + ')' : '') + '.';
+      d.innerHTML = 'Update Net TP: ' + r.changed + ' item(s) now have this bill\'s Net TP as their TP' + (r.items && r.items.length ? ' (' + r.items.slice(0, 6).map(function (x) { return esc(x.item) + ' ' + x.old + ' &rarr; ' + x['new']; }).join(', ') + (r.items.length > 6 ? ' ...' : '') + ')' : '') + '.';
       if (m.id === 'dm') m.appendChild(d); else m.insertBefore(d, m.firstChild);
     }).catch(function (e) {
       var m = box(); if (!m) return;

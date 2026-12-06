@@ -3,7 +3,7 @@ Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
 For each user the server counts the work waiting for that user, by the user's rights: entries to approve, rejected entries
 to correct, mill pickups waiting for the mill rate, draft trips, open chalans and GRNs, cheques due, overdue bills,
-counter udhaar to collect, closing of the counter, tasks given by the owner and so on. Each kind has a count, the lines
+counter credit to collect, closing of the counter, tasks given by the owner and so on. Each kind has a count, the lines
 behind it and the screen where the work is done.
 
 Notifications: when a count goes up the user gets a notification (also when the user was away: it shows at the next log in),
@@ -87,7 +87,7 @@ MIN_AGE = int(os.environ.get("ERP_WORK_CACHE", "90"))   # v15d: seconds a heavy 
 
 
 def _cached(db, name, fn):
-    """A heavy list (overdue bills, smart audit, udhaar ...) is made again when the books change, but at most once in
+    """A heavy list (overdue bills, smart audit, credit ...) is made again when the books change, but at most once in
     MIN_AGE seconds: with the shop server sending entries every second it was made again on every look (4-10 seconds each)."""
     v = _ver(db)
     c = _CACHE.get(name)
@@ -358,7 +358,7 @@ def _udhaar(db):
         lim = c["credit_days"] or days
         if c["owes"] > 0 and c["days"] > lim:
             out.append({"ref": str(p["id"]), "title": c["name"] + (" (" + c["phone"] + ")" if c["phone"] else ""), "amount": c["owes"],
-                        "sub": "Udhaar since %s (%d days), should pay within %d days" % (_dmy(c["oldest"]), c["days"], lim)})
+                        "sub": "On credit since %s (%d days), should pay within %d days" % (_dmy(c["oldest"]), c["days"], lim)})
     out.sort(key=lambda x: -x["amount"])
     return out
 
@@ -370,7 +370,7 @@ def w_udhaar(db, u, P):
         rows = _cached(db, "udhaar", lambda: _udhaar(db))
     except Exception:
         return None
-    return _item("udhaar", "Counter", "Counter credit to collect (late)", "Collect the cash from these customers (POS: F3 Udhaar).", rows,
+    return _item("udhaar", "Counter", "Counter credit to collect (late)", "Collect the cash from these customers (POS: F3 Credit).", rows,
                  ["posudhaar", ""] if "reports" in P else ["pos", ""], amount=round(sum(x["amount"] for x in rows), 2))
 
 

@@ -19,9 +19,9 @@
   return h}
  function balOut(r){var h='';
   if(r.ok){h+='<div class="msg k">'+(r.dry_run?'File is fine. Press Import to save. ':'Saved. ')+r.parties+' parties'+(r.bills&&r.bills>r.parties?' ('+r.bills+' bills)':'')+(r.new_parties?' ('+r.new_parties+' new)':'')+', '+r.accounts+' cash / bank accounts.<br>'+
-   'Parties owe us (Lena) '+rsx(r.receivable)+' &middot; we owe parties (Dena) '+rsx(r.payable)+' &middot; cash and bank '+rsx(r.cash_bank)+'</div>'}
+   'Parties owe us (Dr) '+rsx(r.receivable)+' &middot; we owe parties (Cr) '+rsx(r.payable)+' &middot; cash and bank '+rsx(r.cash_bank)+'</div>'}
   h+=errs(r);
-  if(r.ok&&r.list&&r.list.length)h+=table([{h:'Row',k:'row'},{h:'Party',k:'party'},{h:'Type',k:'kind'},{h:'Balance',r:1,f:function(x){return fm(x.amount)}},{h:'Lena / Dena',k:'side'},{h:'Bill no',k:'bill_no'},{h:'Bill date',k:'bill_date'},{h:'Credit days',r:1,k:'credit_days'},{h:'Due date',k:'due_date'}],r.list);
+  if(r.ok&&r.list&&r.list.length)h+=table([{h:'Row',k:'row'},{h:'Party',k:'party'},{h:'Type',k:'kind'},{h:'Balance',r:1,f:function(x){return fm(x.amount)}},{h:'Dr / Cr',k:'side'},{h:'Bill no',k:'bill_no'},{h:'Bill date',k:'bill_date'},{h:'Credit days',r:1,k:'credit_days'},{h:'Due date',k:'due_date'}],r.list);
   return h}
  function box(id,title,hint,extra){return '<div class="card"><h3>'+title+'</h3><p class="muted">'+hint+'</p><div class="row"><label>File<input id="'+id+'f" type="file" accept=".csv,.xlsx"></label>'+
   extra+'<label>Opening date<input id="'+id+'d" type="date" value="'+today()+'"></label><button class="sec2" id="'+id+'c">Check only</button><button id="'+id+'b" disabled>Import</button></div><div id="'+id+'m"></div></div>'}
@@ -47,9 +47,9 @@
      'An item is found by its ERP item ID, else its barcode, else its exact name. Value = qty x rate goes to Godown Stock, the other side to Opening Balance Equity.',
      '<label>Godown<select id="osg">'+gs.map(function(g){return '<option value="'+g.id+'">'+E(g.name)+'</option>'}).join('')+'</select></label>'+
      '<label class="chk"><input id="osn" type="checkbox"> Add items not in the list</label>')+
-    box('ob','Opening balances - parties, cash and bank','The opening balances workbook. Parties sheet: ERP ID, Party name, Bill no, Bill date, Amount, Lena / Dena, Credit days (or Due date). '+
+    box('ob','Opening balances - parties, cash and bank','The opening balances workbook. Parties sheet: ERP ID, Party name, Bill no, Bill date, Amount, Dr / Cr, Credit days (or Due date). '+
      'Bill-wise: a party can have one row for each unpaid bill, so the aging is exact (due date = bill date + credit days). '+
-     'Lena = the party owes us, Dena = we owe the party. Cash & Bank sheet: Account code, Balance.',
+     'Dr (or Lena) = the party owes us, Cr (or Dena) = we owe the party. Cash & Bank sheet: Account code, Balance.',
      '<label class="chk"><input id="obn" type="checkbox"> Add parties not in the list</label>');
    var m=$('main'),h2=m.querySelector('h2');
    if(h2)h2.insertAdjacentHTML('afterend',top);else m.insertAdjacentHTML('afterbegin',top);

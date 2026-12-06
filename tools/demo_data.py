@@ -39,35 +39,36 @@ today = dt.date.today()
 start = today - dt.timedelta(days=DAYS - 1)
 
 # ---------------------------------------------------------------- company, users
-for k, v in {"company": "Sunrise Traders", "address": "Shop 12, Main Market", "phone": "000-0000000"}.items():
+for k, v in {"company": "Sunrise Traders", "address": "Shop 12, Main Market", "phone": "000-0000000",
+             "currency": "$", "date_format": "YYYY-MM-DD"}.items():
     set_setting(db, k, v)
 auth.create_user(db, "system", "demo", "demo1234", "owner", "Demo Owner")
 auth.create_user(db, "system", "counter1", "counter1234", "cashier", "Counter One")
 db.commit()
 
 # ---------------------------------------------------------------- parties
-CUSTOMERS = ["Ali Traders", "Bismillah Store", "Green Valley Mart", "Star General Store", "City Superstore",
-             "Rahman Kiryana", "Sunrise Grocers", "Al-Noor Traders", "Fresh Choice", "Metro Mini Mart",
+CUSTOMERS = ["Ali Traders", "Corner Market", "Green Valley Mart", "Star General Store", "City Superstore",
+             "Maria's Grocery", "Sunrise Grocers", "Al-Noor Traders", "Fresh Choice", "Metro Mini Mart",
              "Hilltop Bakery", "Golden Spoon Restaurant"]
-SUPPLIERS = [("City Flour Mills", 12), ("Golden Sugar Mills", 7), ("Pure Oil Industries", 15),
+SUPPLIERS = [("City Flour Mills", 12), ("Golden Sugar Co.", 7), ("Pure Oil Industries", 15),
              ("Royal Rice Traders", 20), ("Valley Pulses Co.", 20)]
 cust = [acct.create_party(db, U, n, "customer", city="Main Market", credit_days=rnd.choice([7, 10, 15, 30]),
-                          credit_limit=rnd.choice([300000, 500000, 800000])) for n in CUSTOMERS]
+                          credit_limit=rnd.choice([1500, 2500, 4000])) for n in CUSTOMERS]
 supp = {n: acct.create_party(db, U, n, "supplier", credit_days=d) for n, d in SUPPLIERS}
 acct.create_party(db, U, "Speedy Goods Transport", "transporter")
 
 # ---------------------------------------------------------------- items: (name, brand, unit, kg, sale price, cost, supplier, barcode)
-ITEMS = [("Atta", "Sunrise", "bag", 50, 7900, 7600, "City Flour Mills", "200001"),
-         ("Atta", "Sunrise", "bag", 10, 1620, 1550, "City Flour Mills", "200002"),
-         ("Maida", "Sunrise", "bag", 50, 8600, 8250, "City Flour Mills", "200003"),
-         ("Sugar", "Golden", "bag", 50, 7450, 7200, "Golden Sugar Mills", "200004"),
-         ("Sugar", "Golden", "bag", 1, 152, 145, "Golden Sugar Mills", "200005"),
-         ("Cooking Oil", "Pure", "carton", 16, 8800, 8450, "Pure Oil Industries", "200006"),
-         ("Ghee", "Pure", "tin", 16, 9200, 8850, "Pure Oil Industries", "200007"),
-         ("Rice Basmati", "Royal", "bag", 25, 9500, 9000, "Royal Rice Traders", "200008"),
-         ("Rice Sella", "Royal", "bag", 25, 7800, 7400, "Royal Rice Traders", "200009"),
-         ("Daal Chana", "Valley", "bag", 40, 11200, 10700, "Valley Pulses Co.", "200010"),
-         ("Daal Masoor", "Valley", "bag", 40, 12400, 11900, "Valley Pulses Co.", "200011")]
+ITEMS = [("Wheat Flour", "Sunrise", "bag", 50, 29.0, 27.8, "City Flour Mills", "200001"),
+         ("Wheat Flour", "Sunrise", "bag", 10, 6.2, 5.9, "City Flour Mills", "200002"),
+         ("Fine Flour", "Sunrise", "bag", 50, 31.5, 30.2, "City Flour Mills", "200003"),
+         ("Sugar", "Golden", "bag", 50, 27.5, 26.4, "Golden Sugar Co.", "200004"),
+         ("Sugar", "Golden", "bag", 1, 0.65, 0.58, "Golden Sugar Co.", "200005"),
+         ("Cooking Oil", "Pure", "carton", 16, 32.0, 30.8, "Pure Oil Industries", "200006"),
+         ("Vegetable Ghee", "Pure", "tin", 16, 33.5, 32.2, "Pure Oil Industries", "200007"),
+         ("Basmati Rice", "Royal", "bag", 25, 34.0, 32.5, "Royal Rice Traders", "200008"),
+         ("Long Grain Rice", "Royal", "bag", 25, 28.5, 27.2, "Royal Rice Traders", "200009"),
+         ("Chickpeas", "Valley", "bag", 40, 41.0, 39.2, "Valley Pulses Co.", "200010"),
+         ("Red Lentils", "Valley", "bag", 40, 45.0, 43.2, "Valley Pulses Co.", "200011")]
 items = []
 for name, brand, unit, kg, price, cost, sup, bc in ITEMS:
     iid = I.create_item(db, U, name, brand, unit, kg, price, reorder_level=10, barcode=bc)
@@ -88,13 +89,13 @@ def buy(d, sup_id, its, top_to):
     for it in its:
         need = top_to * (20 if it["small"] else 1) - on_hand(it)
         if need > 0:
-            lines.append({"item_id": it["id"], "qty": round(need), "rate": round(it["cost"] * rnd.uniform(0.98, 1.02))})
+            lines.append({"item_id": it["id"], "qty": round(need), "rate": round(it["cost"] * rnd.uniform(0.98, 1.02), 2)})
     if lines:
         I.create_invoice(db, U, "PI", d, GODOWN, lines, party_id=sup_id, narration="Stock purchase")
 
 
 # ---------------------------------------------------------------- day 0: opening cash and stock
-acct.opening_balance(db, U, day(0), "1100", 3000000, "Dr")
+acct.opening_balance(db, U, day(0), "1100", 12000, "Dr")
 for sid in supp.values():
     buy(day(0), sid, [it for it in items if it["sup"] == sid], 120)
 
@@ -104,12 +105,12 @@ for n in range(DAYS):
     if n and n % 7 == 0:                                          # weekly restock and supplier payments
         for sid in supp.values():
             buy(d, sid, [it for it in items if it["sup"] == sid], 100)
-            acct.payment(db, U, d, sid, rnd.choice([400000, 600000, 900000]), "1100", "Weekly payment")
+            acct.payment(db, U, d, sid, rnd.choice([1500, 2200, 3200]), "1100", "Weekly payment")
             made["payments"] += 1
     for _ in range(rnd.randint(3, 6)):                            # credit sales to shops
         c = rnd.choice(cust)
         pick = rnd.sample([it for it in items if not it["small"]], rnd.randint(1, 3))
-        lines = [{"item_id": it["id"], "qty": q, "rate": round(it["price"] * rnd.uniform(0.98, 1.01))}
+        lines = [{"item_id": it["id"], "qty": q, "rate": round(it["price"] * rnd.uniform(0.98, 1.01), 2)}
                  for it in pick for q in [rnd.randint(2, 12)] if on_hand(it) >= q]
         if lines:
             try:
@@ -124,21 +125,21 @@ for n in range(DAYS):
                  for it in pick if on_hand(it) >= 10]
         if lines:
             try:
-                pos.sale(db, "counter1", lines, 1000000, date=d)
+                pos.sale(db, "counter1", lines, 5000, date=d)
                 made["pos"] += 1
             except ErpError:
                 pass
     for c in rnd.sample(cust, rnd.randint(1, 4)):                 # recovery
-        acct.receipt(db, U, d, c, rnd.choice([50000, 75000, 100000, 150000, 250000]), "1100", "Recovery")
+        acct.receipt(db, U, d, c, rnd.choice([200, 300, 400, 550, 900]), "1100", "Recovery")
         made["receipts"] += 1
-    acct.expense(db, U, d, "5350", rnd.choice([2500, 3000, 3500]), "1100", "Loading labour")
+    acct.expense(db, U, d, "5350", rnd.choice([9, 11, 12.5]), "1100", "Loading labour")
     made["expenses"] += 1
     if n == 1:
-        acct.expense(db, U, d, "5400", 150000, "1100", "Shop rent"); made["expenses"] += 1
+        acct.expense(db, U, d, "5400", 550, "1100", "Shop rent"); made["expenses"] += 1
     if n == 20:
-        acct.expense(db, U, d, "5500", 48000, "1100", "Electricity bill"); made["expenses"] += 1
+        acct.expense(db, U, d, "5500", 170, "1100", "Electricity bill"); made["expenses"] += 1
     if n == DAYS - 2:
-        acct.expense(db, U, d, "5300", 420000, "1100", "Staff salaries"); made["expenses"] += 1
+        acct.expense(db, U, d, "5300", 1500, "1100", "Staff salaries"); made["expenses"] += 1
 db.commit()
 
 print("Demo data ready in", PATH)

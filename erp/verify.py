@@ -29,7 +29,7 @@ le ese nahi 7 bje se pehle wala le mtlb real time ho".
 5. Post of a stock confirm list closes the items that are zero on both sides (books 0, counted 0) and have had no sale /
    purchase / return in the last 30 days (setting verify_close_days), no open challan, no sale waiting for its purchase bill,
    and no stock in any godown. The check screen shows "item band hoga" before Post; a closed item can be opened again there
-   ("Dobara chalu") or by POST /api/count/item-reopen {item_id}.
+   ("Active again") or by POST /api/count/item-reopen {item_id}.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md)."""
 import datetime as dt
 import re
@@ -106,7 +106,7 @@ def godown_now(db, gid, ids):
 def _how_now(it, q, s, nums, books=None):
     t = book_how(it, q) if it else str(qn(q))
     if s and it:
-        t += " (books mein %s, challan %s se %s)" % (book_how(it, books if books is not None else q - s), ", ".join(nums[:3]), "nikla" if s < 0 else "aaya")
+        t += " (%s in the books, chalan %s from %s)" % (book_how(it, books if books is not None else q - s), ", ".join(nums[:3]), "out" if s < 0 else "in")
     return t
 
 
@@ -157,11 +157,11 @@ def _save_wrap(orig):
                     seen_m = None
                 if seen_m is not None and seen_m != q:                 # a challan / bill came after the screen was shown
                     return {"ok": False, "changed": True, "line_id": int(b["line_id"]), "book": qn(q), "book_how": how_now,
-                            "error": "Stock abhi badla hai (challan / bill aaya): ab %s. Dekh kar dobara OK dabayein ya jo hai wo likhein." % how_now}
+                            "error": "The stock has just changed (a chalan / bill came in): now %s. Look again and press OK, or write what is there." % how_now}
             if q < 0:
                 raise ErpError("The books are below zero for this item: type what is there")
             res = orig(db, user, sid, {"line_id": b["line_id"], "qty": str(Decimal(q) / 1000)})
-            how = "OK - books jitna hai" + (" (challan shamil)" if sl else "")
+            how = "OK - same as the books" + (" (challan shamil)" if sl else "")
             db.execute("UPDATE count_line SET how=? WHERE id=?", (how, int(b["line_id"])))
             db.commit()
             res["how"] = how
@@ -172,7 +172,7 @@ def _save_wrap(orig):
                 o = db.execute("SELECT s.number FROM count_line l JOIN count_sheet s ON s.id=l.sheet_id WHERE l.item_id=? AND s.godown_id=? "
                                "AND s.id<>? AND s.status IN ('open','submitted') LIMIT 1", (int(b["item_id"]), s["godown_id"], s["id"])).fetchone()
                 if o:
-                    raise ErpError("Ye item list %s mein hai: wahin ginein (do lists mein ek item na ho)" % o[0])
+                    raise ErpError("This item is in list %s: count it there (one item cannot be in two lists)" % o[0])
         return orig(db, user, sid, b)
     save_line._v18p = True
     save_line._v18s = True
@@ -223,7 +223,7 @@ def _submit_wrap(orig):
                 raise ErpError("This count list is given to " + (s["assigned"] or "someone else"))
             num, done, left = split_done(db, s, user["username"])
             if not num:
-                raise ErpError("Abhi koi item OK / gina nahi gaya. Kuch items karke phir bhejein.")
+                raise ErpError("No item has been OK'd / counted yet. Do some items, then send.")
             db.commit()
             return {"ok": True, "number": num, "done": done, "left": left, "split": bool(left), "list": s["number"]}
         return orig(db, user, sid)
@@ -239,7 +239,7 @@ def prune(db):
                    (KIND,)).rowcount
     for s in db.execute("SELECT id, number FROM count_sheet s WHERE kind=? AND status='open' AND NOT EXISTS "
                         "(SELECT 1 FROM count_line l WHERE l.sheet_id=s.id)", (KIND,)).fetchall():
-        db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?", ("Sab items confirm ho gaye", s["id"]))
+        db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?", ("All items confirmed", s["id"]))
     return n
 
 
@@ -256,7 +256,7 @@ def roll_daily(db, user="ERP"):
             continue                                     # nobody started it: v18k's replace_unstarted closes it
         if left:
             db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?",
-                       ("Adhoori: %d gine (%s mein checking ke liye), %d nahi gine. Aaj nayi list bani (%s)" % (done, num, left, day), s["id"]))
+                       ("Incomplete: %d counted (in %s for checking), %d not counted. A new list was made today (%s)" % (done, num, left, day), s["id"]))
             audit(db, user, "count.roll", "%s: %d counted sent as %s, %d not counted closed; a fresh list is made" % (s["number"], done, num, left))
         out.append((s["number"], num, done, left))
     db.commit()
@@ -313,13 +313,13 @@ def send_evening(db, c=None, made=False):
     ver = verify_lines(db)
     n = 0
     for u in sorted(set(daily) | set(ver)):
-        L = ["Pehle aaj ke sale / purchase / return ke challan aur bill daal lein, phir ginein: list mein stock usi waqt ka hota hai.", ""]
+        L = ["First enter today's sale / purchase / return chalans and bills, then count: the list shows the stock at that moment.", ""]
         if daily.get(u):
-            L += daily[u] + ["  (sirf main maal: atta, maida, fine, suji, cheeni, ghee, oil, chawal, daal)"]
+            L += daily[u] + ["  (main goods only: flour, maida, fine, suji, sugar, ghee, oil, rice, pulses)"]
         if ver.get(u):
-            L += ver[u] + ["  Har item ke saamne books ka stock: utna hi ho to OK, kam / zyada ho to jo asal mein hai wo likh kar Save.",
-                           "  Main maal (atta, maida, fine, suji, cheeni, ghee, oil, chawal, daal) list mein sab se upar hai: wo zaroor karein, phir jitne ho sakein baqi.",
-                           "  Phir 'Done' dabayein. Jo reh gaye wo agli list mein phir aayenge."]
+            L += ver[u] + ["  Each item shows the stock in the books: if it is the same press OK, if it is less / more write what is really there and Save.",
+                           "  The main goods (flour, maida, fine, suji, sugar, ghee, oil, rice, pulses) are at the top of the list: do them for sure, then as many of the rest as you can.",
+                           "  Then press 'Done'. Whatever is left will come again in the next list."]
         L += ["", "My work > Stock count."]
         AB.send(db, u, "Stock count ka waqt (%s)" % AB._clock(), "\n".join(L), kind="task", go="mywork", c=c)
         n += 1
@@ -357,7 +357,7 @@ def _acct_post_wrap(orig):
         to = getattr(_TL, "acct", None)
         if to and vtype == "SA":
             lines = [dict(l, account=to) if str(l.get("account")) == "5800" else l for l in lines]
-            narration = (narration or "") + " (farq %s mein, profit mein nahi)" % to
+            narration = (narration or "") + " (difference in %s, not in profit)" % to
         return orig(db, user, vdate, vtype, narration, lines, *a, **k)
     post._v18s = True
     return post
@@ -438,7 +438,7 @@ def _post_wrap(orig):
             names = []
             for lid, iid, name in close:
                 if db.execute("UPDATE item SET active=0 WHERE id=? AND active=1", (iid,)).rowcount:
-                    db.execute("UPDATE count_line SET status='closed', note=? WHERE id=?", ("Item band: books 0, gina 0", lid))
+                    db.execute("UPDATE count_line SET status='closed', note=? WHERE id=?", ("Item closed: books 0, counted 0", lid))
                     names.append(name)
             if names:
                 audit(db, user["username"], "count.close_items", "%s: %d item(s) zero on both sides closed: %s" % (s["number"], len(names), "; ".join(names)[:900]))
@@ -457,7 +457,7 @@ def reopen(db, user, item_id):
     if it["active"]:
         return {"ok": True, "already": True}
     db.execute("UPDATE item SET active=1 WHERE id=?", (it["id"],))
-    db.execute("UPDATE count_line SET note=note || ' / dobara chalu' WHERE item_id=? AND status='closed'", (it["id"],))
+    db.execute("UPDATE count_line SET note=note || ' / active again' WHERE item_id=? AND status='closed'", (it["id"],))
     audit(db, user, "item.reopen", "%s opened again (closed at a stock confirm)" % it["name"])
     db.commit()
     return {"ok": True}
@@ -494,8 +494,8 @@ def make_list(db, user, gid=1):
     sent = 0
     AB = _G.get("AB")
     if AB is not None:
-        body = ("%s - %s: %d items.\n\nHar item ke saamne books ka stock likha hai.\n- Shelf / godown mein utna hi hai to OK dabayein.\n"
-                "- Kam ya zyada hai to jo asal mein hai wo likh kar Save karein.\n\nMy work > Stock count. Aaj jitne ho sakein karein, phir 'Done' dabayein."
+        body = ("%s - %s: %d items.\n\nEach item shows the stock in the books.\n- If the shelf / godown has the same, press OK.\n"
+                "- If it is less or more, write what is really there and Save.\n\nMy work > Stock count. Do as many as you can today, then press 'Done'."
                 % (num, g["name"], len(ids)))
         for u in who:
             try:

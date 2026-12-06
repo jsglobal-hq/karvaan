@@ -249,7 +249,7 @@
   function posDraw(note) {
     var box = $('p2tins'); if (!box || !CONF) return;
     var h = '<div><span class="oh">Tins / gallons with this bill</span> <span class="muted">&middot; sold or lost tins are added to the bill at the counter rate; exchanged: he gave his empty. ' +
-      'Loan, empties back and lost need an udhaar customer (F3).</span> <span id="p2tcu"></span></div>' +
+      'Loan, empties back and lost need an credit customer (F3).</span> <span id="p2tcu"></span></div>' +
       '<div class="ow"><table class="oil-tb"><tr><th>Tin / gallon</th>' + POS_COLS.map(function (c) { return '<th class="r">' + esc(c[1]) + '</th>'; }).join('') + '<th class="r">With this customer</th></tr>' +
       CONF.tins.map(function (t) {
         var v = TP.vals[t.id] || {};

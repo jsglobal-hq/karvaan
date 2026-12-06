@@ -44,7 +44,7 @@
       }).map(function (it) {
         if (it[0] === 'sec' || can(it[3])) return it;
         var c = it.slice(); c[3] = 'any';                     // his job's screen without a permission of its own: it opens to read
-        if (c[1] === 'loading') c[0] = 'Delivery chalans (load hue / baqi)';
+        if (c[1] === 'loading') c[0] = 'Delivery chalans (loaded / pending)';
         return c;
       });
       while (its.length && its[its.length - 1][0] === 'sec') its.pop();

@@ -111,7 +111,7 @@ def report(db, frm=None, to=None):
         for k in ("in_kg", "out_kg", "oil_kg", "paid"):
             x[k] = round(x[k], 1) if k != "paid" else round(x[k])
     return {"from": frm, "to": to, "rate": set_rate, "rate_used": round(use, 2) if use else None,
-            "rate_note": "Aap ka rate" if set_rate else "Is muddat ka average (rate set nahi)",
+            "rate_note": "Aap ka rate" if set_rate else "Average for this period (no rate set)",
             "days": rows, "bori": round(tb, 1), "paid": round(tp), "per_bori": round(tp / tb, 2) if tb else None,
             "should": round(tb * use) if use else None, "diff": round(tp - tb * use) if use else None}
 

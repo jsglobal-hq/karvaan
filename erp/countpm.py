@@ -1,6 +1,6 @@
 """v18k: the stock count is the evening's job only - no reminder of it in the morning, and a message to the store at 7 pm.
 
-Manesh, 22-11-2026: "Ye store wale ko notification abhi tak subha ko kyun arrha hai stock ka wo to sham 7 ke baad kiya tha na?"
+Manesh, 22-11-2026: "Why is the store keeper still getting the stock notification in the morning, when the count was done after 7 in the evening?"
 (v18i moved the making of the daily count list to after 19:00, but the reminders still came in the morning:)
   - the bot's morning message (09:15, "Aaj ka kaam") lists everything open in My work, and last evening's list is open until
     it is counted, so it came there every morning;
@@ -58,12 +58,12 @@ def evening_lines(db, day):
                         "FROM count_sheet s LEFT JOIN godown g ON g.id=s.godown_id WHERE s.status='open' AND s.kind='daily' ORDER BY s.id").fetchall():
         left = (r["n"] or 0) - (r["done"] or 0)
         if left <= 0:                                        # counted but never sent: no new list comes until it is sent
-            txt = "- %s (%s): sab gin liye, magar bheji nahi. 'Done' daba kar checking ke liye bhejein, tabhi nayi list banegi" % (
+            txt = "- %s (%s): everything counted, but not sent. Press 'Done' to send it for checking; only then is a new list made" % (
                 r["gname"] or "Godown", r["number"])
             for u in ([x for x in (r["assigned"] or "").split(",") if x] or who_all):
                 out.setdefault(u, []).append(txt)
             continue
-        txt = "- %s (%s): %d item%s gin-ne hain" % (r["gname"] or "Godown", r["number"], left, "" if left == 1 else "s")
+        txt = "- %s (%s): %d item%s to count" % (r["gname"] or "Godown", r["number"], left, "" if left == 1 else "s")
         if r["cdate"] and r["cdate"] < day:
             txt += " (pichli list, adhoori)"
         for u in ([x for x in (r["assigned"] or "").split(",") if x] or who_all):
@@ -103,8 +103,8 @@ def send_evening(db, c=None, made=False):
             sys.stderr.write("v18k evening count list not made: %r\n" % (e,))
     n = 0
     for u, L in evening_lines(db, day).items():
-        body = "\n".join(L + ["", "Dukaan band karke maal gin kar ERP mein daalein: My work > Stock count.",
-                              "Sirf main maal: atta (maida, fine, suji), cheeni, ghee, oil, chawal, daal."])
+        body = "\n".join(L + ["", "Close the shop, count the goods and enter them in the ERP: My work > Stock count.",
+                              "Main goods only: flour (maida, fine, suji), sugar, ghee, oil, rice, pulses."])
         AB.send(db, u, "Stock count ka waqt (%s)" % _hour(db), body, kind="task", go="mywork", c=c)
         n += 1
     return n
@@ -132,7 +132,7 @@ def j_count_pm(db, c):
 
 def now_list(db, user="ERP"):
     """Today's evening list made now (even if today's slot has passed) and the message sent - for the owner's
-    "aaj ki list abhi do". A godown whose daily list is still open gets no second one."""
+    "give today's list now". A godown whose daily list is still open gets no second one."""
     made = make_evening(db, user)
     AB.kv_set(db, "count_pm", AB._today())                  # the 7 pm job does not send it a second time today
     db.commit()

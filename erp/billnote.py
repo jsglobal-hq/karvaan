@@ -17,16 +17,16 @@ BOOK = r"\b(?:bill|bil|blll|billl)\s*(?:no)?\.?\s*%s\b"
 def note(db, user, number, book_no="", bill_date=""):
     n = str(number or "").strip().upper()
     if not n:
-        raise ErpError("Bill number likhein")
+        raise ErpError("Write the bill number")
     inv = db.execute("SELECT * FROM invoice WHERE upper(number)=? AND status='posted'", (n,)).fetchone()
     if not inv:
-        raise ErpError("Bill nahi mila ya void hai: %s" % n)
+        raise ErpError("Bill not found or void: %s" % n)
     narr = inv["narration"] or ""
     parts = []
     b = str(book_no or "").strip()
     if b:
         if not b.isdigit():
-            raise ErpError("Bill book number sirf ginti mein likhein")
+            raise ErpError("Write the bill book number in digits only")
         if not re.search(BOOK % re.escape(b), narr, re.I):
             parts.append("bill no %s" % b)
     due = None
@@ -35,10 +35,10 @@ def note(db, user, number, book_no="", bill_date=""):
         try:
             bd = dt.date.fromisoformat(d)
         except ValueError:
-            raise ErpError("Bill date sahi nahi: %s" % d)
+            raise ErpError("Bill date is not right: %s" % d)
         doc = dt.date.fromisoformat(inv["doc_date"])
         if bd > doc:
-            raise ErpError("Paper bill ki date entry ki date (%s) ke baad nahi ho sakti" % doc.strftime("%d-%m-%Y"))
+            raise ErpError("The paper bill's date cannot be after the entry date (%s)" % doc.strftime("%d-%m-%Y"))
         days = (doc - bd).days
         if days and "Bill date" not in narr:
             parts.append("Bill date %s (%d day%s old), entered %s" % (bd.strftime("%d-%m-%Y"), days, "" if days == 1 else "s", doc.strftime("%d-%m-%Y")))
@@ -64,7 +64,7 @@ def note(db, user, number, book_no="", bill_date=""):
 def api_note(ctx):
     u = ctx.get("user") or {}
     if not any(p in ("owner", "admin") for p in str(u.get("role") or "").split("+")):
-        raise ErpError("Yeh sirf admin kar sakta hai")
+        raise ErpError("Only the admin can do this")
     b = ctx.get("body") or {}
     return note(_G["g"]["DB"], u.get("username"), b.get("number"), b.get("book_no"), b.get("bill_date"))
 

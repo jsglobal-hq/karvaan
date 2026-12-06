@@ -41,18 +41,18 @@
     var open = true; try { open = localStorage.getItem('au_guide') !== '0'; } catch (x) {}
     var li = function (t) { return '<li style="margin:3px 0">' + t + '</li>'; }, b = function (t) { return '<b>' + t + '</b>'; };
     return '<details' + (open ? ' open' : '') + ' style="margin:4px 0 10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:8px 10px" ' +
-      'ontoggle="try{localStorage.setItem(\'au_guide\',this.open?\'1\':\'0\')}catch(x){}"><summary style="cursor:pointer;font-weight:bold">Hidayat: ginti kaise karein</summary>' +
+      'ontoggle="try{localStorage.setItem(\'au_guide\',this.open?\'1\':\'0\')}catch(x){}"><summary style="cursor:pointer;font-weight:bold">Guide: how to count</summary>' +
       '<ol style="margin:8px 0 0 18px;padding:0">' +
-      li('Item ka ' + b('barcode scan') + ' karein (ya barcode ka number likh kar Enter). Item ka naam, purchase aur sale price nazar aayegi.') +
-      li(b('Qty') + ' likhein aur ' + b('Enter') + ' dabayein. Ginti save ho gayi, neeche "Mere entries" mein dikhegi.') +
-      li('Wahi item kahin aur bhi rakha ho to phir scan karein aur qty likhein: nayi qty purani mein ' + b('jud jayegi') + '.') +
-      li('"Barcode 2 items par hai" aaye to sahi item ka ' + b('number (1 ya 2) likh kar Enter') + ', ya item par tap karein. Phir qty.') +
-      li('"List mein nahi hai" aaye to ' + b('Dhoondhein') + ' mein item ka naam likh kar chunein. Na mile to ' + b('Naya item banayein') + ' (naam, unit, price).') +
-      li('Ghalat entry: "Mere entries" mein us line par ' + b('wapas') + ' dabayein, phir sahi qty dobara likhein.') +
-      li('Har piece alag scan karna ho to ' + b('Har scan = 1') + ' tick karein, qty likhne ki zarurat nahi. ' + b('Esc') + ' = item chhor dein.') +
-      li('Phone ke camera se: ' + b('Camera se scan') + ' (Android par Chrome mein).') +
-      (S.owner ? li(b('Owner:') + ' ginti khatam ho to neeche report mein har item ki ' + b('purchase, retail aur wholesale price') + ' daalein (ya Excel se), phir ' + b('Audit complete karein') + ', opening date chunein, ' +
-        b('Check') + ', aur ' + b('Post as opening stock') + '.') : '') +
+      li(b('Scan the item\'s barcode') + ' (or type the barcode number and press Enter). The item\'s name, purchase and sale price will show.') +
+      li('Write the ' + b('Qty') + ' and press ' + b('Enter') + '. The count is saved and shows below in "My entries".') +
+      li('If the same item is kept somewhere else too, scan it again and write the qty: the new qty ' + b('is added to the old one') + '.') +
+      li('If "Barcode is on 2 items" shows, ' + b('type the number (1 or 2) and press Enter') + ', or tap the item. Then the qty.') +
+      li('If "Not in the list" shows, type the item name in ' + b('Search') + ' and choose it. If it is not found, ' + b('Make a new item') + ' (name, unit, price).') +
+      li('A wrong entry: in "My entries" press ' + b('undo') + ' on that line, then write the right qty again.') +
+      li('To scan each piece separately, tick ' + b('Each scan = 1') + '; no need to write the qty. ' + b('Esc') + ' = skip the item.') +
+      li('With the phone camera: ' + b('Scan with camera') + ' (in Chrome on Android).') +
+      (S.owner ? li(b('Owner:') + ' when the count is done, enter each item\'s ' + b('purchase, retail and wholesale price') + ' in the report below (or from Excel), then ' + b('Complete the audit') + ', choose the opening date, ' +
+        b('Check') + ', and ' + b('Post as opening stock') + '.') : '') +
       '</ol></details>';
   }
   function rt(a) { return a.retail != null ? a.retail : a.sale; }      // v15e: the counter retail rate (the list's sale price while there is none)
@@ -72,7 +72,7 @@
       var ch = /^\d+$/.test(code) ? S.choice.list[+code - 1] : null;
       $('auq').value = '';
       if (ch) { var cc = S.choice.code; S.choice = null; ready(ch, cc); return; }
-      beep(false); flash('bad', 'Pehle sahi item chunein: 1 se ' + S.choice.list.length + ' tak number likh kar Enter, ya item par tap karein.' + S.choice.html); wireChoice(); return;
+      beep(false); flash('bad', 'First choose the right item: type a number from 1 to ' + S.choice.list.length + ' and Enter, or tap the item.' + S.choice.html); wireChoice(); return;
     }
     if (S.cur && shortNo) {                           // v14h: the qty typed in the barcode box while the item waits for its qty: it is that qty, not a barcode
       $('auq').value = ''; $('auqty').value = code; return commit();
@@ -80,7 +80,7 @@
     S.choice = null;
     if (/^(https?:\/\/|www\.)/i.test(code)) {            // v15e: the QR code on the pack (the company's website), not its barcode
       $('auq').value = ''; beep(false);
-      flash('bad', 'Ye <b>QR code</b> scan hua (' + E(code.slice(0, 40)) + '). Pack par lambi lakeeron wala <b>barcode</b> scan karein.'); refocus(); return;
+      flash('bad', 'A <b>QR code</b> was scanned (' + E(code.slice(0, 40)) + '). Scan the <b>barcode</b> with the long lines on the pack.'); refocus(); return;
     }
     $('auq').value = ''; S.busy = true;
     try {
@@ -97,11 +97,11 @@
     if (quick()) { $('auqty').value = '1'; return commit(); }
     beep(true);
     flash('unk', '<b>' + E(a.name) + '</b>' + grid(a, S.cur.code, 'Abhi tak <b>' + fm(a.total) + '</b>') +
-      (a.pack_g && a.pack_qty ? '<div style="margin:4px 0"><b>Is barcode par ' + E(a.pack_label) + '</b> (1 scan = ' + E(a.pack_kg) + ' ' + E(a.pack_unit || 'PCS') + '). Qty mein <b>kitne carton</b> likhein; ' +
+      (a.pack_g && a.pack_qty ? '<div style="margin:4px 0"><b>Is barcode par ' + E(a.pack_label) + '</b> (1 scan = ' + E(a.pack_kg) + ' ' + E(a.pack_unit || 'PCS') + '). In Qty write <b>how many cartons</b>; ' +
         'total ' + E(a.pack_unit || 'PCS') + ' mein judega.</div>' :                                        // v15r: extra barcode with its own qty
-       a.pack_g ? '<div style="margin:4px 0"><b>' + E(a.pack_label) + ' ka packet</b> (1 packet = ' + E(a.pack_kg) + ' KG). Qty mein <b>kitne packet</b> likhein; ' +
+       a.pack_g ? '<div style="margin:4px 0"><b>' + E(a.pack_label) + ' ka packet</b> (1 packet = ' + E(a.pack_kg) + ' KG). In Qty write <b>how many packets</b>; ' +
         'total KG mein judega.</div>' : '') +
-      'Ab <b>Qty</b> likhein aur Enter dabayein' + (priceOn() && a.item_id ? ', phir <b>purchase, retail, wholesale</b> (Enter = agla khana)' : '') + ' (Esc = chhor dein).');
+      'Now write the <b>Qty</b> and press Enter' + (priceOn() && a.item_id ? ', then <b>purchase, retail, wholesale</b> (Enter = next box)' : '') + ' (Esc = chhor dein).');
     if (priceOn()) wirePrice(a.item_id ? a : null, false);
     var q = $('auqty'); q.value = ''; q.focus();
   }
@@ -111,7 +111,7 @@
       return '<div class="hit" data-i="' + i + '"><b>' + (i + 1) + '.</b> <b>' + E(a.name) + '</b><br>' + prices(a) + '<span class="pr">Abhi tak: ' + fm(a.total) + '</span></div>';
     }).join('') };
     flash('unk', '<b>Barcode ' + E(code) + ' ' + list.length + ' items par hai.</b> Sahi item ka number (1, 2) likh kar Enter dabayein, ya item par tap karein. ' +
-      'Phir qty likhein.' + S.choice.html);
+      'Then write the qty.' + S.choice.html);
     wireChoice(); refocus();
   }
   function wireChoice() {
@@ -120,11 +120,11 @@
   }
   function unknown(code) {
     S.cur = null; S.choice = null; if (priceOn()) wirePrice(null, false);
-    flash('unk', '<b>Barcode ' + E(code) + ' list mein nahi hai.</b> Upar "Dhoondhein" mein naam likh kar item chunein, ya naya item banayein.' +
-      '<details style="margin-top:8px"' + (S.owner ? ' open' : '') + '><summary>Naya item banayein</summary><div class="row2"><label>Naam<input id="aunn"></label>' +
+    flash('unk', '<b>Barcode ' + E(code) + ' is not in the list.</b> Type the name in "Search" above and choose the item, or make a new item.' +
+      '<details style="margin-top:8px"' + (S.owner ? ' open' : '') + '><summary>Make a new item</summary><div class="row2"><label>Name<input id="aunn"></label>' +
       '<label>Unit<select id="aunu">' + ['piece', 'bag', 'kg', 'carton', 'dozen', 'litre', 'tin', 'box', 'packet'].map(function (u) { return '<option>' + u + '</option>'; }).join('') +
       '</select></label><label>Purchase price<input id="aunp" inputmode="decimal"></label><label>Sale price<input id="auns" inputmode="decimal"></label>' +
-      '<button id="aunb">Banao, phir qty</button></div></details>');
+      '<button id="aunb">Make it, then qty</button></div></details>');
     $('aunb').onclick = async function () {
       try {
         var a = await W.api('POST', '/api/saudit/item', { session_id: S.sid, barcode: code, name: $('aunn').value, unit: $('aunu').value, purchase: $('aunp').value, sale: $('auns').value });
@@ -138,12 +138,12 @@
   /* ---------- 2. qty + Enter -> added to the item's total */
   async function commit() {
     var c = S.cur;
-    if (!c) { flash('bad', 'Pehle barcode scan karein ya item dhoondhein.'); refocus(); return; }
+    if (!c) { flash('bad', 'First scan a barcode or search for an item.'); refocus(); return; }
     var q = ($('auqty').value || '').trim();
-    if (!q) { flash('bad', 'Qty likhein, phir Enter.'); $('auqty').focus(); return; }
+    if (!q) { flash('bad', 'Write the qty, then Enter.'); $('auqty').focus(); return; }
     if (/^\d{7,}$/.test(q)) {                         // a barcode scanned into the qty box
       S.cur = null; $('auqty').value = '';
-      flash('bad', 'Pichle item (' + E(c.a.name) + ') ki qty nahi likhi thi, wo nahi gina. Naya barcode dekh rahe hain...');
+      flash('bad', 'Pichle item (' + E(c.a.name) + ') had no qty written, so it was not counted. Looking at the new barcode...');
       setTimeout(function () { pick(q); }, 600); return;
     }
     if (S.busy) return; S.busy = true;
@@ -154,7 +154,7 @@
       flash('ok', '<b>' + E(r.name) + '</b>' + grid(r, c.code, '<b>+' + E(r.added) + '</b> &rarr; Total <b>' + E(r.total) + '</b>') +
         (r.pack_g && r.pack_qty ? '<div>' + E(r.packets) + ' x ' + E(r.pack_label) + ' = <b>' + E(r.added) + ' ' + E(r.pack_unit || 'PCS') + '</b></div>' :
          r.pack_g ? '<div>' + E(r.packets) + ' packet x ' + E(r.pack_label) + ' = <b>' + E(r.added) + ' KG</b></div>' : '') +
-        (ask ? '<span style="font-size:14px">Ab upar <b>Purchase, Retail, Wholesale</b> likhein (Enter = agla khana, aakhri mein Enter = agla barcode, Esc = chhor dein).</span>' : ''));
+        (ask ? '<span style="font-size:14px">Now write <b>Purchase, Retail, Wholesale</b> above (Enter = next box, Enter on the last = next barcode, Esc = skip).</span>' : ''));
       S.mine = [{ id: r.line_id, at: (W.pkNow ? W.pkNow() : new Date()).toTimeString().slice(0, 8), barcode: c.code, item: r.name, qty: r.added, total: r.total,
         purchase: r.purchase, retail: rt(r), wholesale: r.wholesale }].concat(S.mine || []).slice(0, 20);
       drawMine(); S.cur = null; $('auqty').value = ''; later();
@@ -188,7 +188,7 @@
           if (id === 'aqp') { await W.api('POST', '/api/saudit/price', { aitem_id: r.id, kind: 'purchase', value: v }); say('k', 'Purchase price save: Rs ' + E(v)); }
           else {
             var x = await W.api('POST', '/api/saudit/rate', { aitem_id: r.id, kind: id === 'aqr' ? 'retail' : 'wholesale', value: v });
-            say(x.warning ? 'e' : 'k', (id === 'aqr' ? 'Retail' : 'Wholesale') + ' price lag gayi (POS par bhi): Rs ' + fm(x.value) + (x.warning ? '. <b>Dhyan:</b> ye purchase price se kam hai.' : ''));
+            say(x.warning ? 'e' : 'k', (id === 'aqr' ? 'Retail' : 'Wholesale') + ' price lag gayi (POS par bhi): Rs ' + fm(x.value) + (x.warning ? '. <b>Note:</b> this is below the purchase price.' : ''));
           }
           was = v; later();
           var gb = D.querySelectorAll('#auflash .sgrid > div > b'), gi = { aqp: 2, aqr: 3, aqw: 4 }[id]; if (gb[gi]) gb[gi].textContent = fm(v);   // the boxes above show the new price
@@ -205,7 +205,7 @@
     });
     if (go) { if (ids.length) $(ids[0]).focus(); else refocus(); }
   }
-  function cancel() { S.cur = null; S.choice = null; $('auqty').value = ''; if (priceOn()) wirePrice(null, false); flash('unk', 'Chhor diya. Agla barcode scan karein.'); refocus(); }
+  function cancel() { S.cur = null; S.choice = null; $('auqty').value = ''; if (priceOn()) wirePrice(null, false); flash('unk', 'Skipped. Scan the next barcode.'); refocus(); }
 
   /* ---------- search by barcode or name */
   async function search() {
@@ -216,7 +216,7 @@
       if (($('aufind').value || '').trim() !== v) return;
       h.innerHTML = r.items.map(function (a, i) {
         return '<div class="hit" data-i="' + i + '"><b>' + E(a.name) + '</b> <span class="muted">' + E(a.barcode) + '</span><br>' + prices(a) + '<span class="pr">Abhi tak: ' + fm(a.total) + '</span></div>';
-      }).join('') || '<p class="muted">Kuch nahi mila.</p>';
+      }).join('') || '<p class="muted">Nothing found.</p>';
       h.querySelectorAll('.hit').forEach(function (d) {
         d.onclick = function () { if (!isOpen()) return; var a = r.items[+d.getAttribute('data-i')]; h.innerHTML = ''; $('aufind').value = ''; ready(a, S.pending || a.barcode); S.pending = null; };
       });
@@ -241,7 +241,7 @@
     }).join('') + '</table></div>' : '';
     el.querySelectorAll('[data-u]').forEach(function (a) {
       a.onclick = async function () {
-        try { await W.api('POST', '/api/saudit/undo', { id: +a.getAttribute('data-u') }); S.mine = (S.mine || []).filter(function (x) { return x.id !== +a.getAttribute('data-u'); }); drawMine(); flash('ok', 'Entry wapas ho gayi'); load(); }
+        try { await W.api('POST', '/api/saudit/undo', { id: +a.getAttribute('data-u') }); S.mine = (S.mine || []).filter(function (x) { return x.id !== +a.getAttribute('data-u'); }); drawMine(); flash('ok', 'Entry undone'); load(); }
         catch (e) { flash('bad', E(e.message)); }
       };
     });
@@ -262,7 +262,7 @@
   }
   function head() {
     var s = S.s, T = S.rep.totals;
-    $('austat').innerHTML = '<span class="tag ' + s.status + '">' + ({ open: 'Chal raha hai', done: 'Complete', posted: 'Opening stock mein post: ' + E(s.posted) })[s.status] + '</span> &nbsp; ' +
+    $('austat').innerHTML = '<span class="tag ' + s.status + '">' + ({ open: 'Running', done: 'Complete', posted: 'Posted to the opening stock: ' + E(s.posted) })[s.status] + '</span> &nbsp; ' +
       E(s.godown) + ' &middot; shuru ' + E((s.started_at || '').replace('T', ' ').slice(0, 16)) + ' (' + E(s.started_by) + ')';
     $('autot').innerHTML = '<b>' + T.items + '</b> items &middot; qty <b>' + fm(T.qty) + '</b> &middot; purchase value <b>Rs ' + fm(T.purchase_value) + '</b> &middot; sale value <b>Rs ' + fm(T.sale_value) + '</b>' +
       (T.no_purchase ? ' &middot; <span style="color:#b45309">' + T.no_purchase + ' items ki purchase price nahi</span>' : '') +
@@ -294,7 +294,7 @@
     };
     var rate = function (k, x) {                      // v14k: the ERP item's own retail / wholesale counter rate
       var v = k === 'r' ? x.retail : x.wholesale;
-      if (!x.erp) return '<span class="muted" title="Ye item ERP item list mein nahi">-</span>';
+      if (!x.erp) return '<span class="muted" title="This item is not in the ERP item list">-</span>';
       if (x.by_full) return fm(v) + '<br><span class="atta">atta rate</span>';
       return own ? inp(k, x, v, k === 'r' && v == null && x.sale ? 'list ' + x.sale : '') : '<span' + (lo(v, x) ? ' style="color:#b91c1c"' : '') + '>' + fm(v) + '</span>';
     };
@@ -306,7 +306,7 @@
           '<td class="r">' + rate('r', x) + '</td><td class="r">' + rate('w', x) + '</td>' +
           '<td class="r">' + (op ? inp('q', x, x.qty) : '<b>' + fm(x.qty) + '</b>') + '</td>' +
           '<td class="r">' + fm(x.purchase_value) + '</td><td class="r">' + fm(x.sale_value) + '</td></tr>';
-      }).join('') + '</table>' + (rows.length > 500 ? '<p class="muted">Pehle 500 dikh rahe hain, upar se dhoondhein. Poori list Excel mein hai.</p>' : '');
+      }).join('') + '</table>' + (rows.length > 500 ? '<p class="muted">Showing the first 500; search above. The full list is in Excel.</p>' : '');
     $('aurep').querySelectorAll('input[data-k]').forEach(function (i) {
       var k = i.getAttribute('data-k'), id = +i.getAttribute('data-a'), x = R.items.filter(function (y) { return y.id === id; })[0];
       i.onkeydown = function (e) {                   // Enter: the same box of the next row (like Excel)
@@ -332,16 +332,16 @@
   function rmsg(c, h) { var m = $('aurm'); if (m) m.innerHTML = '<div class="msg ' + c + '">' + h + '</div>'; }
   async function pricesXl(dry) {                     // v14k: the report Excel with the prices filled in, uploaded back (Check, then Save)
     var f = $('aupf').files[0], m = $('aupxm');
-    if (!f) { W.msg(m, 'Pehle Excel file chunein'); return; }
-    m.innerHTML = '<p class="muted">Kaam ho raha hai...</p>';
+    if (!f) { W.msg(m, 'Choose the Excel file first'); return; }
+    m.innerHTML = '<p class="muted">Working...</p>';
     try {
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/saudit/' + S.sid + '/prices' + (dry ? '?dry=1' : ''), null, buf, f.name);
       var li = function (a, more) { return a.map(E).join('<br>') + (more ? '<br>... aur ' + more : ''); };
       m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
-        r.rows + ' items sheet mein. Badlengi: purchase ' + r.purchase + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
-        (r.errors.length ? '<br><b>Ghaltiyan (pehle Excel mein theek karein, kuch save nahi hoga):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
-        (r.warnings.length ? '<div class="msg e"><b>Sale price purchase se kam</b> (save ho jayegi, lekin opening stock ke baad POS is rate par nahi bechega):<br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
+        r.rows + ' items in the sheet. Will change: purchase ' + r.purchase + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
+        (r.errors.length ? '<br><b>Mistakes (fix them in Excel first, nothing will be saved):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
+        (r.warnings.length ? '<div class="msg e"><b>Sale price below purchase</b> (it will be saved, but after the opening stock the POS will not sell at this rate):<br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
       $('aups').disabled = !(dry && r.ok && (r.purchase + r.retail + r.wholesale) > 0);
       if (!dry && r.ok) { $('aupf').value = ''; load(); }
     } catch (e) { W.msg(m, e.message); $('aups').disabled = true; }
@@ -351,7 +351,7 @@
     var m = $('aupm');
     try {
       var r = await W.api('POST', '/api/saudit/post', { session_id: S.sid, date: $('aud8').value, dry: dry });
-      m.innerHTML = r.ok ? '<div class="msg k">' + (dry ? 'Sab theek hai. Post dabayein. ' : 'Opening stock mein post ho gaya: ' + E(r.vno) + '. ') + r.items + ' items, qty ' + fm(r.qty) + ', value Rs ' + fm(r.value) + '</div>'
+      m.innerHTML = r.ok ? '<div class="msg k">' + (dry ? 'All fine. Press Post. ' : 'Posted to the opening stock: ' + E(r.vno) + '. ') + r.items + ' items, qty ' + fm(r.qty) + ', value Rs ' + fm(r.value) + '</div>'
         : '<div class="msg e">' + (r.errors || []).map(E).join('<br>') + '</div>';
       if ($('aupb')) $('aupb').disabled = !(dry && r.ok);
       if (!dry && r.ok) { await list(); load(); }
@@ -365,11 +365,11 @@
     var sel = $('ausel'); if (!sel) return r;
     sel.innerHTML = r.sessions.map(function (s) {
       return '<option value="' + s.id + '">' + E(s.name) + ' (' + E(s.godown) + ', ' + ({ open: 'chal raha', done: 'complete', posted: 'posted' })[s.status] + ', ' + s.items + ' items)</option>';
-    }).join('') || '<option value="">Abhi koi audit nahi</option>';
+    }).join('') || '<option value="">No audit yet</option>';
     if (S.sid && r.sessions.some(function (s) { return s.id === S.sid; })) sel.value = S.sid;
     else { S.sid = r.sessions.length ? r.sessions[0].id : null; }
     $('aubody').style.display = S.sid ? '' : 'none';
-    $('ausize').innerHTML = 'Audit list mein <b>' + r.list_size + '</b> items' + (r.list_size ? '' : ' (pehle Excel list import karein)');
+    $('ausize').innerHTML = 'Audit list mein <b>' + r.list_size + '</b> items' + (r.list_size ? '' : ' (import the Excel list first)');
     return r;
   }
   async function newAudit() {
@@ -380,16 +380,16 @@
   }
   async function importIt(dry) {
     var f = $('auxf').files[0], m = $('auxm');
-    if (!f) { W.msg(m, 'Excel file chunein'); return; }
-    m.innerHTML = '<p class="muted">Kaam ho raha hai... (7,000+ items mein thoda waqt lagta hai)</p>';
+    if (!f) { W.msg(m, 'Choose the Excel file'); return; }
+    m.innerHTML = '<p class="muted">Working... (7,000+ items take a little time)</p>';
     try {
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/saudit/import?' + (dry ? 'dry=1&' : '') + 'erp=' + ($('auxe').checked ? '1' : '0'), null, buf, f.name);
       var e = r.erp, s = r.samples || {};
-      m.innerHTML = '<div class="msg k">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : '<b>Import ho gaya.</b> ') + r.items + ' items (' + r.repeats_merged + ' dobara wali lines mila di). ' +
+      m.innerHTML = '<div class="msg k">' + (dry ? '<b>Check (nothing saved yet):</b> ' : '<b>Imported.</b> ') + r.items + ' items (' + r.repeats_merged + ' repeated lines merged). ' +
         'Purchase price: ' + r.with_purchase + ', sale price: ' + r.with_sale + ', bina barcode: ' + r.without_barcode + '. ' +
         'Audit list: ' + r.audit_new + ' naye, ' + r.audit_updated + ' update.' +
-        (r.shared_barcodes ? '<br>' + r.shared_barcodes + ' barcode do items par hain (scan par poocha jayega): ' + E(r.shared_list.slice(0, 12).join(', ')) + (r.shared_barcodes > 12 ? ' ...' : '') : '') +
+        (r.shared_barcodes ? '<br>' + r.shared_barcodes + ' barcodes are on two items (you will be asked when scanning): ' + E(r.shared_list.slice(0, 12).join(', ')) + (r.shared_barcodes > 12 ? ' ...' : '') : '') +
         (e ? '<br><b>ERP items:</b> barcode se mile ' + e.linked_barcode + ', naam se mile ' + e.linked_name + ', naye barcode lage ' + e.barcode_added +
           ', sale price badli ' + e.price_changed + ', <b>naye items banenge ' + e.new_items + '</b>' : '<br>ERP items nahi badle.') + '</div>' +
         (e && s.price_changed && s.price_changed.length ? '<details><summary>Sale price badalne ki misaalein</summary>' + s.price_changed.map(E).join('<br>') + '</details>' : '') +
@@ -401,12 +401,12 @@
 
   async function camera() {
     if (S.cam) { stopCam(); return; }
-    if (!('BarcodeDetector' in W)) { flash('bad', 'Is phone / browser mein camera scan nahi chalta. Android par Chrome mein kholen, ya scanner se scan karein.'); return; }
+    if (!('BarcodeDetector' in W)) { flash('bad', 'Camera scan does not work in this phone / browser. Open it in Chrome on Android, or scan with a scanner.'); return; }
     try {
       var det = new W.BarcodeDetector();
       var st = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
       var v = $('auvid'); v.style.display = 'block'; v.srcObject = st; await v.play();
-      S.cam = { st: st }; $('aucam').textContent = 'Camera band karo';
+      S.cam = { st: st }; $('aucam').textContent = 'Close the camera';
       (async function tick() {
         if (!S.cam) return;
         try {
@@ -418,7 +418,7 @@
         } catch (e) {}
         setTimeout(tick, 250);
       })();
-    } catch (e) { flash('bad', 'Camera nahi khula: ' + E(e.message)); stopCam(); }
+    } catch (e) { flash('bad', 'Camera did not open: ' + E(e.message)); stopCam(); }
   }
   function stopCam() {
     if (S.cam) { try { S.cam.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
@@ -432,12 +432,12 @@
     S.owner = r0.owner;
     $('main').innerHTML = '<style>' + CSS + '</style><div id="aud"><h2>Stock audit (scan)</h2>' +
       '<div class="card"><div class="row2"><label style="flex:3">Audit<select id="ausel"></select></label>' +
-      '<details style="flex:2"><summary>Naya audit shuru karein</summary><div class="row2"><label>Naam<input id="aunm" placeholder="Godown audit ' + W.today() + '"></label>' +
+      '<details style="flex:2"><summary>Start a new audit</summary><div class="row2"><label>Name<input id="aunm" placeholder="Godown audit ' + W.today() + '"></label>' +
       '<label>Godown<select id="aug">' + gs.map(function (g) { return '<option value="' + g.id + '">' + E(g.name) + '</option>'; }).join('') + '</select></label>' +
       '<button id="aunew">Shuru</button></div><div id="aunewm"></div></details></div><p class="muted" id="ausize"></p></div>' +
       '<div id="aubody"><div class="card"><div id="austat"></div>' +
       '<div id="auscan">' + guide() +
-      '<div class="row2"><label style="flex:3;min-width:220px">Barcode<input id="auq" class="big" placeholder="Scan / type karein" autocomplete="off"></label>' +
+      '<div class="row2"><label style="flex:3;min-width:220px">Barcode<input id="auq" class="big" placeholder="Scan / type" autocomplete="off"></label>' +
       '<label>Qty<input id="auqty" class="big" placeholder="qty" inputmode="decimal"></label>' +
       (S.owner ? '<label class="aqf">Purchase<input id="aqp" class="big" inputmode="decimal" autocomplete="off" placeholder="-" disabled></label>' +
         '<label class="aqf">Retail<input id="aqr" class="big" inputmode="decimal" autocomplete="off" placeholder="-" disabled></label>' +
@@ -450,11 +450,11 @@
       '<video id="auvid" playsinline muted style="display:none;margin-top:8px"></video></div>' +
       '<div id="auflash"></div><div id="aumine" class="mine"></div></div>' +
       '<div class="card rep"><h3>Audit report</h3><div id="autot"></div><div id="aurm"></div><div class="row2"><label style="flex:3">Report mein dhoondhein<input id="aufilter" placeholder="Naam ya barcode"></label>' +
-      '<label>Tarteeb<select id="ausort"><option value="new">Naya scan sab se upar</option><option value="name"' + (lsGet('aud_sort', 'new') === 'name' ? ' selected' : '') + '>Naam (A-Z)</option></select></label>' +
-      '<label class="chk"><input type="checkbox" id="aunp2"> Sirf jin ki koi price baqi hai</label><a class="l" id="auprint">Print</a> <a class="l" id="auxl">Excel download</a></div>' +
+      '<label>Sort<select id="ausort"><option value="new">Newest scan on top</option><option value="name"' + (lsGet('aud_sort', 'new') === 'name' ? ' selected' : '') + '>Naam (A-Z)</option></select></label>' +
+      '<label class="chk"><input type="checkbox" id="aunp2"> Only items with a price missing</label><a class="l" id="auprint">Print</a> <a class="l" id="auxl">Excel download</a></div>' +
       (S.owner ? '<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">Prices Excel se daalein (purchase, retail, wholesale)</summary>' +
-        '<p class="muted">1. "Excel download" dabayein. 2. Excel mein Purchase price, Retail price, Wholesale price bharein (khaali khana = koi badlao nahi; Audit ID na badlein). ' +
-        '3. Yahan file chun kar "Check", phir "Save prices". Retail aur wholesale price usi waqt POS ke dono counters par lag jati hai.</p>' +
+        '<p class="muted">1. Press "Excel download". 2. Fill in Purchase price, Retail price, Wholesale price in Excel (empty box = no change; do not change the Audit ID). ' +
+        '3. Choose the file here and press "Check", then "Save prices". Retail and wholesale prices go on both POS counters at once.</p>' +
         '<div class="row2"><label>File<input id="aupf" type="file" accept=".xlsx"></label><button id="aupc2" class="sec2">Check</button><button id="aups" disabled>Save prices</button></div>' +
         '<div id="aupxm"></div></details>' : '') +
       '<div id="aurep" style="overflow-x:auto"></div>' + (S.owner ? '<div id="auown" style="margin-top:10px"></div>' : '') + '</div></div>' +

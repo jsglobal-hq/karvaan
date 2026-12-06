@@ -65,6 +65,7 @@ def _alike_pairs(names):
 
 
 def run(db, frm, to):
+    _LOCAL = dt.timedelta(seconds=__import__('erp.pktime', fromlist=['x']).offset_now())
     frm, to = R._date(frm), R._date(to)
     out = []
     pname = {r["account_id"]: r["name"] for r in db.execute("SELECT account_id, name FROM party")}
@@ -122,9 +123,9 @@ def run(db, frm, to):
         late = (made.date() - dt.date.fromisoformat(j["vdate"])).days
         if late > 3:
             _f(out, "medium", "Back-dated entry", f"{j['vno']} is dated {j['vdate']} but was entered on {made.date()} ({late} days later)", j["vdate"], j["vno"], jid=j["id"], by=j["created_by"])
-        h = (made + dt.timedelta(hours=5)).hour                 # stored in UTC, Pakistan time = UTC + 5
+        h = (made + _LOCAL).hour                                # stored in UTC, shown in the ERP's local time
         if h >= 23 or h < 6:
-            k = (j["created_by"], (made + dt.timedelta(hours=5)).date().isoformat())
+            k = (j["created_by"], (made + _LOCAL).date().isoformat())
             night.setdefault(k, []).append((j["vno"], f"{h:02d}:{made.minute:02d}", j["id"]))
     for (who, day), js in night.items():
         _f(out, "low", "Entries made at night", f"{who} entered {len(js)} entr{'y' if len(js) == 1 else 'ies'} at night on {day} (Pakistan time {js[0][1]}"

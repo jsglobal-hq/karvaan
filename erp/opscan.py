@@ -754,12 +754,12 @@ def report_xlsx(db, sid):
     ws = wb.active
     ws.title = "Audit report"
     S = R["session"]
-    ws.append(["KARVAAN - STOCK AUDIT REPORT"])
+    ws.append([_company_name() + " - STOCK AUDIT REPORT"])
     ws.append(["Audit", S["name"], "", "Godown", S["godown"]])
     ws.append(["Started", "%s by %s" % (S["started_at"].replace("T", " ")[:16], S["started_by"]), "", "Status",
                {"open": "Open (not complete)", "done": "Completed", "posted": "Posted as opening stock " + S["posted"]}.get(S["status"], S["status"])])
     ws.append([])
-    ws.append(["Purchase / Retail / Wholesale price bharein aur yehi file audit screen par 'Prices Excel se' mein upload karein. Audit ID na badlein."])
+    ws.append(["Fill in the Purchase / Retail / Wholesale price and upload this same file on the audit screen under 'Prices from Excel'. Do not change the Audit ID."])
     head = ["Sr", "Item name", "Barcode", "Purchase price", "Retail price", "Wholesale price", "Total audited qty", "Purchase value", "Sale value (retail)",
             "Entries", "List sale price", "Audit ID"]
     ws.append(head)
@@ -984,3 +984,15 @@ def install(g):
     except Exception:
         pass
     g["_v14f_audit"] = True
+
+
+def _company_name():
+    """The company name from Settings, in capitals, for report headings (Karvaan when none is set)."""
+    try:
+        from .db import setting as _s
+        import sys as _sys
+        _srv = _sys.modules.get("server") or _sys.modules.get("__main__")
+        _db = getattr(_srv, "DB", None)
+        return ((_s(_db, "company", "") if _db is not None else "") or "Karvaan").upper()
+    except Exception:
+        return "KARVAAN"

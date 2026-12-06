@@ -33,10 +33,10 @@
     '@media print{.pp .noprint,.pp-chips{display:none!important}.pp table{font-size:11px}.pp td,.pp th{padding:3px 4px}.pp-kpi div{padding:4px 6px}.pp-kpi b{font-size:15px}}';
   D.head.appendChild(st);
 
-  var TAG = {nocost: ['Cost nahi', 'Purchase cost ERP mein nahi: is ki sale profit mein nahi gini'], loss: ['Nuqsan', 'Cost se kam pe bika'],
-    high: ['Margin bohat zyada', 'Margin 30% se upar: purchase price check karein (piece / carton)'], low: ['Margin kam', 'Margin 2% se kam'], ok: ['Theek', ''],
-    'return': ['Sirf wapsi', 'In dino mein sirf wapas aaya (sale pehle ki thi)']};
-  var SHOW = [['all', 'Sab items'], ['top', 'Sab se zyada profit'], ['bottom', 'Sab se kam profit'], ['loss', 'Nuqsan'], ['nocost', 'Cost nahi (ghalat profit)'], ['high', 'Margin bohat zyada'], ['low', 'Margin kam']];
+  var TAG = {nocost: ['No cost', 'Purchase cost is not in the ERP: its sale is not counted in profit'], loss: ['Nuqsan', 'Cost se kam pe bika'],
+    high: ['Margin too high', 'Margin 30% se upar: purchase price check karein (piece / carton)'], low: ['Margin kam', 'Margin 2% se kam'], ok: ['Theek', ''],
+    'return': ['Returns only', 'Only returns in these days (the sale was earlier)']};
+  var SHOW = [['all', 'All items'], ['top', 'Most profit'], ['bottom', 'Least profit'], ['loss', 'Nuqsan'], ['nocost', 'No cost (wrong profit)'], ['high', 'Margin too high'], ['low', 'Margin kam']];
   var S = {from: '', to: '', counter: '', user: '', show: 'all', q: '', open: {}, d: null, bills: {}};
 
   W.SCREENS.posprofit = async function (arg) {
@@ -47,7 +47,7 @@
       '<label>From<input id="ppf" type="date" value="' + esc(S.from) + '"></label><label>To<input id="ppt" type="date" value="' + esc(S.to) + '"></label>' +
       '<label>Counter<select id="ppc"><option value="">Dono counter</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select></label>' +
       '<label>Cashier<select id="ppu"><option value="">Sab cashier</option></select></label>' +
-      '<button id="ppg" type="button">Show</button><button type="button" class="sec2" id="ppy">Kal</button><button type="button" class="sec2" id="ppn">Aaj</button>' +
+      '<button id="ppg" type="button">Show</button><button type="button" class="sec2" id="ppy">Yesterday</button><button type="button" class="sec2" id="ppn">Today</button>' +
       '<button type="button" class="sec2" id="ppm">Is mahine</button><button type="button" class="sec2" onclick="window.print()">Print / PDF</button><button type="button" class="sec2" id="ppx">Excel (CSV)</button></div>' +
       '<div id="ppr"><p class="muted">Loading...</p></div></div>';
     $('ppc').value = S.counter;
@@ -89,15 +89,15 @@
     var per = dmy(d.from) + (d.to !== d.from ? ' to ' + dmy(d.to) : '');
     var k = function (cls, l, v, sm) { return '<div class="' + cls + '"><span>' + l + '</span><b>' + v + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div>'; };
     var h = '<div class="note"><b>' + esc(per) + '</b>' + (d.counter ? ' &middot; ' + esc(d.counter === 'retail' ? 'Retail counter' : 'Wholesale counter') : '') + (d.user ? ' &middot; ' + esc(d.user) : '') +
-      ' &middot; ' + T.bills + ' bills &middot; ' + T.items + ' items.' + (T.ret_sale ? ' Counter wapsi minus ki gayi hai: Rs ' + f0(-T.ret_sale) + ' (profit pe asar Rs ' + f0(T.ret_profit) + ').' : '') + '</div>';
+      ' &middot; ' + T.bills + ' bills &middot; ' + T.items + ' items.' + (T.ret_sale ? ' Counter returns are taken off: Rs ' + f0(-T.ret_sale) + ' (profit pe asar Rs ' + f0(T.ret_profit) + ').' : '') + '</div>';
     h += '<div class="pp-kpi">' + k('', 'Kul sale', 'Rs ' + f0(T.sale), T.lines + ' lines') +
       k('', 'Cost (jin items ka cost pata hai)', 'Rs ' + f0(T.cost), 'Sale in items ki: Rs ' + f0(T.sale_known)) +
       k('g', 'Asal profit', 'Rs ' + f0(T.profit), T.margin != null ? 'Margin ' + T.margin + '%' : '') +
-      k(T.sale_nocost ? 'o' : '', 'Cost nahi pata (profit mein nahi)', 'Rs ' + f0(T.sale_nocost), T.items_nocost + ' items, ' + T.lines_nocost + ' lines') +
+      k(T.sale_nocost ? 'o' : '', 'Cost not known (not in profit)', 'Rs ' + f0(T.sale_nocost), T.items_nocost + ' items, ' + T.lines_nocost + ' lines') +
       k(T.items_loss ? 'r' : '', 'Cost se kam pe bika (nuqsan)', T.items_loss ? 'Rs ' + f0(-T.loss) : '0', T.items_loss + ' items') +
       k(T.items_high ? 'o' : '', 'Margin 30% se zyada', String(T.items_high), 'purchase price check karein') + '</div>';
-    if (T.sale_nocost) h += '<div class="warn">Pehle yahan profit <b>Rs ' + f0(T.profit_old) + '</b> dikhta tha. Is mein <b>Rs ' + f0(T.sale_nocost) + '</b> un items ki poori sale thi jin ka purchase cost ERP mein nahi (cost 0), ' +
-      'is liye wo poori raqam profit ban jaati thi. Asal profit <b>Rs ' + f0(T.profit) + '</b> hai. In items ki purchase / opening stock entry hone ke baad un ka profit bhi sahi gina jayega.</div>';
+    if (T.sale_nocost) h += '<div class="warn">Pehle yahan profit <b>Rs ' + f0(T.profit_old) + '</b> dikhta tha. Is mein <b>Rs ' + f0(T.sale_nocost) + '</b> was the full sale of items with no purchase cost in the ERP (cost 0), ' +
+      'so the whole amount was counted as profit. The real profit is <b>Rs ' + f0(T.profit) + '</b>. Once these items get a purchase / opening stock entry, their profit will be counted right too.</div>';
     h += '<div class="pp-chips noprint">' + SHOW.map(function (s) {
       var n = s[0] === 'all' ? d.rows.length : s[0] === 'nocost' ? d.rows.filter(function (r) { return r.sale_nocost; }).length : s[0] === 'top' || s[0] === 'bottom' ? '' : (d.counts[s[0]] || 0);
       return '<button type="button" data-sh="' + s[0] + '" class="' + (S.show === s[0] ? 'on' : '') + '">' + esc(s[1]) + (n !== '' ? ' (' + n + ')' : '') + '</button>'; }).join('') +
@@ -118,8 +118,8 @@
     });
     h += '<tr class="tot"><td></td><td>Total (' + rows.length + ' items)</td><td></td><td></td><td></td><td></td><td class="n">' + f0(ts) + '</td><td class="n">' + f0(tc) + '</td><td class="n">' + f0(tp) + '</td><td></td><td>' +
       (tn ? 'bina cost: Rs ' + f0(tn) : '') + '</td></tr></table></div>';
-    h += '<p class="note">Item pe click karein: us ke saare bills khul jayenge (bill no, waqt, cashier, rate, cost, profit). Cost = maal nikalte waqt ka average purchase cost (stock na ho to aakhri purchase rate). ' +
-      'Jin items ka cost nahi, un ki sale profit mein nahi gini. Margin 30% se zyada ho to aksar purchase price ghalat hota hai (piece ki jagah carton ka, ya ulta).</p>';
+    h += '<p class="note">Click an item: all its bills open (bill no, time, cashier, rate, cost, profit). Cost = the average purchase cost when the goods went out (with no stock, the last purchase rate). ' +
+      'Sales of items with no cost are not counted in profit. A margin above 30% usually means a wrong purchase price (carton instead of piece, or the other way round).</p>';
     box.innerHTML = h;
     box.querySelectorAll('[data-sh]').forEach(function (b) { b.onclick = function () { S.show = b.getAttribute('data-sh'); draw(); }; });
     var q = $('ppq'); if (q) q.oninput = function () { S.q = q.value; var p = q.selectionStart; draw(); var q2 = $('ppq'); if (q2) { q2.focus(); try { q2.setSelectionRange(p, p); } catch (x) {} } };
@@ -168,8 +168,8 @@
     var mark = D.createElement('div'); mark.id = 'ppsum'; r.insertBefore(mark, r.firstChild.nextSibling);
     var s; try { s = await get('/api/counter/summary?date=' + day); } catch (e) { return; }
     if (s.profit === undefined) { mark.remove(); return; }
-    r.querySelectorAll('.stat').forEach(function (x) { var sp = x.querySelector('span'); if (sp && /Profit on these bills/.test(sp.textContent)) sp.textContent = 'Profit (jin items ka cost pata hai)'; });
-    mark.innerHTML = (s.sale_nocost ? '<div class="msg" style="background:#fffbeb;border:1px solid #f59e0b;color:#78350f;margin:8px 0">Rs <b>' + f0(s.sale_nocost) + '</b> ki sale (' + s.items_nocost + ' items) ka purchase cost ERP mein nahi, is liye wo profit mein nahi gini. ' +
+    r.querySelectorAll('.stat').forEach(function (x) { var sp = x.querySelector('span'); if (sp && /Profit on these bills/.test(sp.textContent)) sp.textContent = 'Profit (items with a known cost)'; });
+    mark.innerHTML = (s.sale_nocost ? '<div class="msg" style="background:#fffbeb;border:1px solid #f59e0b;color:#78350f;margin:8px 0">Rs <b>' + f0(s.sale_nocost) + '</b> ki sale (' + s.items_nocost + ' items) have no purchase cost in the ERP, so they are not counted in profit. ' +
       (s.loss ? 'Cost se kam pe bike items ka nuqsan: Rs <b>' + f0(-s.loss) + '</b>. ' : '') + '</div>' : (s.loss ? '<div class="msg" style="margin:8px 0">Cost se kam pe bike items ka nuqsan: Rs <b>' + f0(-s.loss) + '</b>.</div>' : '')) +
       '<p style="margin:6px 0 10px"><button type="button" id="ppgo">Item-wise profit detail dekhein</button></p>';
     $('ppgo').onclick = function () { W.go('posprofit', day); };

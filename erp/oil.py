@@ -789,7 +789,7 @@ def _inv_wrap(fn):
 
 def plan_pos(db, b, d):
     """Tins box of a counter (POS) bill. Tins sold / lost are bill lines at the counter rate (the counter adds them); here they are only
-    checked, and the exchange / loan / empties back are kept against the udhaar customer."""
+    checked, and the exchange / loan / empties back are kept against the credit customer."""
     if not isinstance(d, dict) or not isinstance(d.get("rows") or [], list):
         raise ErpError("Tins / gallons: wrong data")
     if b.get("mill_id") not in (None, "", 0, "0"):
@@ -822,7 +822,7 @@ def plan_pos(db, b, d):
         if not (sold or exch or loan or back or lost):
             continue
         if (loan or back or lost) and not party:
-            raise ErpError(f"{nm}: tins on loan, empties back or lost need an udhaar customer (F3)")
+            raise ErpError(f"{nm}: tins on loan, empties back or lost need an credit customer (F3)")
         have = bal.get(it["id"], 0)
         if back + lost > have + loan:
             raise ErpError(f"{party['name']} has only {have} of our {nm}, so {back + lost} cannot come back / be charged as lost")

@@ -3,7 +3,7 @@
 Manesh, 26-11-2026 ("Dono krdo"): retail was closed around 20 Nov; the sheet works from the sale of the last 4 weeks, so ~490 retail
 items that have not sold since then still came as "Out of stock / Order now" (Rs 1.4 crore of orders) and filled My work.
 - An item with a sale in the last 4 weeks but none in the last 7 days goes out of Order now / Order this week (status
-  "7 din se nahi bika"; it still shows with "show all").
+  "not sold for 7 days"; it still shows with "show all").
 - Main goods (atta, maida, fine, suji, cheeni, ghee, oil, chawal, daal: the daily count's list) stay as before: a main item out of
   stock for a week must still be ordered. An item at its reorder level (set by hand) stays too.
 - Setting order_7d=0 brings back the old sheet.
@@ -40,7 +40,7 @@ def trim(db, out, show_all=False):
             w = l.get("weeks") or []
             if (l.get("rank", 3) < 3 and l.get("status") != "At reorder level" and w and _f(w[-1]) <= 0
                     and any(_f(x) > 0 for x in w) and not _main(db, l.get("item"))):
-                l["status"], l["rank"] = "7 din se nahi bika", 3
+                l["status"], l["rank"] = "not sold for 7 days", 3
                 n += 1
                 if not show_all:
                     continue

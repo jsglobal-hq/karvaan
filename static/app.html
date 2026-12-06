@@ -47,7 +47,7 @@ th{white-space:nowrap;vertical-align:bottom}
 #bar{display:flex;align-items:center;gap:8px;padding:10px 22px 0}#bar button{padding:6px 12px}
 @media (max-width:800px){#bar{padding:8px 12px 0}}
 @media print{nav,#topbar,#bar,.noprint{display:none!important}body{background:#fff}main{padding:0}.card{border:0;padding:0}}
-</style><script src="/ui/i18n.js?v=1"></script></head><body>
+</style><script src="/ui/i18n.js?v=2"></script></head><body>
 <div id="root"></div>
 <script>
 var ME=null,ACCS=[],PARTS=[];
@@ -55,7 +55,7 @@ function $(i){return document.getElementById(i)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function fm(n){n=+n||0;return n.toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:2})}
 function drcr(n){n=+n||0;return n===0?'0':fm(Math.abs(n))+(n>0?' Dr':' Cr')}
-function pkNow(){var d=new Date();return new Date(d.getTime()+(d.getTimezoneOffset()+300)*60000)}window.pkNow=pkNow;
+function pkNow(){var d=new Date(),L=window.KV_LOCALE,m=(L&&L.tz_min!=null)?L.tz_min:-d.getTimezoneOffset();return new Date(d.getTime()+(d.getTimezoneOffset()+m)*60000)}window.pkNow=pkNow;
 function today(){var d=pkNow();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
 function monthStart(){return today().slice(0,8)+'01'}
 var GOSEQ=0;
@@ -825,5 +825,5 @@ window.bpkGet=function(){var out=[];document.querySelectorAll('.bpa').forEach(fu
 
 boot();
 </script><!--v7-cfm--><link rel="stylesheet" href="/ui/cfm.css?v=7.1"><script src="/ui/cfm.js?v=8.3"></script><script src="/ui/counters.js?v=8.3"></script><script src="/ui/trip.js?v=10.3"></script><script src="/ui/purchase.js?v=16.2g"></script><script src="/ui/pifast.js?v=1.0"></script><script src="/ui/v11.js?v=15.3"></script><script src="/ui/pos2.js?v=17.8-qo"></script><script src="/ui/daysheet.js?v=1.2"></script><script src="/ui/posprofit.js?v=1.0"></script><script src="/ui/posnum.js?v=1.0"></script><script src="/ui/admin.js?v=15.8"></script><script src="/ui/stockplan.js?v=12.6"></script><script src="/ui/oil.js?v=12.8"></script><script src="/ui/payroll.js?v=12.9"></script><script src="/ui/count.js?v=13.9"></script><script src="/ui/backdate.js?v=13.2"></script><script src="/ui/saved.js?v=16.0"></script><script src="/ui/orders.js?v=15.1"></script><script src="/ui/search.js?v=15.3"></script><script src="/ui/twostep.js?v=13.9"></script><script src="/ui/barcodes.js?v=15.6"></script><script src="/ui/receive.js?v=15.1"></script><script src="/ui/userdel.js?v=14.1"></script><script src="/ui/live.js?v=16.0"></script><script src="/ui/sync.js?v=16.0"></script><script src="/ui/opening.js?v=16.1"></script><script src="/ui/draft.js?v=15.2"></script><script src="/ui/finder2.js?v=15.1"></script><script src="/ui/prices.js?v=15.1"></script><script src="/ui/pricetool.js?v=1.0"></script><script src="/ui/invedit.js?v=1.1"></script><script src="/ui/counterlock.js?v=1.1"></script><script src="/ui/retbill.js?v=15.1"></script><script src="/ui/scope.js?v=15.1"></script><script src="/ui/login.js?v=12.2"></script>
-<script src="/ui/packs.js?v=1.1"></script><script src="/ui/apdetail.js?v=1.2"></script><script src="/ui/profitview.js?v=2"></script><script src="/ui/oldret.js?v=17.3"></script>
+<script src="/ui/packs.js?v=1.1"></script><script src="/ui/apdetail.js?v=1.2"></script><script src="/ui/profitview.js?v=2"></script><script src="/ui/oldret.js?v=17.3"></script><script src="/ui/region.js?v=1"></script>
 </body></html>

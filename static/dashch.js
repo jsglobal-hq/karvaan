@@ -13,7 +13,7 @@
   function table(d, title, id) {
     var rows = (d.rows || []).map(function (x) {
       var neg = x.profit < 0 ? ' style="color:var(--bad,#b91c1c)"' : '';
-      var late = !x.sale && x.profit && x.key !== 'adj' ? '<div class="muted" style="font-size:11px">pichle dinon ke bills ki cost aaj theek hui</div>' : '';
+      var late = !x.sale && x.profit && x.key !== 'adj' ? '<div class="muted" style="font-size:11px">the cost of bills from earlier days was corrected today</div>' : '';
       return '<tr><td>' + esc(x.label) + late + (x.waiting_sale ? '<div class="muted" style="font-size:11px">Rs ' + fm(x.waiting_sale) + ' ki sale purchase bill ke intezar mein</div>' : '') +
         '</td><td class="r">' + (x.key === 'adj' ? '' : fm(x.bills)) + '</td><td class="r">' + fm(x.sale) + '</td><td class="r">' + fm(x.cost) +
         '</td><td class="r"' + neg + '><b>' + fm(x.profit) + '</b></td><td class="r">' + pc(x.margin) + '</td></tr>';
@@ -25,7 +25,7 @@
       '</td><td class="r">' + fm(t.profit) + '</td><td class="r">' + pc(t.margin) + '</td></tr></tbody></table></div>' +
       '<div class="muted" style="font-size:11.5px;margin-top:6px">Mill direct trip = mill trip ke sale bills · Counter = POS bills aur counter returns · ' +
       'Sale bills = godown / office ke baqi sale bills aur returns' + ((d.rows || []).some(function (x) { return x.key === 'adj'; }) ?
-      ' · Other cost entries = stock adjustment aur baad mein theek hui cost, jo kisi ek bill ki nahi' : '') + '.</div></div>';
+      ' · Other cost entries = stock adjustments and costs corrected later, which belong to no single bill' : '') + '.</div></div>';
   }
   async function draw() {
     var box = $('d17u'); if (!box) return;
@@ -52,8 +52,8 @@
   var MOB = { busy: false, at: 0, d: null };
   function mobRows(d, title) {
     var rows = (d.rows || []).map(function (x) {
-      var sub = x.key === 'adj' ? 'stock adjustment / baad mein theek hui cost' : fm(x.bills) + ' bill' + (x.bills === 1 ? '' : 's') + ' · sale Rs ' + fm(x.sale);
-      if (x.waiting_sale) sub += '<br>Rs ' + fm(x.waiting_sale) + ' ki sale purchase bill ke intezar mein';
+      var sub = x.key === 'adj' ? 'stock adjustment / cost corrected later' : fm(x.bills) + ' bill' + (x.bills === 1 ? '' : 's') + ' · sale Rs ' + fm(x.sale);
+      if (x.waiting_sale) sub += '<br>Rs ' + fm(x.waiting_sale) + ' sales waiting for a purchase bill';
       else if (!x.sale && x.profit && x.key !== 'adj') sub += '<br>pichle dinon ke bills ki cost aaj theek hui';
       return '<div class="li" style="cursor:default"><span><span class="n">' + esc(String(x.label).replace(' (godown / office)', '')) + '</span><br><span class="s">' + sub +
         '</span></span><span class="amt"><b' + (x.profit < 0 ? ' style="color:#b91c1c"' : '') + '>Rs ' + fm(x.profit) + '</b><br><span class="s">' + pc(x.margin) + '</span></span></div>';

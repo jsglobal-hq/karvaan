@@ -150,14 +150,14 @@
   async function altBlock(host, id, msg, onChange) {
     var d; try { d = await W.api('GET', '/api/items/' + id + '/barcodes'); } catch (e) { host.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
     var edit = can('barcode') || can('purchase');
-    host.innerHTML = '<div class="muted">' + esc(d.item) + ': scan karne par <b>Qty per scan</b> jitni qty bill mein khud judti hai (carton = 6, dabba = 12).</div>' +
+    host.innerHTML = '<div class="muted">' + esc(d.item) + ': when scanned, the <b>Qty per scan</b> is added to the bill by itself (carton = 6, box = 12).</div>' +
       '<table class="bq-t"><tr><th>Barcode</th><th class="r">Qty per scan</th><th></th></tr>' +
       '<tr><td><b>' + (d.barcode ? esc(d.barcode) : '<span class="muted">no main barcode</span>') + '</b> <small class="muted">main</small></td><td class="r">1</td><td></td></tr>' +
       d.old.map(function (o) {
         return '<tr><td>' + esc(o.barcode) + '</td><td class="r">' + (edit ? '<input class="bq-q" data-c="' + esc(o.barcode) + '" value="' + esc(o.qty) + '" inputmode="decimal" style="width:80px;text-align:right">' : esc(o.qty)) +
           '</td><td>' + (edit ? '<a class="l" data-bqoff="' + esc(o.barcode) + '" style="color:#b91c1c">Take off</a>' : '') + '</td></tr>';
       }).join('') +
-      (edit ? '<tr><td><input class="bq-nb" placeholder="Alternate barcode scan karein" style="width:220px" autocomplete="off"></td>' +
+      (edit ? '<tr><td><input class="bq-nb" placeholder="Scan the alternate barcode" style="width:220px" autocomplete="off"></td>' +
         '<td class="r"><input class="bq-nq" placeholder="e.g. 6" inputmode="decimal" style="width:80px;text-align:right"></td><td><button type="button" class="bq-add">Add</button></td></tr>' : '') +
       '</table><div class="bq-m">' + (msg || '') + '</div>';
     var m = host.querySelector('.bq-m');
@@ -166,7 +166,7 @@
     host.querySelectorAll('.bq-q').forEach(function (inp) {
       var save = async function () {
         var q = qOk(inp.value), c = inp.getAttribute('data-c');
-        if (!q) return bad('Qty sahi likhein (0 se zyada), jaise 6 ya 12');
+        if (!q) return bad('Write a valid qty (above 0), like 6 or 12');
         try { await W.api('POST', '/api/items/' + id + '/barcode-qty', {barcode: c, qty: q}); redo(c + ': ab 1 scan = ' + q); } catch (e) { bad(e.message); }
       };
       inp.onchange = save;
@@ -175,21 +175,21 @@
     host.querySelectorAll('[data-bqoff]').forEach(function (a) {
       a.onclick = async function () {
         var c = a.getAttribute('data-bqoff');
-        if (!W.confirm('Barcode ' + c + ' hata dein? Scan karne par ' + d.item + ' nahi milega.')) return;
-        try { await W.api('POST', '/api/items/' + id + '/barcode-old/remove', {barcode: c}); redo(c + ' hata diya.'); } catch (e) { bad(e.message); }
+        if (!W.confirm('Barcode ' + c + ' hata dein? Scan karne par ' + d.item + ' will not be found.')) return;
+        try { await W.api('POST', '/api/items/' + id + '/barcode-old/remove', {barcode: c}); redo(c + ' removed.'); } catch (e) { bad(e.message); }
       };
     });
     var nb = host.querySelector('.bq-nb'), nq = host.querySelector('.bq-nq'), ab = host.querySelector('.bq-add');
     if (!nb) return;
     var add = async function () {
-      var c = nb.value.trim(); if (!c) { nb.focus(); return bad('Alternate barcode scan karein'); }
+      var c = nb.value.trim(); if (!c) { nb.focus(); return bad('Scan the alternate barcode'); }
       var q = nq.value.trim() === '' ? 1 : qOk(nq.value);
-      if (!q) { nq.focus(); return bad('Qty sahi likhein (0 se zyada), jaise 6 ya 12'); }
+      if (!q) { nq.focus(); return bad('Write a valid qty (above 0), like 6 or 12'); }
       ab.disabled = true;
       try {
         var r = await W.api('POST', '/api/items/' + id + '/barcode-add-many', {barcodes: c, qty: q});
         if (r.errors.length && !r.added.length) { ab.disabled = false; return bad(r.errors.map(function (x) { return x.barcode + ': ' + x.error; }).join(' | ')); }
-        redo('Add ho gaya: ' + r.added.join(', ') + ' (1 scan = ' + q + ')' + (r.errors.length ? '. Nahi hua: ' + r.errors.map(function (x) { return x.barcode + ' (' + x.error + ')'; }).join(', ') : ''));
+        redo('Added: ' + r.added.join(', ') + ' (1 scan = ' + q + ')' + (r.errors.length ? '. Nahi hua: ' + r.errors.map(function (x) { return x.barcode + ' (' + x.error + ')'; }).join(', ') : ''));
       } catch (e) { ab.disabled = false; bad(e.message); }
     };
     nb.onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if (nb.value.trim()) nq.focus(); } };
@@ -249,7 +249,7 @@
         if (!r || !r.id) return;
         PEND = [];
         var t = (r.alt_added || []).length ? 'Alternate barcodes bhi save: ' + r.alt_added.join(', ') : '';
-        if ((r.alt_errors || []).length) t += ' Nahi hue: ' + r.alt_errors.map(function (x) { return x.barcode + ' (' + x.error + ')'; }).join(', ');
+        if ((r.alt_errors || []).length) t += ' Not done: ' + r.alt_errors.map(function (x) { return x.barcode + ' (' + x.error + ')'; }).join(', ');
         setTimeout(function () { var mm = $('iqm') || $('im'); if (mm && t) mm.innerHTML = '<div class="msg k">' + esc(t) + '</div>'; }, 600);
       }, function () {});
       return p;

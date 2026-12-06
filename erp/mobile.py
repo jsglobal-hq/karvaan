@@ -82,16 +82,16 @@ def reps(db):
 def set_reps(db, user, b):
     ids = b.get("party_ids") or []
     if not isinstance(ids, list) or not ids:
-        raise ErpError("Pehle parties tick karein")
+        raise ErpError("Tick the parties first")
     who = str(b.get("username") or "").strip().lower()
     if who:
         from . import auth
         u = db.execute("SELECT role, active FROM user WHERE username=?", (who,)).fetchone()
         if not u or not u["active"]:
-            raise ErpError("Ye user nahi mila")
+            raise ErpError("This user was not found")
         ps = auth.ROLES.get(u["role"], ())
         if "order" not in ps and "recover" not in ps:
-            raise ErpError("%s order booker ya recovery wala nahi hai" % who)
+            raise ErpError("%s is not an order booker or recovery person" % who)
     n = 0
     for pid in ids:
         try:
@@ -122,7 +122,7 @@ def _party(db, pid):
 def _mine_ok(db, user, pid):
     lim = limited(db, user)
     if lim is not None and int(pid) not in lim:
-        raise ErpError("Ye party aap ki list mein nahi hai")
+        raise ErpError("This party is not in your list")
 
 
 def _bal(db, account_id):
@@ -203,7 +203,7 @@ def bill_detail(db, user, jid):
     from . import inventory as I
     j = db.execute("SELECT * FROM journal WHERE id=?", (int(jid),)).fetchone()
     if not j or j["voided"]:
-        raise ErpError("Ye bill nahi mila (shayad delete ho gaya)")
+        raise ErpError("This bill was not found (maybe deleted)")
     p = None
     for (aid,) in db.execute("SELECT DISTINCT account_id FROM journal_line WHERE journal_id=?", (j["id"],)).fetchall():
         r = db.execute("SELECT * FROM party WHERE account_id=? AND kind='customer'", (aid,)).fetchone()
@@ -211,7 +211,7 @@ def bill_detail(db, user, jid):
             p = r
             break
     if not p:
-        raise ErpError("Is entry mein koi customer nahi")
+        raise ErpError("This entry has no customer")
     _mine_ok(db, user, p["id"])
     today = _today()
     asd = dt.date.fromisoformat(today)
@@ -240,8 +240,8 @@ def bill_detail(db, user, jid):
         except Exception:
             pass
     else:
-        out["title"] = {"RV": "Payment mili (receipt)", "PV": "Payment di (party ko)", "JV": "Journal entry", "OB": "Opening balance",
-                        "EV": "Kharcha", "SR": "Sale return", "CN": "Credit note", "DN": "Debit note"}.get(j["vtype"], j["vtype"] or "Entry")
+        out["title"] = {"RV": "Payment received (receipt)", "PV": "Payment di (party ko)", "JV": "Journal entry", "OB": "Opening balance",
+                        "EV": "Expense", "SR": "Sale return", "CN": "Credit note", "DN": "Debit note"}.get(j["vtype"], j["vtype"] or "Entry")
         # v17px12b: the whole entry - every line (another party's line only as "doosri party"), who made it and when, its bill parts
         try:
             from .db import local_ts
@@ -299,14 +299,14 @@ def pending_loads(db, party_id):
             ls = lines("SELECT l.qty, l.rate, it.name, it.brand, it.weight_kg, it.unit FROM gslip_line l JOIN item it ON it.id=l.item_id WHERE l.slip_id=? ORDER BY l.id",
                        (s_["id"],))
             out.append({"kind": "slip", "sign": 1 if s_["kind"] == "sale" else -1, "number": s_["number"], "date": s_["sdate"] or str(s_["created_at"] or "")[:10],
-                        "what": "Maal gaya" if s_["kind"] == "sale" else "Maal wapas aaya", "by": s_["created_by"] or "", "note": s_["note"] or "",
+                        "what": "Goods out" if s_["kind"] == "sale" else "Maal wapas aaya", "by": s_["created_by"] or "", "note": s_["note"] or "",
                         "vehicle": s_["vehicle_no"] or "", "lines": ls})
     if _has_t(db, "chalan"):
         cols = {r[1] for r in db.execute("PRAGMA table_info(chalan)")}
         for c in db.execute("SELECT * FROM chalan WHERE party_id=? AND status='open' AND invoice_id IS NULL ORDER BY cdate, id", (int(party_id),)).fetchall():
             ls = lines("SELECT l.qty, l.rate, it.name, it.brand, it.weight_kg, it.unit FROM chalan_line l JOIN item it ON it.id=l.item_id WHERE l.chalan_id=? ORDER BY l.id",
                        (c["id"],))
-            out.append({"kind": "chalan", "sign": 1, "number": c["number"], "date": c["cdate"], "what": "Maal load hua (chalan)",
+            out.append({"kind": "chalan", "sign": 1, "number": c["number"], "date": c["cdate"], "what": "Goods loaded (chalan)",
                         "by": (c["loaded_by"] if "loaded_by" in cols else "") or c["created_by"] or "", "note": c["note"] or "",
                         "vehicle": c["vehicle"] or "", "lines": ls})
     for x in out:
@@ -317,17 +317,17 @@ def pending_loads(db, party_id):
 
 def _load_text(x):
     items = ", ".join("%s x %g%s" % (l["item"], l["qty"], (" @ %s" % _money(l["rate"])) if l["rate"] else "") for l in x["lines"])
-    t = "%s %s - %s: %s" % (u"\u26a0", x["what"], "RATE DALNA BAQI" if x["rate_pending"] else "BILL BANANA BAQI", items)
+    t = "%s %s - %s: %s" % (u"\u26a0", x["what"], "RATE TO BE ENTERED" if x["rate_pending"] else "BILL TO BE MADE", items)
     if not x["rate_pending"] and x["known"]:
         t += " | andaazan Rs %s" % _money(x["known"])
     if x["note"]:
         t += " | Note: " + x["note"]
-    return t + " (baqaye mein nahi)"
+    return t + " (not in the balance)"
 
 
 def _with_loads(rows, loads, opening, frm, to, make):
     """v17px12f: each goods-gone-without-a-bill as a line of the khata at its date (no amount, the balance as it stands).
-    Manesh, 10-11-2026: "ye entry khate mein reflect honi chahiye note ke sath rate dalna baki hai"."""
+    Manesh, 10-11-2026: "this entry should show in the ledger with its note; the rate is still to be entered"."""
     out = list(rows)
     for x in sorted(loads, key=lambda y: (y["date"] or "")):
         d = x["date"] or ""
@@ -381,9 +381,9 @@ def _pdate(d):
     try:
         x = dt.date.fromisoformat(d)
     except ValueError:
-        raise ErpError("Tareekh theek likhein")
+        raise ErpError("Write the date properly")
     if abs((x - today).days) > 60:
-        raise ErpError("Recovery list sirf 60 din aage / peeche ki ban sakti hai")
+        raise ErpError("A recovery list can only be made up to 60 days ahead / back")
     return x.isoformat()
 
 
@@ -484,7 +484,7 @@ def plan_of(db, pid):
 
 # ---------------------------------------------------------------- v17px12c: the party's whole ledger (khata) on the phone
 # Manesh, 10-11-2026: "poora ledger bhi open ho party ka". Deleted (voided) entries and their reversals stay out, as everywhere.
-KIND = {"SI": "Sale bill", "SR": "Sale return", "RV": "Payment mili", "PV": "Payment di", "OB": "Opening", "JV": "Journal", "EV": "Kharcha",
+KIND = {"SI": "Sale bill", "SR": "Sale return", "RV": "Payment received", "PV": "Payment di", "OB": "Opening", "JV": "Journal", "EV": "Expense",
         "CN": "Credit note", "DN": "Debit note"}
 
 
@@ -496,7 +496,7 @@ def party_ledger(db, user, pid, frm="", to=""):
         to = dt.date.fromisoformat(str(to or today)[:10]).isoformat()
         frm = dt.date.fromisoformat(str(frm)[:10]).isoformat() if frm else (dt.date.fromisoformat(to) - dt.timedelta(days=90)).isoformat()
     except ValueError:
-        raise ErpError("Tareekh theek likhein")
+        raise ErpError("Write the date properly")
     if frm > to:
         frm, to = to, frm
     base = ("FROM journal_line l JOIN journal j ON j.id=l.journal_id WHERE l.account_id=? AND j.voided=0 AND j.reversal_of IS NULL")
@@ -539,7 +539,7 @@ def party_ledger(db, user, pid, frm="", to=""):
             x["kind"] = "Counter bill" if (i["kind_note"] or "") == "POS" else ("Counter return" if (i["kind_note"] or "") == "POSR" else KIND.get(i["doc_type"], x["kind"]))
             its = items.get(x["journal_id"]) or []
             desc = ", ".join("%s %s" % (("%s %s" % (t["name"], t["brand"] or "")).strip() + (" %g kg" % t["weight_kg"] if t["weight_kg"] else ""), "x %g" % qn(t["qty"]))
-                             for t in its[:2]) + (" +%d aur" % (len(its) - 2) if len(its) > 2 else "")
+                             for t in its[:2]) + (" +%d more" % (len(its) - 2) if len(its) > 2 else "")
         elif x["vtype"] in ("RV", "PV"):
             desc = ", ".join(other.get(x["journal_id"]) or []) + ((" | " + x["narration"]) if x["narration"] else "")
         else:
@@ -549,7 +549,7 @@ def party_ledger(db, user, pid, frm="", to=""):
     return {"party_id": p["id"], "name": p["name"], "phone": p["phone"] or "", "city": p["city"] or "", "from": frm, "to": to,
             "opening": rs(opening), "closing": rs(bal), "total_debit": rs(td), "total_credit": rs(tc),
             "rows": _with_loads(out, LD, rs(opening), frm, to, lambda x, b: {"journal_id": None, "date": x["date"], "number": x["number"], "pending": True,
-                                                                       "kind": "Rate dalna baqi" if x["rate_pending"] else "Bill banana baqi",
+                                                                       "kind": "Rate to be entered" if x["rate_pending"] else "Bill to be made",
                                                                        "desc": _load_text(x)[2:], "debit": 0, "credit": 0, "balance": b}),
             "loads": LD}
 
@@ -568,7 +568,7 @@ def print_statement(ctx):
     try:
         pid = int(pid)
     except (TypeError, ValueError):
-        raise ErpError("Party chunein")
+        raise ErpError("Choose the party")
     p = _party(_db(), pid)
     _mine_ok(_db(), ctx["user"], p["id"])
     from . import urdubill as UB
@@ -675,8 +675,8 @@ def due_pdf(db, user, q="", late_only=False, plan=""):
     L, R = 28.0, P.W - 28.0
     # columns: (title, x, width, right-aligned)
     cols = [("#", L, 18, False), ("Party", L + 18, 150, False), ("Ilaqa", L + 168, 62, False), ("Phone", L + 230, 62, False),
-            ("Bakaya (Rs)", L + 292, 62, True), ("Late (Rs)", L + 354, 56, True), ("Din", L + 410, 24, True),
-            ("Aakhri pay", L + 438, 50, False), ("Mila (Rs)", L + 488, 51, False)]
+            ("Balance (Rs)", L + 292, 62, True), ("Late (Rs)", L + 354, 56, True), ("Days", L + 410, 24, True),
+            ("Aakhri pay", L + 438, 50, False), ("Received (Rs)", L + 488, 51, False)]
     rh, fs = 15.0, 8.3
     co = setting(db, "company", "My Company") or "Karvaan"
     now = dt.datetime.now()
@@ -684,12 +684,12 @@ def due_pdf(db, user, q="", late_only=False, plan=""):
     if q:
         filt.append('dhoond: "%s"' % q)
     if late_only:
-        filt.append("sirf late")
+        filt.append("overdue only")
     if r["limited"]:
-        filt.append("sirf %s ki parties" % user["username"])
+        filt.append("only %s's parties" % user["username"])
     if plan:
-        filt.insert(0, "%s ki recovery list: %d parties, rabta ho gaya %d" % (_dmy(pl["date"]), pl["count"], pl["done_count"]))
-        cols[7] = ("Rabta", cols[7][1], cols[7][2], False)
+        filt.insert(0, "%s's recovery list: %d parties, %d contacted" % (_dmy(pl["date"]), pl["count"], pl["done_count"]))
+        cols[7] = ("Contacted", cols[7][1], cols[7][2], False)
 
     def head_row(y):
         P.box(L, y - 4, R - L, rh, 0.86)
@@ -707,9 +707,9 @@ def due_pdf(db, user, q="", late_only=False, plan=""):
     P.text(L, y, co, 15, True)
     P.text(R, y, "Recovery list", 13, True, True)
     y -= 18
-    P.text(L, y, "Tareekh: %s   |   Parties: %d   |   Banaya: %s" % (now.strftime("%d-%m-%Y"), len(rows), user["username"]), 9)
+    P.text(L, y, "Date: %s   |   Parties: %d   |   Made by: %s" % (now.strftime("%d-%m-%Y"), len(rows), user["username"]), 9)
     y -= 14
-    P.text(L, y, "Kul bakaya: Rs %s" % _money(r["total"]), 10, True)
+    P.text(L, y, "Total balance: Rs %s" % _money(r["total"]), 10, True)
     P.text(L + 200, y, "Late: Rs %s" % _money(r["late"]), 10, True, False, (0.72, 0.1, 0.1))
     if filt:
         y -= 13
@@ -725,10 +725,10 @@ def due_pdf(db, user, q="", late_only=False, plan=""):
         late = float(x["late"] or 0) > 0
         red = (0.72, 0.1, 0.1) if late else None
         vals = [str(i), x["name"], x["city"], x["phone"], _money(x["balance"]), _money(x["late"]) if late else "-",
-                str(x["days"]) if late else "-", (("Ho gaya" if x.get("ok") else "Baqi") if plan else (_dmy(x["last_paid"]) if x["last_paid"] else "-")), ""]
+                str(x["days"]) if late else "-", (("Done" if x.get("ok") else "Baqi") if plan else (_dmy(x["last_paid"]) if x["last_paid"] else "-")), ""]
         for (t, cx, w, right), v in zip(cols, vals):
             v = _pdf_fit(v, fs, w - 5)
-            P.text(cx + w - 3 if right else cx + 2, y, v, fs, t == "Bakaya (Rs)", right, red if t in ("Late (Rs)", "Din") else None)
+            P.text(cx + w - 3 if right else cx + 2, y, v, fs, t == "Balance (Rs)", right, red if t in ("Late (Rs)", "Days") else None)
         P.line(cols[-1][1] + 4, y - 3, R - 3, y - 3, 0.6, 0.4)       # a line to write the amount received
         y -= rh
     if y < 60:
@@ -739,7 +739,7 @@ def due_pdf(db, user, q="", late_only=False, plan=""):
     P.text(cols[4][1] + cols[4][2] - 3, y - 2, _money(r["total"]), 9, True, True)
     P.text(cols[5][1] + cols[5][2] - 3, y - 2, _money(r["late"]), 9, True, True, (0.72, 0.1, 0.1))
     if not rows:
-        P.text(L, y - 22, "Kisi se kuch lena baqi nahi.", 10)
+        P.text(L, y - 22, "Nobody owes anything.", 10)
     for k in range(len(P.pages)):                                   # the page numbers, once the count is known
         P.cur = P.pages[k]
         foot(k + 1, len(P.pages))
@@ -786,9 +786,9 @@ def receive(db, user, b):
     _mine_ok(db, user, p["id"])
     amt = to_paisa(b.get("amount") or 0)
     if amt <= 0:
-        raise ErpError("Raqam likhein")
+        raise ErpError("Write the amount")
     if amt > 50000000 * 100:
-        raise ErpError("Raqam bohat zyada hai")
+        raise ErpError("The amount is too large")
     mode = str(b.get("mode") or "cash")
     if mode == "cash" and any(x in WIDE for x in _parts(user.get("role"))):
         code = "1100"                                       # the owner / manager / accountant: straight into the office cash
@@ -798,7 +798,7 @@ def receive(db, user, b):
     else:
         a = db.execute("SELECT code FROM account WHERE code=? AND is_group=0 AND party_id IS NULL AND code LIKE '12__'", (mode,)).fetchone()
         if not a:
-            raise ErpError("Ye bank / JazzCash account nahi mila")
+            raise ErpError("This bank / mobile wallet account was not found")
         code = a[0]
     note = " ".join(str(b.get("note") or "").split())[:120]
     nar = "Recovery by %s%s" % (user["username"], (": " + note) if note else "")
@@ -813,16 +813,16 @@ def handover(db, user, b):
     from . import acct
     amt = to_paisa(b.get("amount") or 0)
     if amt <= 0:
-        raise ErpError("Raqam likhein")
+        raise ErpError("Write the amount")
     aid = _cash_acct(db, user["username"], make=False)
     if not aid:
-        raise ErpError("Aap ke paas recovery ka cash nahi hai")
+        raise ErpError("You have no recovery cash")
     have = _bal(db, aid)
     if amt > have:
-        raise ErpError("Aap ke paas sirf Rs %s hain (jo approve ho chuke)" % format(rs(have), ",.0f"))
+        raise ErpError("You only have Rs %s (already approved)" % format(rs(have), ",.0f"))
     to = str(b.get("to") or "1100")
     if to not in ("1100", "1105"):
-        raise ErpError("Cash in Hand ya Cash at Counter chunein")
+        raise ErpError("Choose Cash in Hand or Cash at Counter")
     jid = acct.post(db, user["username"], _today(), "JV", "Recovery cash handed over by %s" % user["username"],
                     [{"account": to, "debit": rs(amt), "memo": "Recovery cash from %s" % user["username"]},
                      {"account_id": aid, "credit": rs(amt), "memo": "Handed over at the shop"}])
@@ -935,8 +935,8 @@ self.addEventListener('fetch', function (e) {
   if (e.request.method !== 'GET' || e.request.mode !== 'navigate') return;
   e.respondWith(fetch(e.request).catch(function () {
     return new Response('<!doctype html><meta name=viewport content="width=device-width"><body style="font-family:sans-serif;padding:24px;text-align:center">' +
-      '<h2 style="color:#1e3a8a">Karvaan</h2><p>Internet nahi hai. Net aane par dobara kholein.</p><button onclick="location.reload()" ' +
-      'style="font-size:18px;padding:10px 20px">Dobara try karein</button></body>', {headers: {'Content-Type': 'text/html; charset=utf-8'}});
+      '<h2 style="color:#1e3a8a">Karvaan</h2><p>No internet. Open it again when the internet is back.</p><button onclick="location.reload()" ' +
+      'style="font-size:18px;padding:10px 20px">Try again</button></body>', {headers: {'Content-Type': 'text/html; charset=utf-8'}});
   }));
 });
 """
@@ -1124,7 +1124,7 @@ def _w_order_one(fn):
         res = fn(ctx)
         lim = limited(_db(), ctx.get("user")) if not ctx.get("approving") else None
         if lim is not None and isinstance(res, dict) and res.get("party_id") not in lim:
-            raise ErpError("Ye order aap ki party ka nahi hai")
+            raise ErpError("This order is not for your party")
         return res
     return w
 
@@ -1140,7 +1140,7 @@ def _w_order_new(fn):
                 except (TypeError, ValueError):
                     pid = 0
                 if pid not in lim:
-                    raise ErpError("Ye party aap ki list mein nahi hai. Owner se kahein ke party aap ke naam karein.")
+                    raise ErpError("This party is not in your list. Ask the owner to assign the party to you.")
         return fn(ctx)
     return w
 

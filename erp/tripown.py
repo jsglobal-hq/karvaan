@@ -1,7 +1,7 @@
 """v15y: mill direct trip with the customer's own vehicle; the trips list with customers and totals.
 Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md).
 
-- Vehicle "Party ki apni gaadi": the customer's own vehicle lifts the goods at the mill. It is a vehicle party named
+- Vehicle "Party's own vehicle": the customer's own vehicle lifts the goods at the mill. It is a vehicle party named
   PARTY KI APNI GAADI with trip freight 0, made the first time it is chosen, so the trip has no freight and nothing goes to any
   vehicle ledger. Its number (e.g. LES-1234) is kept on the trip (trip.vehicle_no) and shown on the trip and in the list.
 - Trips list: customer(s) of each trip, sale, weight, sold / left on the truck, transport and net profit, with totals; filter by
@@ -22,7 +22,7 @@ import datetime as dt
 from .db import ErpError, rs, qn, audit
 
 _G = {}
-OWN_NAME = "PARTY KI APNI GAADI"
+OWN_NAME = "PARTY'S OWN VEHICLE"
 
 
 def _db():

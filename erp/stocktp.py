@@ -193,10 +193,10 @@ def report_xlsx(db, godown_id=None, all_items=False, q="", barcode=""):
     wb = openpyxl.Workbook()
     ws = wb.active
     ws.title = "Stock TP analysis"
-    ws.append(["KARVAAN - STOCK TP ANALYSIS"])
+    ws.append([_company_name() + " - STOCK TP ANALYSIS"])
     ws.append(["Godown", R["godown"], "", "Made", R["at"].replace("T", " ")[:16]])
-    ws.append(["Purchase price = stock ki average cost (opening / purchase bills). TP 'bill' = item ki apni TP nahi, aakhri purchase bill ka rate."])
-    ws.append(["Prices wapas laane ke liye: Trade price / Retail price / Wholesale price badal kar yehi file 'Excel se prices' mein upload karein. ERP ID na badlein."])
+    ws.append(["Purchase price = the stock's average cost (opening / purchase bills). TP 'bill' = not the item's own TP, but the rate of the last purchase bill."])
+    ws.append(["To bring the prices back: change Trade price / Retail price / Wholesale price and upload this same file in 'Prices from Excel'. Do not change the ERP ID."])
     ws.append([])
     ws.append(HEAD)
     hr = ws.max_row
@@ -487,3 +487,15 @@ def install(g):
     except Exception:
         pass
     g["_v14l_stocktp"] = True
+
+
+def _company_name():
+    """The company name from Settings, in capitals, for report headings (Karvaan when none is set)."""
+    try:
+        from .db import setting as _s
+        import sys as _sys
+        _srv = _sys.modules.get("server") or _sys.modules.get("__main__")
+        _db = getattr(_srv, "DB", None)
+        return ((_s(_db, "company", "") if _db is not None else "") or "Karvaan").upper()
+    except Exception:
+        return "KARVAAN"
