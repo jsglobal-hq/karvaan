@@ -39,7 +39,7 @@
     if (!isAdm()) { m.innerHTML = '<h2>Bill edit</h2><div class="card"><div class="msg e">Only the admin can edit a bill.</div></div>'; return; }
     m.innerHTML = '<h2>Bill edit (number stays the same)</h2><div class="card"><div class="row">' +
       '<label>Sale bill number<input id="ien" placeholder="SI-S00729 ya SI-000179" style="width:200px" autocomplete="off"></label>' +
-      '<button type="button" id="ieg">Bill kholein</button></div>' +
+      '<button type="button" id="ieg">Open bill</button></div>' +
       '<p class="muted" style="margin:6px 0 0">Change the item, qty or rate, add / delete lines, then Save. The bill number, party, date, credit days and due date stay the same. ' +
       'The old version stays on record like a void bill.</p><div id="iebox"></div><div id="iem"></div></div>';
     $('ieg').onclick = function () { open($('ien').value); };
@@ -49,8 +49,8 @@
   function msg(t, ok) { var e = $('iem'); if (e) e.innerHTML = t ? '<div class="msg ' + (ok ? 'k' : 'e') + '">' + t + '</div>' : ''; }
 
   async function open(no) {
-    no = String(no || '').trim(); if (!no) return msg('Bill number likhein');
-    msg(''); $('iebox').innerHTML = '<p class="muted">Bill aa raha hai...</p>';
+    no = String(no || '').trim(); if (!no) return msg('Write the bill number');
+    msg(''); $('iebox').innerHTML = '<p class="muted">Loading the bill...</p>';
     try { if (typeof W.loadMasters === 'function' && !(W.ITEMS && W.ITEMS.length)) await W.loadMasters(); } catch (e) {}
     var r;
     try { r = await W.api('GET', (/^\d+$/.test(no) && no.length > 6 ? '/api/invedit/load?id=' : '/api/invedit/load?number=') + encodeURIComponent(no), null, null, null, true); }
@@ -69,15 +69,15 @@
     E.rows.forEach(function (x, i) {
       var o = x.o, ch = o && (String(o.item_id) !== String(x.item_id) || n0(o.qty) !== n0(x.qty) || n0(o.rate) !== n0(x.rate));
       h += '<tr class="' + (!o ? 'nw' : ch ? 'ch' : '') + '"><td>' + (i + 1) + '</td><td>' + W.itemPick(x.item_id, 'iePick(' + i + ',this)') +
-        (o && String(o.item_id) !== String(x.item_id) ? '<span class="ie-old">pehle: ' + esc(o.item) + '</span>' : '') + '</td>' +
-        '<td class="r"><input class="n" type="number" step="any" min="0" data-i="' + i + '" data-k="qty" value="' + esc(x.qty) + '">' + (o && n0(o.qty) !== n0(x.qty) ? '<span class="ie-old">pehle ' + o.qty + '</span>' : '') + '</td>' +
-        '<td class="r"><input class="n" type="number" step="any" min="0" data-i="' + i + '" data-k="rate" value="' + esc(x.rate) + '">' + (o && n0(o.rate) !== n0(x.rate) ? '<span class="ie-old">pehle ' + f2(o.rate) + '</span>' : '') + '</td>' +
+        (o && String(o.item_id) !== String(x.item_id) ? '<span class="ie-old">was: ' + esc(o.item) + '</span>' : '') + '</td>' +
+        '<td class="r"><input class="n" type="number" step="any" min="0" data-i="' + i + '" data-k="qty" value="' + esc(x.qty) + '">' + (o && n0(o.qty) !== n0(x.qty) ? '<span class="ie-old">was ' + o.qty + '</span>' : '') + '</td>' +
+        '<td class="r"><input class="n" type="number" step="any" min="0" data-i="' + i + '" data-k="rate" value="' + esc(x.rate) + '">' + (o && n0(o.rate) !== n0(x.rate) ? '<span class="ie-old">was ' + f2(o.rate) + '</span>' : '') + '</td>' +
         '<td class="r" id="iea' + i + '">' + f2(n0(x.qty) * n0(x.rate)) + '</td><td><a class="l" title="Line hatayein" onclick="ieDel(' + i + ')">&times;</a></td></tr>';
     });
     h += '</table><div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ieadd">+ Line</button></div>' +
-      '<div class="ie-sum"><span>Pehle total <b>' + f2(r.total) + '</b></span><span>Naya total <b id="ietot"></b></span><span>Farq <b id="iedif"></b></span></div>' +
-      '<div class="row"><label style="flex:1">Wajah (record ke liye)<input id="iewhy" placeholder="misal: Mezan oil ka rate 550"></label></div>' +
-      '<div class="row" style="margin-top:8px"><button type="button" id="iesave">Bill update karein (number wahi)</button></div>';
+      '<div class="ie-sum"><span>Old total <b>' + f2(r.total) + '</b></span><span>New total <b id="ietot"></b></span><span>Difference <b id="iedif"></b></span></div>' +
+      '<div class="row"><label style="flex:1">Reason (for the record)<input id="iewhy" placeholder="e.g. cooking oil rate is 55.00"></label></div>' +
+      '<div class="row" style="margin-top:8px"><button type="button" id="iesave">Update the bill (same number)</button></div>';
     b.innerHTML = h;
     Array.prototype.forEach.call(b.querySelectorAll('input.n'), function (e) {
       e.oninput = function () { var x = E.rows[+e.getAttribute('data-i')]; x[e.getAttribute('data-k')] = e.value; $('iea' + e.getAttribute('data-i')).textContent = f2(n0(x.qty) * n0(x.rate)); tot(); };
@@ -93,7 +93,7 @@
   }
   W.iePick = function (i, el) {
     var it = W.findItem(el.value), x = E.rows[i]; if (!x) return;
-    if (!it) { if (el.value.trim()) msg('Is naam ka ek item nahi mila: "' + esc(el.value) + '". Type a little more or choose from the list.'); return; }
+    if (!it) { if (el.value.trim()) msg('No single item found with this name: "' + esc(el.value) + '". Type a little more or choose from the list.'); return; }
     x.item_id = it.id;
     if (!x.rate && it.sale_price) x.rate = String(it.sale_price);
     msg(''); draw();

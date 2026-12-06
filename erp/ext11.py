@@ -549,7 +549,7 @@ def _money(x):
 def print_po(db, pid, auto=False):
     from .purchase import words
     v = get_po(db, pid)
-    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "Karachi")); ph = e(setting(db, "phone", ""))
+    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "")); ph = e(setting(db, "phone", ""))
     rows = "".join(f"<tr><td class='c'>{i}</td><td>{e(l['barcode'] or '')}</td><td>{e(l['item'])}</td><td>{e(l['unit'])}</td><td class='r'>{l['qty']:g}</td>"
                    f"<td class='r'>{_money(l['rate'])}</td><td class='r'>{_money(l['amount'])}</td></tr>" for i, l in enumerate(v["lines"], 1))
     css = ("body{font-family:'Segoe UI',Arial,sans-serif;color:#1b2430;margin:0;font-size:13px}.page{max-width:820px;margin:18px auto;padding:0 16px}"

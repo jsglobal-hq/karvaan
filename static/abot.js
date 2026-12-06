@@ -104,26 +104,26 @@
     h += '<div class="card"><h3>Is phone / computer pe notifications</h3><p>' + (mine ? '<span class="ok">are ON.</span> Your work and important news will come here.' :
       '<span class="bad">are OFF.</span> Turn them on to hear about work at once.') + '</p><div class="row">' +
       (mine ? '<button type="button" class="sec2" id="ab-off">Turn off on this phone</button>' : '<button type="button" id="ab-on">Turn on notifications</button>') +
-      '<button type="button" class="sec2" id="ab-test">Test bhejein</button></div><div id="ab-pm" class="muted" style="margin-top:6px"></div>';
-    if (ME2.subs.length) h += '<p class="muted" style="margin-top:8px">Aap ke devices: ' + ME2.subs.map(function (x) {
-      return esc(x.device || 'device') + ' (' + esc(x.made_at) + ')' + (s && x.endpoint === s.endpoint ? ' - ye wala' : '');
+      '<button type="button" class="sec2" id="ab-test">Send a test</button></div><div id="ab-pm" class="muted" style="margin-top:6px"></div>';
+    if (ME2.subs.length) h += '<p class="muted" style="margin-top:8px">Your devices: ' + ME2.subs.map(function (x) {
+      return esc(x.device || 'device') + ' (' + esc(x.made_at) + ')' + (s && x.endpoint === s.endpoint ? ' - this one' : '');
     }).join(', ') + '</p>';
     if (isIOS() && !standalone()) h += '<p class="muted">iPhone: first Safari > Share > "Add to Home Screen", then turn it on from the app on the home screen.</p>';
     h += '</div>';
     if (ME2.tg_on || ME2.tg.length) {
-      h += '<div class="card"><h3>Telegram</h3>' + (ME2.tg.length ? '<p><span class="ok">Juda hua</span>: ' + ME2.tg.map(function (x) { return esc(x.name || x.chat); }).join(', ') +
-        '</p><button type="button" class="sec2" id="ab-tgx">Telegram hatayein</button>' : '<p>Telegram pe bhi messages chahiye to jodein (phone pe Telegram chalna chahiye).</p>' +
+      h += '<div class="card"><h3>Telegram</h3>' + (ME2.tg.length ? '<p><span class="ok">Connected</span>: ' + ME2.tg.map(function (x) { return esc(x.name || x.chat); }).join(', ') +
+        '</p><button type="button" class="sec2" id="ab-tgx">Telegram hatayein</button>' : '<p>Want the messages on Telegram too? Connect it (Telegram must be on your phone).</p>' +
         '<button type="button" id="ab-tg">Telegram jodein</button><div id="ab-tgl" style="margin-top:8px"></div>') + '</div>';
     }
-    if (ME2.wa.length) h += '<div class="card"><h3>WhatsApp</h3><p>Messages WhatsApp pe bhi jaate hain: ' + ME2.wa.map(esc).join(', ') + '</p></div>';
+    if (ME2.wa.length) h += '<div class="card"><h3>WhatsApp</h3><p>Messages also go on WhatsApp to: ' + ME2.wa.map(esc).join(', ') + '</p></div>';
     var P = ME2.prefs;
-    h += '<div class="card"><h3>Kya kya bhejein</h3>' +
+    h += '<div class="card"><h3>What to send</h3>' +
       '<label class="ck"><input type="checkbox" data-p="morning"' + (P.morning ? ' checked' : '') + '> Morning: today\'s work (and the recovery list)</label>' +
       (ME2.boss ? '<label class="ck"><input type="checkbox" data-p="hourly"' + (P.hourly ? ' checked' : '') + '> Hourly summary and the night report</label>' : '') +
-      '<label class="ck"><input type="checkbox" data-p="alerts"' + (P.alerts ? ' checked' : '') + '> Foran alerts (naya kaam, approval, ghaltiyan)</label>' +
-      ((ME2.wa.length || ME2.tg.length) ? '<label class="ck"><input type="checkbox" data-p="push_too"' + (P.push_too ? ' checked' : '') + '> WhatsApp / Telegram ke saath app notification bhi</label>' : '') +
+      '<label class="ck"><input type="checkbox" data-p="alerts"' + (P.alerts ? ' checked' : '') + '> Instant alerts (new work, approvals, mistakes)</label>' +
+      ((ME2.wa.length || ME2.tg.length) ? '<label class="ck"><input type="checkbox" data-p="push_too"' + (P.push_too ? ' checked' : '') + '> App notification too, with WhatsApp / Telegram</label>' : '') +
       '<div id="ab-pp" class="muted"></div></div>';
-    h += '<div class="card"><h3>Bot se poochein</h3><div class="row">' + ME2.quick.map(function (q) { return '<button type="button" class="qb" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
+    h += '<div class="card"><h3>Ask the bot</h3><div class="row">' + ME2.quick.map(function (q) { return '<button type="button" class="qb" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
       '</div><div class="row" style="margin-top:8px"><input id="ab-q" placeholder="e.g.: Naeem\'s ledger, how much oil is there, what did the store do today, which slips are pending" style="flex:1;min-width:200px"><button type="button" id="ab-ask">Ask</button></div>' +
       '<div id="ab-ans"></div><details style="margin-top:6px"><summary class="muted">What you can ask</summary><pre class="muted" style="white-space:pre-wrap">' + esc(ME2.help) + '</pre></details></div>';
     h += '<div class="card"><h3>Bot ke messages</h3><div id="ab-in" class="msgs"><p class="muted">Loading...</p></div></div>';
@@ -142,7 +142,7 @@
     };
     if ($('ab-tg')) $('ab-tg').onclick = async function () {
       try { var r = await api('POST', '/api/abot/tglink', {});
-        $('ab-tgl').innerHTML = '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" style="font-weight:700">Telegram kholein aur Start dabayein</a>' +
+        $('ab-tgl').innerHTML = '<a href="' + esc(r.link) + '" target="_blank" rel="noopener" style="font-weight:700">Open Telegram and press Start</a>' +
           '<p class="muted">This link works for 1 hour. After pressing Start, open this screen again.</p>';
       } catch (e) { $('ab-tgl').innerHTML = '<span class="bad">' + esc(e.message) + '</span>'; }
     };
@@ -190,7 +190,7 @@
       var r = await api('GET', '/api/abot/inbox');
       $('ab-in').innerHTML = r.rows.length ? r.rows.map(function (m) {
         return '<div class="m ' + esc(m.kind) + '"><b>' + esc(m.title) + '</b><span class="t">' + esc(m.at) + '</span>' + (m.body ? '<pre>' + esc(m.body) + '</pre>' : '') +
-          (m.go && m.go !== 'abot' ? '<a href="javascript:void 0" data-go="' + esc(m.go) + '" data-arg="' + esc(m.arg || '') + '" style="font-size:13px">Kholein</a>' : '') + '</div>';
+          (m.go && m.go !== 'abot' ? '<a href="javascript:void 0" data-go="' + esc(m.go) + '" data-arg="' + esc(m.arg || '') + '" style="font-size:13px">Open</a>' : '') + '</div>';
       }).join('') : '<p class="muted">No messages yet.</p>';
       wireGo($('ab-in'));
     } catch (e) { $('ab-in').innerHTML = '<p class="bad">' + esc(e.message) + '</p>'; }
@@ -201,7 +201,7 @@
     var A = await api('GET', '/api/abot/admin'), c = A.cfg, rt = c.report_to;
     var eff = Array.isArray(rt) ? rt : A.users.filter(function (u) { return u.boss; }).map(function (u) { return u.username; });
     function inp(k, label, type, extra) { return '<label>' + esc(label) + '<input data-k="' + k + '" type="' + (type || 'text') + '" value="' + esc(c[k] == null ? '' : c[k]) + '"' + (extra || '') + '></label>'; }
-    function sec(k, label, isSet) { return '<label>' + esc(label) + '<input data-s="' + k + '" type="password" autocomplete="new-password" placeholder="' + (isSet ? 'saved (khali chhorein to wahi rahega)' : '') + '"></label>'; }
+    function sec(k, label, isSet) { return '<label>' + esc(label) + '<input data-s="' + k + '" type="password" autocomplete="new-password" placeholder="' + (isSet ? 'saved (leave empty to keep it)' : '') + '"></label>'; }
     var h = '<h3>Bot settings (admin)</h3>';
     h += '<p>Bot ka pump: ' + (A.pump.ok ? '<span class="ok">running</span>' : '<span class="bad">not running</span>') + (A.pump.seen ? ' (aakhri: ' + esc(A.pump.seen) + ')' : '') +
       ' &nbsp; Shop server: ' + esc(A.shop) + '</p>';
@@ -210,33 +210,33 @@
     if (A.job_error) h += '<p class="muted">Aakhri job error: ' + esc(A.job_error) + '</p>';
     h += '<h4>Waqt</h4><div class="grid">' + inp('open', 'Dukan khulti', 'time') + inp('close', 'Dukan band', 'time') + inp('morning', 'Subah ka message', 'time') +
       inp('night', 'Raat ki report', 'time') + inp('audit_min', 'Audit har (minute)', 'number', ' min="3" max="120"') + inp('down_min', 'Shop server band alert (minute)', 'number', ' min="3" max="240"') +
-      '</div><label class="ck"><input type="checkbox" data-k="hourly"' + (c.hourly ? ' checked' : '') + '> Har ghante ka hisaab bhejein</label>';
+      '</div><label class="ck"><input type="checkbox" data-k="hourly"' + (c.hourly ? ' checked' : '') + '> Send an hourly summary</label>';
     h += '<h4>Who gets the owner\'s reports (audit, accounts, alerts)</h4><div class="rtl">' + A.users.map(function (u) {
       return '<label class="ck"><input type="checkbox" data-rt="' + esc(u.username) + '"' + (eff.indexOf(u.username) >= 0 ? ' checked' : '') + '> <b>' + esc(u.name) +
         '</b> <span class="r">' + esc(String(u.role).split('+').slice(0, 2).join('+') + (String(u.role).split('+').length > 2 ? '+...' : '')) + (u.devices ? ', ' + u.devices + ' device' : '') + '</span></label>';
     }).join('') + '</div>';
     var U = A.ai_usage || {}, ud = U.day || {}, um = U.month || {};
-    h += '<h4>AI (har sawal samajhne wala bot)</h4><label class="ck"><input type="checkbox" data-k="ai_on"' + (c.ai_on ? ' checked' : '') + '> AI chalu</label><div class="grid">' +
+    h += '<h4>AI (a bot that understands any question)</h4><label class="ck"><input type="checkbox" data-k="ai_on"' + (c.ai_on ? ' checked' : '') + '> AI on</label><div class="grid">' +
       sec('ai_key', 'Anthropic API key (console.anthropic.com)', c.ai_key_set) + inp('ai_model', 'Model') + inp('ai_daily', 'Most questions per day', 'number', ' min="10" max="5000"') +
       inp('slip_late_h', 'Slip itne ghante bina bill ho to alert', 'number', ' min="1" max="72"') + '</div>' +
       '<p class="muted">24 ghante: ' + (ud.questions || 0) + ' sawal, taqreeban $' + (ud.usd || 0) + ' &nbsp; 30 din: ' + (um.questions || 0) + ' sawal, taqreeban $' + (um.usd || 0) + '</p>' +
       (A.ai_error ? '<p class="bad">AI error: ' + esc(A.ai_error) + '</p>' : '') +
       (!c.ai_key_set ? '<p class="muted">Even without a key the bot understands commands and party / item names.</p>' : '');
-    h += '<h4>Telegram</h4><label class="ck"><input type="checkbox" data-k="tg_on"' + (c.tg_on ? ' checked' : '') + '> Telegram chalu</label><div class="grid">' +
-      inp('tg_bot', 'Bot ka username (jaise SamAuditBot)') + sec('tg_token', 'Bot token (BotFather)', c.tg_token_set) + '</div>' +
-      '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ab-tgh">Telegram webhook set karein</button><span class="muted">' + esc(A.tg_hook || '') + '</span></div>' +
+    h += '<h4>Telegram</h4><label class="ck"><input type="checkbox" data-k="tg_on"' + (c.tg_on ? ' checked' : '') + '> Telegram on</label><div class="grid">' +
+      inp('tg_bot', 'Bot username (e.g. MyShopAuditBot)') + sec('tg_token', 'Bot token (BotFather)', c.tg_token_set) + '</div>' +
+      '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ab-tgh">Set the Telegram webhook</button><span class="muted">' + esc(A.tg_hook || '') + '</span></div>' +
       (A.tg_error ? '<p class="bad">Telegram error: ' + esc(A.tg_error) + '</p>' : '') +
       (A.tg_chats.length ? '<p class="muted">Jude hue: ' + A.tg_chats.map(function (x) { return esc(x.username) + ' (' + esc(x.name) + ')'; }).join(', ') + '</p>' : '');
-    h += '<details class="wa"' + (c.wa_on ? ' open' : '') + '><summary>WhatsApp (Meta Cloud API) - zaroorat ho to</summary><label class="ck"><input type="checkbox" data-k="wa_on"' + (c.wa_on ? ' checked' : '') + '> WhatsApp chalu</label><div class="grid">' +
+    h += '<details class="wa"' + (c.wa_on ? ' open' : '') + '><summary>WhatsApp (Meta Cloud API) - zaroorat ho to</summary><label class="ck"><input type="checkbox" data-k="wa_on"' + (c.wa_on ? ' checked' : '') + '> WhatsApp on</label><div class="grid">' +
       inp('wa_phone_id', 'Phone number ID') + sec('wa_token', 'Access token', c.wa_token_set) + sec('wa_app_secret', 'App secret', c.wa_app_secret_set) +
-      inp('wa_tpl', 'Template ka naam') + inp('wa_lang', 'Template language') + inp('wa_ver', 'API version') + '</div>' +
+      inp('wa_tpl', 'Template name') + inp('wa_lang', 'Template language') + inp('wa_ver', 'API version') + '</div>' +
       '<p class="muted">Webhook URL: <b>' + esc(A.webhook) + '</b> &nbsp; Verify token: <b>' + esc(A.verify) + '</b></p>' +
       '<table id="ab-wan"><tr><th>WhatsApp number (923001234567)</th><th>ERP user</th><th>Aakhri message</th><th></th></tr>' +
       A.wa_numbers.map(function (w) { return waRow(w.phone, w.username, w.last_in, A.users); }).join('') + '</table>' +
       '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ab-waadd">+ Number</button><input id="ab-wat" placeholder="test number"><button type="button" class="sec2" id="ab-watb">Test WhatsApp</button></div>' +
       (A.wa_error ? '<p class="bad">WhatsApp error: ' + esc(A.wa_error) + '</p>' : '') + '</details>';
-    h += '<div class="row" style="margin-top:12px"><button type="button" id="ab-save">Settings save karein</button><span id="ab-sm" class="muted"></span></div>';
-    if (A.errors.length) h += '<h4>Aakhri na pohnche messages</h4><table><tr><th>Waqt</th><th>Kis ko</th><th>Kahan</th><th>Message</th><th>Wajah</th></tr>' + A.errors.map(function (e) {
+    h += '<div class="row" style="margin-top:12px"><button type="button" id="ab-save">Save settings</button><span id="ab-sm" class="muted"></span></div>';
+    if (A.errors.length) h += '<h4>Last messages that did not arrive</h4><table><tr><th>Time</th><th>To</th><th>Where</th><th>Message</th><th>Reason</th></tr>' + A.errors.map(function (e) {
       return '<tr><td>' + esc(e.at) + '</td><td>' + esc(e.to) + '</td><td>' + esc(e.channel) + '</td><td>' + esc(e.title) + '</td><td>' + esc(e.err) + '</td></tr>';
     }).join('') + '</table>';
     $('ab-adm').innerHTML = h;
@@ -254,11 +254,11 @@
       try { await api('POST', '/api/abot/admin', b); $('ab-sm').textContent = 'Saved.'; admin(); } catch (e) { $('ab-sm').textContent = e.message; }
     };
     $('ab-watb').onclick = async function () {
-      try { await api('POST', '/api/abot/admin/wa-test', {phone: $('ab-wat').value}); $('ab-sm').textContent = 'WhatsApp test bhej diya. Thodi der mein yahan error ya phone pe message dekhein.'; }
+      try { await api('POST', '/api/abot/admin/wa-test', {phone: $('ab-wat').value}); $('ab-sm').textContent = 'WhatsApp test sent. In a moment, look here for an error or on the phone for the message.'; }
       catch (e) { $('ab-sm').textContent = e.message; }
     };
     $('ab-tgh').onclick = async function () {
-      try { await api('POST', '/api/abot/admin/tg-hook', {}); $('ab-sm').textContent = 'Telegram ko bata diya. 10 second baad ye screen dobara kholein.'; }
+      try { await api('POST', '/api/abot/admin/tg-hook', {}); $('ab-sm').textContent = 'Telegram is told. Open this screen again after 10 seconds.'; }
       catch (e) { $('ab-sm').textContent = e.message; }
     };
   }

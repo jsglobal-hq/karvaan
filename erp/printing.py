@@ -18,7 +18,7 @@ def fm(x):
     return f"{x:,.2f}".rstrip("0").rstrip(".") if isinstance(x, float) else f"{x:,}"
 
 def _head(db, title, number, date):
-    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "Karachi")); ph = e(setting(db, "phone", ""))
+    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "")); ph = e(setting(db, "phone", ""))
     return (f"<div class='top'><div><div class='co'>{co}</div><div class='sub'>{ad}{' &middot; ' + ph if ph else ''}</div></div>"
             f"<div class='doc'><b>{e(title)}</b>{e(number)}<br>Date {e(date)}</div></div>")
 
@@ -130,7 +130,7 @@ def receipt(db, iid, auto=False, cash=None):
     h = (f"<!doctype html><html><head><meta charset='utf-8'><title>Receipt</title><style>body{{font-family:Arial,sans-serif;width:72mm;margin:0 auto;font-size:12px;color:#000}}"
          f"h1{{font-size:16px;text-align:center;margin:4px 0}}.c{{text-align:center}}table{{width:100%;border-collapse:collapse}}td{{padding:2px 0;vertical-align:top}}.r{{text-align:right}}"
          f".t td{{border-top:1px dashed #000;font-weight:700;font-size:14px}}@page{{size:80mm auto;margin:3mm}}</style></head><body><h1>{co}</h1>"
-         f"<div class='c'>{e(setting(db, 'address', 'Karachi'))} {e(setting(db, 'phone', ''))}</div><div class='c'>Bill {e(v['number'])} &middot; {e(v['date'])} &middot; {e(v['by'])}</div><table>")
+         f"<div class='c'>{e(setting(db, 'address', ''))} {e(setting(db, 'phone', ''))}</div><div class='c'>Bill {e(v['number'])} &middot; {e(v['date'])} &middot; {e(v['by'])}</div><table>")
     for l in v["lines"]:
         h += f"<tr><td colspan='2'>{e(l['item'])}</td></tr><tr><td>{fm(l['qty'])} x {fm(l['rate'])}</td><td class='r'>{fm(l['amount'])}</td></tr>"
     h += f"<tr class='t'><td>Total</td><td class='r'>Rs {fm(v['total'])}</td></tr>"

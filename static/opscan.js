@@ -96,21 +96,21 @@
     S.cur = { a: a, code: code || a.barcode };
     if (quick()) { $('auqty').value = '1'; return commit(); }
     beep(true);
-    flash('unk', '<b>' + E(a.name) + '</b>' + grid(a, S.cur.code, 'Abhi tak <b>' + fm(a.total) + '</b>') +
-      (a.pack_g && a.pack_qty ? '<div style="margin:4px 0"><b>Is barcode par ' + E(a.pack_label) + '</b> (1 scan = ' + E(a.pack_kg) + ' ' + E(a.pack_unit || 'PCS') + '). In Qty write <b>how many cartons</b>; ' +
-        'total ' + E(a.pack_unit || 'PCS') + ' mein judega.</div>' :                                        // v15r: extra barcode with its own qty
-       a.pack_g ? '<div style="margin:4px 0"><b>' + E(a.pack_label) + ' ka packet</b> (1 packet = ' + E(a.pack_kg) + ' KG). In Qty write <b>how many packets</b>; ' +
-        'total KG mein judega.</div>' : '') +
-      'Now write the <b>Qty</b> and press Enter' + (priceOn() && a.item_id ? ', then <b>purchase, retail, wholesale</b> (Enter = next box)' : '') + ' (Esc = chhor dein).');
+    flash('unk', '<b>' + E(a.name) + '</b>' + grid(a, S.cur.code, 'So far <b>' + fm(a.total) + '</b>') +
+      (a.pack_g && a.pack_qty ? '<div style="margin:4px 0"><b>This barcode is ' + E(a.pack_label) + '</b> (1 scan = ' + E(a.pack_kg) + ' ' + E(a.pack_unit || 'PCS') + '). In Qty write <b>how many cartons</b>; ' +
+        'total ' + E(a.pack_unit || 'PCS') + ' is added up.</div>' :                                        // v15r: extra barcode with its own qty
+       a.pack_g ? '<div style="margin:4px 0"><b>' + E(a.pack_label) + ' packet</b> (1 packet = ' + E(a.pack_kg) + ' KG). In Qty write <b>how many packets</b>; ' +
+        'the total KG is added up.</div>' : '') +
+      'Now write the <b>Qty</b> and press Enter' + (priceOn() && a.item_id ? ', then <b>purchase, retail, wholesale</b> (Enter = next box)' : '') + ' (Esc = skip).');
     if (priceOn()) wirePrice(a.item_id ? a : null, false);
     var q = $('auqty'); q.value = ''; q.focus();
   }
   function choose(code, list) {
     S.cur = null;
     S.choice = { code: code, list: list, html: list.map(function (a, i) {
-      return '<div class="hit" data-i="' + i + '"><b>' + (i + 1) + '.</b> <b>' + E(a.name) + '</b><br>' + prices(a) + '<span class="pr">Abhi tak: ' + fm(a.total) + '</span></div>';
+      return '<div class="hit" data-i="' + i + '"><b>' + (i + 1) + '.</b> <b>' + E(a.name) + '</b><br>' + prices(a) + '<span class="pr">So far: ' + fm(a.total) + '</span></div>';
     }).join('') };
-    flash('unk', '<b>Barcode ' + E(code) + ' ' + list.length + ' items par hai.</b> Sahi item ka number (1, 2) likh kar Enter dabayein, ya item par tap karein. ' +
+    flash('unk', '<b>Barcode ' + E(code) + ' ' + list.length + ' items.</b> Type the number of the right item (1, 2) and press Enter, or tap the item. ' +
       'Then write the qty.' + S.choice.html);
     wireChoice(); refocus();
   }
@@ -188,7 +188,7 @@
           if (id === 'aqp') { await W.api('POST', '/api/saudit/price', { aitem_id: r.id, kind: 'purchase', value: v }); say('k', 'Purchase price save: Rs ' + E(v)); }
           else {
             var x = await W.api('POST', '/api/saudit/rate', { aitem_id: r.id, kind: id === 'aqr' ? 'retail' : 'wholesale', value: v });
-            say(x.warning ? 'e' : 'k', (id === 'aqr' ? 'Retail' : 'Wholesale') + ' price lag gayi (POS par bhi): Rs ' + fm(x.value) + (x.warning ? '. <b>Note:</b> this is below the purchase price.' : ''));
+            say(x.warning ? 'e' : 'k', (id === 'aqr' ? 'Retail' : 'Wholesale') + ' price applied (on the POS too): Rs ' + fm(x.value) + (x.warning ? '. <b>Note:</b> this is below the purchase price.' : ''));
           }
           was = v; later();
           var gb = D.querySelectorAll('#auflash .sgrid > div > b'), gi = { aqp: 2, aqr: 3, aqw: 4 }[id]; if (gb[gi]) gb[gi].textContent = fm(v);   // the boxes above show the new price
@@ -215,7 +215,7 @@
       var r = await W.api('GET', '/api/saudit/find?session=' + S.sid + '&q=' + encodeURIComponent(v), null, null, null, 1);
       if (($('aufind').value || '').trim() !== v) return;
       h.innerHTML = r.items.map(function (a, i) {
-        return '<div class="hit" data-i="' + i + '"><b>' + E(a.name) + '</b> <span class="muted">' + E(a.barcode) + '</span><br>' + prices(a) + '<span class="pr">Abhi tak: ' + fm(a.total) + '</span></div>';
+        return '<div class="hit" data-i="' + i + '"><b>' + E(a.name) + '</b> <span class="muted">' + E(a.barcode) + '</span><br>' + prices(a) + '<span class="pr">So far: ' + fm(a.total) + '</span></div>';
       }).join('') || '<p class="muted">Nothing found.</p>';
       h.querySelectorAll('.hit').forEach(function (d) {
         d.onclick = function () { if (!isOpen()) return; var a = r.items[+d.getAttribute('data-i')]; h.innerHTML = ''; $('aufind').value = ''; ready(a, S.pending || a.barcode); S.pending = null; };
@@ -265,15 +265,15 @@
     $('austat').innerHTML = '<span class="tag ' + s.status + '">' + ({ open: 'Running', done: 'Complete', posted: 'Posted to the opening stock: ' + E(s.posted) })[s.status] + '</span> &nbsp; ' +
       E(s.godown) + ' &middot; shuru ' + E((s.started_at || '').replace('T', ' ').slice(0, 16)) + ' (' + E(s.started_by) + ')';
     $('autot').innerHTML = '<b>' + T.items + '</b> items &middot; qty <b>' + fm(T.qty) + '</b> &middot; purchase value <b>Rs ' + fm(T.purchase_value) + '</b> &middot; sale value <b>Rs ' + fm(T.sale_value) + '</b>' +
-      (T.no_purchase ? ' &middot; <span style="color:#b45309">' + T.no_purchase + ' items ki purchase price nahi</span>' : '') +
-      (T.no_retail ? ' &middot; <span style="color:#b45309">' + T.no_retail + ' ki retail price nahi</span>' : '') +
-      (T.no_wholesale ? ' &middot; <span style="color:#b45309">' + T.no_wholesale + ' ki wholesale price nahi</span>' : '') +
-      (T.below ? ' &middot; <span style="color:#b91c1c">' + T.below + ' ki sale price purchase se kam</span>' : '') +
+      (T.no_purchase ? ' &middot; <span style="color:#b45309">' + T.no_purchase + ' items have no purchase price</span>' : '') +
+      (T.no_retail ? ' &middot; <span style="color:#b45309">' + T.no_retail + ' have no retail price</span>' : '') +
+      (T.no_wholesale ? ' &middot; <span style="color:#b45309">' + T.no_wholesale + ' have no wholesale price</span>' : '') +
+      (T.below ? ' &middot; <span style="color:#b91c1c">' + T.below + ' sell below the purchase price</span>' : '') +
       (Object.keys(S.rep.people).length ? '<br><span class="muted">Kis ne kitni entries: ' + Object.keys(S.rep.people).map(function (p) { return E(p) + ' ' + S.rep.people[p].entries; }).join(', ') + '</span>' : '');
     $('auscan').style.display = isOpen() ? '' : 'none';
     var o = $('auown'); if (!o) return;
-    o.innerHTML = (s.status === 'open' ? '<button id="audone" class="sec2">Audit complete karein</button>' : '') +
-      (s.status === 'done' ? '<button id="aureopen" class="sec2">Dobara kholein</button> <label style="display:inline-block">Opening date <input id="aud8" type="date" value="' + W.today() + '"></label> ' +
+    o.innerHTML = (s.status === 'open' ? '<button id="audone" class="sec2">Complete the audit</button>' : '') +
+      (s.status === 'done' ? '<button id="aureopen" class="sec2">Open again</button> <label style="display:inline-block">Opening date <input id="aud8" type="date" value="' + W.today() + '"></label> ' +
         '<button id="aupc" class="sec2">Check (opening stock)</button> <button id="aupb" disabled>Post as opening stock</button>' : '') + '<div id="aupm"></div>';
     if ($('audone')) $('audone').onclick = function () { status('done'); };
     if ($('aureopen')) $('aureopen').onclick = function () { status('open'); };
@@ -322,7 +322,7 @@
           else {
             var r = await W.api('POST', '/api/saudit/rate', { aitem_id: id, kind: k === 'r' ? 'retail' : 'wholesale', value: i.value });
             i.classList.toggle('lo', !!r.warning);
-            rmsg(r.warning ? 'e' : 'k', (k === 'r' ? 'Retail' : 'Wholesale') + ' price lag gayi (POS par bhi): ' + E(x.name) + ' Rs ' + fm(r.value) + (r.warning ? '. <b>Dhyan:</b> ye purchase price se kam hai; opening stock post hone ke baad POS is rate par nahi bechega.' : ''));
+            rmsg(r.warning ? 'e' : 'k', (k === 'r' ? 'Retail' : 'Wholesale') + ' price applied (on the POS too): ' + E(x.name) + ' Rs ' + fm(r.value) + (r.warning ? '. <b>Note:</b> this is below the purchase price; after the opening stock is posted the POS will not sell at this rate.' : ''));
           }
           later();
         } catch (e) { rmsg('e', E(e.message)); }
@@ -337,8 +337,8 @@
     try {
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/saudit/' + S.sid + '/prices' + (dry ? '?dry=1' : ''), null, buf, f.name);
-      var li = function (a, more) { return a.map(E).join('<br>') + (more ? '<br>... aur ' + more : ''); };
-      m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
+      var li = function (a, more) { return a.map(E).join('<br>') + (more ? '<br>... and ' + more : ''); };
+      m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (nothing is saved yet):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
         r.rows + ' items in the sheet. Will change: purchase ' + r.purchase + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
         (r.errors.length ? '<br><b>Mistakes (fix them in Excel first, nothing will be saved):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
         (r.warnings.length ? '<div class="msg e"><b>Sale price below purchase</b> (it will be saved, but after the opening stock the POS will not sell at this rate):<br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
@@ -369,7 +369,7 @@
     if (S.sid && r.sessions.some(function (s) { return s.id === S.sid; })) sel.value = S.sid;
     else { S.sid = r.sessions.length ? r.sessions[0].id : null; }
     $('aubody').style.display = S.sid ? '' : 'none';
-    $('ausize').innerHTML = 'Audit list mein <b>' + r.list_size + '</b> items' + (r.list_size ? '' : ' (import the Excel list first)');
+    $('ausize').innerHTML = 'The audit list has <b>' + r.list_size + '</b> items' + (r.list_size ? '' : ' (import the Excel list first)');
     return r;
   }
   async function newAudit() {
@@ -390,8 +390,8 @@
         'Purchase price: ' + r.with_purchase + ', sale price: ' + r.with_sale + ', bina barcode: ' + r.without_barcode + '. ' +
         'Audit list: ' + r.audit_new + ' naye, ' + r.audit_updated + ' update.' +
         (r.shared_barcodes ? '<br>' + r.shared_barcodes + ' barcodes are on two items (you will be asked when scanning): ' + E(r.shared_list.slice(0, 12).join(', ')) + (r.shared_barcodes > 12 ? ' ...' : '') : '') +
-        (e ? '<br><b>ERP items:</b> barcode se mile ' + e.linked_barcode + ', naam se mile ' + e.linked_name + ', naye barcode lage ' + e.barcode_added +
-          ', sale price badli ' + e.price_changed + ', <b>naye items banenge ' + e.new_items + '</b>' : '<br>ERP items nahi badle.') + '</div>' +
+        (e ? '<br><b>ERP items:</b> found by barcode ' + e.linked_barcode + ', found by name ' + e.linked_name + ', new barcodes added ' + e.barcode_added +
+          ', sale price changed ' + e.price_changed + ', <b>new items to create ' + e.new_items + '</b>' : '<br>ERP items are not changed.') + '</div>' +
         (e && s.price_changed && s.price_changed.length ? '<details><summary>Sale price badalne ki misaalein</summary>' + s.price_changed.map(E).join('<br>') + '</details>' : '') +
         (e && s.new_items && s.new_items.length ? '<details><summary>Naye items ki misaalein</summary>' + s.new_items.map(E).join('<br>') + '</details>' : '');
       $('auxb').disabled = !dry;
@@ -443,23 +443,23 @@
         '<label class="aqf">Retail<input id="aqr" class="big" inputmode="decimal" autocomplete="off" placeholder="-" disabled></label>' +
         '<label class="aqf">Wholesale<input id="aqw" class="big" inputmode="decimal" autocomplete="off" placeholder="-" disabled></label>' : '') +
       '</div><div id="aqm"></div>' +
-      '<div class="row2" style="margin-top:6px"><label style="flex:3">Dhoondhein (barcode ya naam)<input id="aufind" placeholder="jaise: surf 1kg" autocomplete="off"></label>' +
-      '<button id="aucam" class="sec2">Camera se scan</button><label class="chk"><input type="checkbox" id="au1"> Har scan = 1</label>' +
-      (S.owner ? '<label class="chk"><input type="checkbox" id="aupa"' + (lsGet('aud_pa', '1') === '1' ? ' checked' : '') + '> Qty ke baad price poochein</label>' : '') +
+      '<div class="row2" style="margin-top:6px"><label style="flex:3">Find (barcode or name)<input id="aufind" placeholder="e.g. soap 1kg" autocomplete="off"></label>' +
+      '<button id="aucam" class="sec2">Scan with the camera</button><label class="chk"><input type="checkbox" id="au1"> Each scan = 1</label>' +
+      (S.owner ? '<label class="chk"><input type="checkbox" id="aupa"' + (lsGet('aud_pa', '1') === '1' ? ' checked' : '') + '> Ask the price after the qty</label>' : '') +
       '</div><div id="auhits"></div>' +
       '<video id="auvid" playsinline muted style="display:none;margin-top:8px"></video></div>' +
       '<div id="auflash"></div><div id="aumine" class="mine"></div></div>' +
-      '<div class="card rep"><h3>Audit report</h3><div id="autot"></div><div id="aurm"></div><div class="row2"><label style="flex:3">Report mein dhoondhein<input id="aufilter" placeholder="Naam ya barcode"></label>' +
+      '<div class="card rep"><h3>Audit report</h3><div id="autot"></div><div id="aurm"></div><div class="row2"><label style="flex:3">Find in the report<input id="aufilter" placeholder="Name or barcode"></label>' +
       '<label>Sort<select id="ausort"><option value="new">Newest scan on top</option><option value="name"' + (lsGet('aud_sort', 'new') === 'name' ? ' selected' : '') + '>Naam (A-Z)</option></select></label>' +
       '<label class="chk"><input type="checkbox" id="aunp2"> Only items with a price missing</label><a class="l" id="auprint">Print</a> <a class="l" id="auxl">Excel download</a></div>' +
-      (S.owner ? '<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">Prices Excel se daalein (purchase, retail, wholesale)</summary>' +
+      (S.owner ? '<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">Load prices from Excel (purchase, retail, wholesale)</summary>' +
         '<p class="muted">1. Press "Excel download". 2. Fill in Purchase price, Retail price, Wholesale price in Excel (empty box = no change; do not change the Audit ID). ' +
         '3. Choose the file here and press "Check", then "Save prices". Retail and wholesale prices go on both POS counters at once.</p>' +
         '<div class="row2"><label>File<input id="aupf" type="file" accept=".xlsx"></label><button id="aupc2" class="sec2">Check</button><button id="aups" disabled>Save prices</button></div>' +
         '<div id="aupxm"></div></details>' : '') +
       '<div id="aurep" style="overflow-x:auto"></div>' + (S.owner ? '<div id="auown" style="margin-top:10px"></div>' : '') + '</div></div>' +
-      (S.owner ? '<div class="card"><h3>Audit list (Excel import)</h3><p class="muted">Excel: Barcode, Item name, Purchase price, Sale price. Pehle "Check" dabayein; ' +
-        'nateeja dekh kar "Import". "ERP items bhi update" par: barcode se mila item ki sale price badlegi, naam se mila item par barcode lagega, baqi naye items banenge.</p>' +
+      (S.owner ? '<div class="card"><h3>Audit list (Excel import)</h3><p class="muted">Excel: Barcode, Item name, Purchase price, Sale price. Press "Check" first; ' +
+        'look at the result, then "Import". With "Update ERP items too": an item found by barcode gets the new sale price, an item found by name gets the barcode, the rest become new items.</p>' +
         '<div class="row2"><label>File<input id="auxf" type="file" accept=".xlsx,.csv"></label><label class="chk"><input type="checkbox" id="auxe" checked> ERP items bhi update</label>' +
         '<button id="auxc" class="sec2">Check</button><button id="auxb" disabled>Import</button></div><div id="auxm"></div></div>' : '') + '</div>';
     $('aunew').onclick = newAudit;

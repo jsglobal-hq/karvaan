@@ -115,7 +115,7 @@ def set_reps(db, user, b):
 def _party(db, pid):
     p = db.execute("SELECT * FROM party WHERE id=?", (int(pid),)).fetchone()
     if not p or p["kind"] != "customer":
-        raise ErpError("Customer nahi mila")
+        raise ErpError("Customer not found")
     return p
 
 
@@ -924,7 +924,7 @@ def _expenses(db, d):
 
 
 # ---------------------------------------------------------------- the app shell: manifest, service worker, icon
-MANIFEST = {"name": "Karvaan", "short_name": "S.E ERP", "start_url": "/?app=1", "scope": "/", "display": "standalone",
+MANIFEST = {"name": "Karvaan", "short_name": "Karvaan", "start_url": "/?app=1", "scope": "/", "display": "standalone",
             "background_color": "#ffffff", "theme_color": "#1e3a8a", "orientation": "portrait",
             "icons": [{"src": "/app-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
                       {"src": "/app-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
@@ -972,7 +972,7 @@ def icon(n):
             except Exception:
                 continue
         font = font or ImageFont.load_default()
-        t = "S.E"
+        t = "K"
         bb = d.textbbox((0, 0), t, font=font)
         d.text(((n - (bb[2] - bb[0])) / 2 - bb[0], (n - (bb[3] - bb[1])) / 2 - bb[1]), t, fill=(255, 255, 255), font=font)
         import io

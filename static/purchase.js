@@ -627,7 +627,7 @@
       '<label>Return Date<input id="dd" type="date" value="' + W.today() + '"></label>' +
       '<label>From godown<select id="dg">' + W.gdOpts() + '</select></label>' +
       '<label>Vehicle number<input id="pvn" style="width:130px" autocomplete="off" placeholder="e.g. KHI-1234"></label>' +
-      '<label>Purchase invoice # (wapsi us bill se)<input id="prinv" style="width:140px" autocomplete="off" placeholder="PI-000012 ya 12"></label>' +
+      '<label>Purchase invoice # (return against that bill)<input id="prinv" style="width:140px" autocomplete="off" placeholder="PI-000012 or 12"></label>' +
       '<button type="button" class="sec2" id="prinvb" style="align-self:flex-end">Bill se bharein</button></div>' +
       '<p class="muted" style="margin:6px 0 0">Choose the vendor, scan the barcode and type the quantity. The cost is this vendor\'s own last purchase cost (never another vendor\'s).</p></div>';
   }

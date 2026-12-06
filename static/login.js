@@ -63,7 +63,7 @@
     var seam = 'M' + (x + 21) + ' ' + (y + 13) + 'C' + (x + 14) + ' ' + (y + 30) + ' ' + (x + 14) + ' ' + (y + 48) + ' ' + (x + 21) + ' ' + (y + 65);
     var s = '<path d="' + p + '" fill="' + fill + '"/><path d="' + p + '"/><path d="' + ears + '"/><path d="' + seam + '" stroke-dasharray="2 5" opacity=".7"/>';
     if (print) {
-      s += '<text x="' + (x + 80) + '" y="' + (y + 43) + '" text-anchor="middle" font-size="25" font-weight="800" letter-spacing="4" fill="#c7d6fb" stroke="none" opacity=".85">S.E</text>' +
+      s += '<text x="' + (x + 80) + '" y="' + (y + 43) + '" text-anchor="middle" font-size="25" font-weight="800" letter-spacing="4" fill="#c7d6fb" stroke="none" opacity=".85">KV</text>' +
         '<text x="' + (x + 80) + '" y="' + (y + 60) + '" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="3" fill="#c7d6fb" stroke="none" opacity=".6">50 KG</text>';
     }
     return s;
@@ -307,7 +307,7 @@
     root.innerHTML = '<div id="se-login">' +
       '<aside class="se-brand"><div class="se-mark"><span class="se-logo">K</span><span class="se-word">KARVAAN</span></div>' +
       '<div class="se-stack">' + stack() + '</div>' +
-      '<div class="se-about"><p class="se-tag">Grocery and wholesale supply, Karachi</p><p class="se-date">' + esc(today()) + '</p></div></aside>' +
+      '<div class="se-about"><p class="se-tag">Stores, gas stations, distribution and wholesale</p><p class="se-date">' + esc(today()) + '</p></div></aside>' +
       '<main class="se-pane"><div class="se-form" id="se-view"></div><p class="se-foot">Trouble logging in? Ask the owner or manager.</p></main></div>';
     show('login', { flash: flash });
   }

@@ -18,7 +18,7 @@
     if (t === 'SR' && W.DT === 'SR' && $('dr2') && !$('srinv')) {
       var row = $('dr2').closest('.row');
       if (row) {
-        row.insertAdjacentHTML('afterbegin', '<label>Sale invoice # (wapsi us bill se)<input id="srinv" style="width:140px" autocomplete="off" placeholder="SI-000015 ya 15"></label>' +
+        row.insertAdjacentHTML('afterbegin', '<label>Sale invoice # (return against that bill)<input id="srinv" style="width:140px" autocomplete="off" placeholder="SI-000015 or 15"></label>' +
           '<button type="button" class="sec2" id="srinvb" style="align-self:flex-end">Bill se bharein</button>');
         $('srinv').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fill(); } };
         $('srinvb').onclick = fill;

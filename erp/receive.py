@@ -61,7 +61,7 @@ def create(db, user, b):
     if b.get("po_id"):
         po = db.execute("SELECT * FROM purchase_order WHERE id=?", (int(b["po_id"]),)).fetchone()
         if not po:
-            raise ErpError("P.O. nahi mila")
+            raise ErpError("P.O. not found")
         if po["status"] in ("cancelled", "closed"):
             raise ErpError("%s is closed / cancelled" % po["number"])
         pid = po["party_id"]
@@ -134,7 +134,7 @@ def _get(db, rid):
     r = db.execute("SELECT r.*, p.name pn, g.name gn, o.number pon, i.number inv FROM recv r JOIN party p ON p.id=r.party_id LEFT JOIN godown g ON g.id=r.godown_id "
                    "LEFT JOIN purchase_order o ON o.id=r.po_id LEFT JOIN invoice i ON i.id=r.invoice_id WHERE r.id=?", (int(rid),)).fetchone()
     if not r:
-        raise ErpError("Receiving note nahi mila")
+        raise ErpError("Receiving note not found")
     return r
 
 

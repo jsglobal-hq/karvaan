@@ -279,7 +279,7 @@ def j_slip_due(db, c):
                 continue
             body = "\n".join(due_text(rows))
             for u in billers(db):
-                AB.send(db, u, "Godown slips: %d ka bill baqi (24 ghante se zyada)" % len(rows), body, kind="task", go="gslips", c=c)
+                AB.send(db, u, "Warehouse slips: %d not billed (over 24 hours)" % len(rows), body, kind="task", go="gslips", c=c)
         except Exception as e:
             sys.stderr.write("v18l slips due message failed: %r\n" % (e,))
 

@@ -60,7 +60,7 @@ def _find(db, number=None, inv_id=None):
             inv = db.execute("SELECT * FROM invoice WHERE doc_type='SI' AND (number=? OR number=?) ORDER BY id DESC",
                              ("SI-%06d" % int(n), "SI-S%05d" % int(n))).fetchone()
     if not inv:
-        raise ErpError("Bill nahi mila: %s" % (number or inv_id))
+        raise ErpError("Bill not found: %s" % (number or inv_id))
     return inv
 
 
@@ -180,7 +180,7 @@ def edit(db, user, inv_id, lines, note=""):
         if sum(moved.values()):
             new_ar = _ar_lines(db, nj, party["account_id"])
             if len(new_ar) != 1:
-                raise ErpError("Wasooli naye bill par nahi lag saki")
+                raise ErpError("The payment could not be applied to the new bill")
             for t, n in moved.items():
                 if n:
                     db.execute("UPDATE %s SET bill_line_id=? WHERE bill_line_id=?" % t, (new_ar[0], old_ar[0]))
@@ -202,7 +202,7 @@ def audit_link(db, user, aitem_id, item_id):
     a = db.execute("SELECT * FROM audit_item WHERE id=?", (int(aitem_id or 0),)).fetchone()
     it = db.execute("SELECT * FROM item WHERE id=?", (int(item_id or 0),)).fetchone()
     if not a or not it:
-        raise ErpError("Audit item ya ERP item nahi mila")
+        raise ErpError("Audit item or ERP item not found")
     old = a["item_id"]
     db.execute("UPDATE audit_item SET item_id=? WHERE id=?", (it["id"], a["id"]))
     audit(db, user, "saudit.relink", "%s: ERP item %s -> %s" % (a["name"], old, it["id"]))
@@ -237,7 +237,7 @@ def item_merge(db, user, keep_id, merge_ids, note="", dry=False, unit_ok=False):
     from . import acct as A
     keep = db.execute("SELECT * FROM item WHERE id=?", (int(keep_id or 0),)).fetchone()
     if not keep:
-        raise ErpError("Item nahi mila")
+        raise ErpError("Item not found")
     if not keep["active"]:
         raise ErpError("%s is inactive; the item you keep must be active" % I._label(keep))
     ids = []
@@ -251,7 +251,7 @@ def item_merge(db, user, keep_id, merge_ids, note="", dry=False, unit_ok=False):
     for m in ids:
         it = db.execute("SELECT * FROM item WHERE id=?", (m,)).fetchone()
         if not it:
-            raise ErpError("Item %s nahi mila" % m)
+            raise ErpError("Item %s not found" % m)
         if (it["unit"] or "") != (keep["unit"] or "") and not unit_ok:          # unit_ok: the admin says 1 of one = 1 of the other
             raise ErpError("%s (%s) and %s (%s) have different units" % (I._label(it), it["unit"], I._label(keep), keep["unit"]))
         if float(it["weight_kg"] or 0) != float(keep["weight_kg"] or 0):

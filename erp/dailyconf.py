@@ -82,7 +82,7 @@ def make_daily(db, user="ERP"):
             if s["kind"] == "verify":
                 carry.setdefault(s["godown_id"], []).extend(left_ids)
             db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?",
-                       ("Moved into the new daily list (%s): %d counted%s, %d not counted" % (day, done, (" (" + num + " mein record)") if num else "", left), s["id"]))
+                       ("Moved into the new daily list (%s): %d counted%s, %d not counted" % (day, done, (" (" + num + " recorded)") if num else "", left), s["id"]))
         rolled.append((s["number"], num, done, left))
     made = []
     for gid in _godowns(db):

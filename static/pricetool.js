@@ -79,7 +79,7 @@
     var basis = lget('basis', 'cost');
     m.innerHTML = '<h2>Update Product Price</h2>' +
       '<div class="card"><div class="pt-bar">' +
-      '<label>Naam / barcode<br><input id="ptq" class="w3" placeholder="Item ka naam ya barcode, Enter"></label>' +
+      '<label>Name / barcode<br><input id="ptq" class="w3" placeholder="Item name or barcode, Enter"></label>' +
       '<label>Vendor (bought from)<br><select id="ptv" class="w3"><option value="">All vendors</option>' + sup.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + '</option>'; }).join('') + '</select></label>' +
       '<label>Brand<br><input id="ptb" class="w2" list="ptbl" placeholder="All"><datalist id="ptbl">' + Object.keys(brands).sort().map(function (b) { return '<option value="' + esc(b) + '">'; }).join('') + '</datalist></label>' +
       '<label>Category<br><select id="ptc"><option value="">Sab</option>' + Object.keys(cats).sort().map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('') + '</select></label>' +
@@ -105,11 +105,11 @@
       '<div id="ptsum" class="pt-sum"></div><div id="ptbox"><p class="muted">Choose items above and press <b>Show items</b>. Default: all items in stock.</p></div>' +
       '<div class="row" style="margin-top:10px"><button type="button" id="ptsave">Update prices</button>' +
       '<button type="button" class="sec2" id="ptcsv">Download Excel (CSV)</button>' +
-      '<button type="button" class="sec2" id="ptxl">Excel se prices daalein</button></div><div id="ptm"></div><div id="ptimp"></div></div>';
+      '<button type="button" class="sec2" id="ptxl">Load prices from Excel</button></div><div id="ptm"></div><div id="ptimp"></div></div>';
     $('ptbs').value = basis; $('ptrd').value = lget('rd', '1');
     $('ptgo').onclick = function () { load({}); };
     $('ptq').onkeydown = function (e) { if (e.key === 'Enter') { e.preventDefault(); load({}); } };
-    $('ptgb').onclick = function () { var v = $('ptpi').value; if (!v) return msg('Pehle purchase bill chunein'); load({bill: v}); };
+    $('ptgb').onclick = function () { var v = $('ptpi').value; if (!v) return msg('Choose a purchase bill first'); load({bill: v}); };
     $('pts').onchange = function () { lset('stock', this.checked ? '1' : '0'); };
     $('ptbs').onchange = function () { lset('basis', this.value); draw(); };
     $('ptrd').onchange = function () { lset('rd', this.value); };
@@ -190,10 +190,10 @@
     var box = $('ptbox'); if (!box) return;
     S.view = filterRows();
     var nchg = S.rows.filter(changed).length;
-    $('ptsum').innerHTML = S.rows.length ? '<b>' + S.view.length + '</b> items dikh rahe hain' + (S.view.length !== S.rows.length ? ' (kul ' + S.rows.length + ')' : '') +
+    $('ptsum').innerHTML = S.rows.length ? '<b>' + S.view.length + '</b> items shown' + (S.view.length !== S.rows.length ? ' (of ' + S.rows.length + ')' : '') +
       (S.more ? ' &middot; <span class="neg">the list is long, first 800 items - use a filter</span>' : '') +
       (S.src ? ' &middot; Purchase bill <b>' + esc(S.src.number) + '</b> ' + esc(S.src.party || '') + ' (New TP = bill ka net rate)' : '') +
-      ' &middot; badli hui prices: <b>' + nchg + '</b>' : '';
+      ' &middot; changed prices: <b>' + nchg + '</b>' : '';
     if (!S.rows.length) { box.innerHTML = '<p class="muted">No item found.</p>'; return; }
     var h = '<div class="pt-w"><table class="pt-t"><tr><th><input type="checkbox" id="ptall" checked title="All"></th><th class="r">#</th><th>Barcode</th><th>Item</th>' +
       '<th class="r">Stock</th><th class="r">Cost<span class="mut">purchase + transport</span></th><th class="r">Last purchase</th><th class="r">TP</th><th class="r">M.R.P.</th>' +
@@ -269,8 +269,8 @@
       y[tg] = String(round(b)); n++;
     });
     draw();
-    msg(n ? n + ' rows: ' + CNAME[tg] + ' lag gayi' + (skip ? ' (' + skip + ' rows skipped: the price to base it on was missing)' : '') + '. Not saved yet: press <b>Update prices</b>.' :
-      'No row changed' + (skip ? ' (' + skip + ' rows mein woh price hi nahi thi)' : '') + '.', !!n);
+    msg(n ? n + ' rows: ' + CNAME[tg] + ' applied' + (skip ? ' (' + skip + ' rows skipped: the price to base it on was missing)' : '') + '. Not saved yet: press <b>Update prices</b>.' :
+      'No row changed' + (skip ? ' (' + skip + ' rows did not have that price)' : '') + '.', !!n);
   }
 
   function msg(t, ok) { var e = $('ptm'); if (e) e.innerHTML = t ? '<div class="msg ' + (ok ? 'k' : 'e') + '">' + t + '</div>' : ''; }
@@ -298,7 +298,7 @@
         var x = y.x; COLS.forEach(function (k) { if (y[k] !== '' && !(x.by_full && (k === 'nr' || k === 'nw'))) x[CURK[k]] = n0(y[k]); });
       });
       draw();
-      msg('&#10004; ' + r.changed + ' prices update ho gayin (counter / POS par bhi).' + ((r.warnings || []).length ? '<br>' + r.warnings.map(esc).join('<br>') : ''), true);
+      msg('&#10004; ' + r.changed + ' prices updated (on the register / POS too).' + ((r.warnings || []).length ? '<br>' + r.warnings.map(esc).join('<br>') : ''), true);
       if (typeof W.liveCheck === 'function') W.liveCheck();
     } catch (e) {
       if (e.pending) msg(esc(e.message), true); else msg(esc(e.message));
@@ -321,7 +321,7 @@
     var e = $('ptimp');
     if (!can('import')) { e.innerHTML = '<div class="msg e">Only the owner / manager can load prices from Excel.</div>'; return; }
     e.innerHTML = '<div class="card" style="margin-top:10px"><b>Prices from Excel</b><p class="muted" style="margin:4px 0">In the sheet: ERP ID or Barcode or Item name, and ' +
-      '"Trade price (TP)" / "Retail price" / "Wholesale price" columns. Upar ka "Download Excel" bhi chalega (New ... columns ke naam badal kar "Retail price" waghera karein), ' +
+      '"Trade price (TP)" / "Retail price" / "Wholesale price" columns. The "Download Excel" above works too (rename the New ... columns to "Retail price" and so on), ' +
       'or the Stock TP analysis Excel. First <b>Check</b>, then <b>Save</b>. No new item will be made.</p>' +
       '<div class="row2"><label>File<input id="ptf1" type="file" accept=".xlsx,.csv"></label><button type="button" id="ptxc" class="sec2">Check</button><button type="button" id="ptxs" disabled>Save prices</button></div><div id="ptxm"></div></div>';
     $('ptxc').onclick = function () { imp(true); };
@@ -335,9 +335,9 @@
       var buf = await f.arrayBuffer();
       var r = await W.api('POST', '/api/stocktp/import' + (dry ? '?dry=1' : ''), null, buf, f.name);
       var li = function (a) { return (a || []).map(esc).join('<br>'); };
-      m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (abhi kuch save nahi hua):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
+      m.innerHTML = '<div class="msg ' + (r.ok ? 'k' : 'e') + '">' + (dry ? '<b>Check (nothing is saved yet):</b> ' : r.ok ? '<b>Prices save ho gayin.</b> ' : '') +
         r.items + ' items mile. Badlengi: TP ' + r.tp + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
-        (r.unmatched ? '<br>' + r.unmatched + ' lines ka item nahi mila (chhor di).' : '') +
+        (r.unmatched ? '<br>' + r.unmatched + ' lines with no matching item (skipped).' : '') +
         ((r.errors || []).length ? '<br><b>Mistakes (nothing will be saved):</b><br>' + li(r.errors) : '') + '</div>' +
         ((r.warnings || []).length ? '<div class="msg e"><b>Sale price TP se kam:</b><br>' + li(r.warnings) + '</div>' : '');
       $('ptxs').disabled = !(dry && r.ok && (r.tp + r.retail + r.wholesale) > 0);
@@ -370,8 +370,8 @@
   function pqHtml(modal) {
     return '<div class="pq"><div class="pq-h"><b>PRODUCT PRICE INQUIRY</b>' + (modal ? '<button type="button" id="pqx" title="Close (Esc)">&times;</button>' : '') + '</div>' +
       '<div class="pq-b"><div class="pq-in"><label for="pqc">Barcode :</label><input id="pqc" autocomplete="off" placeholder="Scan a barcode or type a name and press Enter"></div>' +
-      '<div id="pqr"><p class="pq-f">Barcode scan karein. Naam ke 2-3 lafz likh kar Enter dabayen to list aayegi.</p></div>' +
-      '<div class="pq-f">Alt+F9 = Price Inquiry (har screen par) &nbsp;·&nbsp; Enter = dhoondo &nbsp;·&nbsp; &uarr;&darr; list &nbsp;·&nbsp; Esc = band</div></div></div>';
+      '<div id="pqr"><p class="pq-f">Scan a barcode. Or type 2-3 words of the name and press Enter for a list.</p></div>' +
+      '<div class="pq-f">Alt+F9 = Price inquiry (on every screen) &nbsp;·&nbsp; Enter = find &nbsp;·&nbsp; &uarr;&darr; list &nbsp;·&nbsp; Esc = close</div></div></div>';
   }
   function rateNow() { var it = Q.it; if (!it) return 0; return Q.rate === 'wholesale' && n0(it.wholesale) > 0 ? n0(it.wholesale) : n0(it.retail); }
   function gp(price, cost) {
@@ -395,7 +395,7 @@
     var st = n0(it.stock), qn_ = $('pqq') ? n0($('pqq').value) || 1 : 1;
     var hasW = n0(it.wholesale) > 0;
     e.innerHTML = '<div class="pq-nm">' + esc(it.item) + '</div>' +
-      '<div class="pq-sub">Barcode ' + esc(it.barcode || '-') + (it.other_barcodes && it.other_barcodes.length ? ' (aur: ' + esc(it.other_barcodes.join(', ')) + ')' : '') +
+      '<div class="pq-sub">Barcode ' + esc(it.barcode || '-') + (it.other_barcodes && it.other_barcodes.length ? ' (also: ' + esc(it.other_barcodes.join(', ')) + ')' : '') +
       (it.category ? ' · ' + esc(it.category) : '') + (it.last_sale ? ' · aakhri sale ' + esc(dmy(it.last_sale)) : '') + '</div>' +
       '<div class="pq-g"><div class="pq-c big"><span>Sale Rate' + (Q.rate === 'wholesale' && hasW ? ' (wholesale)' : ' (retail)') + '</span><b id="pqrt">' + f2(rateNow()) + '</b></div>' +
       '<div class="pq-c"><span>Qty</span><input id="pqq" type="number" step="any" min="0" value="' + qn_ + '"></div>' +

@@ -121,7 +121,7 @@
           : 'Send ' + CS.number + ' for checking? After this the counts cannot be changed.')) return;
         this.disabled = true;
         try { var sr = await post('/api/count/sheet/' + CS.id + '/submit'); await countSheet(CS.id); W.scrollTo(0, 0);
-          if (sr && sr.split && $('cnsm')) msg($('cnsm'), sr.done + ' items ' + sr.number + ' mein checking ke liye chale gaye. Baqi ' + sr.left + ' items isi list mein hain.', true); }
+          if (sr && sr.split && $('cnsm')) msg($('cnsm'), sr.done + ' items ' + sr.number + ' for checking. The other ' + sr.left + ' items stay in this list.', true); }
         catch (e) { this.disabled = false; msg($('cnsm'), e.message); }
       };
     }
@@ -131,7 +131,7 @@
     var h = '<div class="cn-line' + (l.again ? ' again' : done ? ' done' : '') + '" data-l="' + l.id + '"><div class="nm">' + esc(l.item) + (l.again ? '<span class="cn-tag r">count again</span>' : '') + '</div>' +
       '<div class="sb">' + (l.barcode ? 'Barcode ' + esc(l.barcode) + ' &middot; ' : '') + 'Unit: ' + esc(l.unit) + '</div>' +
       (l.book != null ? '<div class="cn-bk" style="margin:4px 0">Books: <b>' + esc(l.book_how || (fq(l.book) + ' ' + l.unit)) + '</b>' +
-        (open && !done ? ' <button type="button" class="cs-ok" style="margin-left:8px">OK, itna hi hai</button>' : '') + '</div>' : '');
+        (open && !done ? ' <button type="button" class="cs-ok" style="margin-left:8px">OK, that is all</button>' : '') + '</div>' : '');
     if (open) {
       h += '<div class="cn-in"><label>' + esc(lb[0]) + '<input class="cf" type="number" inputmode="decimal" min="0" step="any"></label>' +
         (lb[2] ? '<label>' + esc(lb[2]) + '<input class="pp" type="number" inputmode="decimal" min="0" step="any" value="' + (l.per_pack || '') + '"></label>' : '') +
@@ -284,7 +284,7 @@
       if (l.status === 'wait_approval') notes.push('<span class="cn-tag y">not adjusted: an entry was waiting for approval</span>');
       if (l.status === 'wait_bill') notes.push('<span class="cn-tag y">not adjusted: purchase bill not entered</span>');
       if (l.close && R.status !== 'posted') notes.push('<span class="cn-tag y">The item will close on posting (books 0, counted 0, no movement for 30 days)</span>');
-      if (l.status === 'closed') notes.push('<span class="cn-tag y">item band kiya</span>' + (can('approve') ? ' <a class="l ck-reo" data-i="' + l.item_id + '">Dobara chalu</a>' : ''));
+      if (l.status === 'closed') notes.push('<span class="cn-tag y">item band kiya</span>' + (can('approve') ? ' <a class="l ck-reo" data-i="' + l.item_id + '">Start again</a>' : ''));
       h += '<tr class="' + (big ? 'big' : '') + (sk ? ' skip' : '') + '">' + (sub ? '<td><input type="checkbox" class="ckl" value="' + l.id + '"></td>' : '') +
         '<td><b>' + esc(l.item) + '</b>' + (l.abc ? '<span class="cn-tag b">' + esc(l.abc) + '</span>' : '') + (l.reason ? '<div class="cn-why">' + esc(l.reason) + '</div>' : '') + '</td>' +
         '<td class="r">' + (l.book == null ? '-' : fq(l.book)) + '</td><td>' + (l.counted == null ? '<span class="muted">not counted</span>' : '<b>' + fq(l.counted) + '</b><div class="sb muted" style="font-size:11px">' + esc(l.how) + '</div>') + '</td>' +
@@ -304,7 +304,7 @@
       try { var r = await post('/api/count/sheet/' + id + '/recount', {ids: ids}); await checkSheet(id); msg($('ckm'), r.again + ' item(s) sent back for a second count.', true); } catch (e) { msg($('ckm'), e.message); }
     };
     D.querySelectorAll('.ck-reo').forEach(function (a) { a.onclick = async function () {               // v18s: open a closed item again
-      try { await post('/api/count/item-reopen', {item_id: +a.getAttribute('data-i')}); a.outerHTML = '<span class="cn-tag g">dobara chalu</span>'; } catch (e) { msg($('ckm'), e.message); }
+      try { await post('/api/count/item-reopen', {item_id: +a.getAttribute('data-i')}); a.outerHTML = '<span class="cn-tag g">started again</span>'; } catch (e) { msg($('ckm'), e.message); }
     }; });
     if ($('ckskip')) $('ckskip').onclick = function () { ticked().forEach(function (i) { if (skip[i]) delete skip[i]; else skip[i] = 1; }); checkSheet(id); };
     if ($('ckpost')) $('ckpost').onclick = async function () {

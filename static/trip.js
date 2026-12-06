@@ -231,7 +231,7 @@
     h += '<div class="card"><div class="row" style="align-items:flex-end">' +
       '<label>Date<input id="td" type="date" value="' + esc(T.date) + '"' + dis + '></label>' +
       '<label>Vehicle<select id="tv"' + dis + ' onchange="tpOwnVeh();TRIP_dirty();tpRefresh()">' + vehOpts(T.vehicle_id) + '</select></label>' +
-      '<label id="tvnol"' + (isOwn(T.vehicle_id) ? '' : ' style="display:none"') + '>Party ki gaadi no.<input id="tvno" style="width:120px" placeholder="e.g. LES-1234" value="' + esc(T.vehicle_no || '') + '"' + dis + ' oninput="TRIP_dirty()"></label>' +
+      '<label id="tvnol"' + (isOwn(T.vehicle_id) ? '' : ' style="display:none"') + '>Customer\'s vehicle no.<input id="tvno" style="width:120px" placeholder="e.g. LES-1234" value="' + esc(T.vehicle_no || '') + '"' + dis + ' oninput="TRIP_dirty()"></label>' +
       '<label style="flex:1">Mill<select id="tm"' + dis + '>' + W.kOpts('supplier', T.mill_id) + '</select></label>' +
       '<label>Mill credit days<input id="tcd" type="number" style="width:80px" value="' + (T.mill_credit_days || 0) + '"' + dis + '></label>' +
       '<div><div class="muted" style="font-size:12px">Status</div><span class="pill ' + (T.status === 'posted' ? 'ok' : T.status === 'void' ? 'bad' : '') + '">' + esc(statusText(T)) + '</span></div></div>' +
@@ -382,7 +382,7 @@
       if ($('bh' + i)) $('bh' + i).textContent = fm(kg) + ' kg / Rs ' + fm(amt);
     });
     if ($('tsalesum')) $('tsalesum').textContent = 'Total sale weight ' + fm(t.skg + t.storekg) + ' kg (' + fm((t.skg + t.storekg) / 1000) + ' ton)';
-    if ($('tveh')) $('tveh').innerHTML = isOwn(vsel ? vsel.value : T.vehicle_id) ? '<div class="card" style="background:var(--soft);margin:0"><b>Customer ki apni gaadi' +
+    if ($('tveh')) $('tveh').innerHTML = isOwn(vsel ? vsel.value : T.vehicle_id) ? '<div class="card" style="background:var(--soft);margin:0"><b>Customer\'s own vehicle' +
       ($('tvno') && $('tvno').value ? ' (' + esc($('tvno').value) + ')' : '') + '</b><div class="muted">The customer\'s vehicle picked up the goods from the mill: no fare on this trip, nothing goes into any vehicle\'s ledger. Keep the party block on "Ex mill".</div></div>' :
       '<div class="card" style="background:var(--soft);margin:0"><div class="sumrow"><b>Vehicle ledger: ' + veh + '</b><b>Credit Rs ' + fm(t.trans) + '</b></div>' +
       '<div class="muted">Rs ' + fm(t.pfrt) + ' from delivered parties + Rs ' + fm(t.sfrt) + ' from main store, credited to the vehicle ledger</div></div>';
@@ -449,7 +449,7 @@
     var b = $('tcvbox'); if (!b) return;
     b.innerHTML = '<div class="card" style="margin-top:8px"><b>Change vehicle of ' + esc(T.number) + '</b> <span class="muted">(now: ' + esc(T.vehicle || '-') + (T.vehicle_no ? ' ' + esc(T.vehicle_no) : '') + ')</span>' +
       '<div class="row" style="align-items:flex-end;margin-top:6px"><label>Right vehicle<select id="tcv">' + vehOpts(T.vehicle_id) + '</select></label>' +
-      '<label id="tcvnol"' + (isOwn(T.vehicle_id) ? '' : ' style="display:none"') + '>Party ki gaadi no.<input id="tcvno" style="width:120px" placeholder="e.g. LES-1234" value="' + esc(T.vehicle_no || '') + '"></label>' +
+      '<label id="tcvnol"' + (isOwn(T.vehicle_id) ? '' : ' style="display:none"') + '>Customer\'s vehicle no.<input id="tcvno" style="width:120px" placeholder="e.g. LES-1234" value="' + esc(T.vehicle_no || '') + '"></label>' +
       '<button type="button" id="tcvs">Save vehicle</button><button class="sec2" type="button" id="tcvx">Cancel</button></div>' +
       '<div class="muted" style="margin-top:6px">' + (T.status === 'posted' && n0(T.freight_total) ? 'Freight Rs ' + fm(T.freight_total) + ' leaves the old vehicle\'s ledger and goes to the new one (same trip date). Bills, stock and profit do not change.' :
       'Only the vehicle of the trip changes.') + '</div><div id="tcvm"></div></div>';
@@ -517,7 +517,7 @@
       var nv = $('nv'), nb = $('nb');
       if (nv && nb) {
         nv.innerHTML = vehOpts('');
-        nv.parentNode.insertAdjacentHTML('afterend', '<label id="nvnol" style="display:none">Party ki gaadi no.<input id="nvno" style="width:120px" placeholder="e.g. LES-1234"></label>');
+        nv.parentNode.insertAdjacentHTML('afterend', '<label id="nvnol" style="display:none">Customer\'s vehicle no.<input id="nvno" style="width:120px" placeholder="e.g. LES-1234"></label>');
         nv.onchange = function () { $('nvnol').style.display = isOwn(nv.value) ? '' : 'none'; };
         nb.onclick = function () {
           W.api('POST', '/api/trips', {date: $('nd').value, vehicle_id: nv.value, vehicle_no: $('nvno') ? $('nvno').value : '', mill_id: $('nm').value, prate_type: $('npt').value,

@@ -110,7 +110,7 @@ def _order(db, oid):
     o = db.execute("SELECT o.*, p.name pn, p.phone pph, g.name gn FROM sorder o JOIN party p ON p.id=o.party_id LEFT JOIN godown g ON g.id=o.godown_id WHERE o.id=?",
                    (int(oid),)).fetchone()
     if not o:
-        raise ErpError("Order nahi mila")
+        raise ErpError("Order not found")
     return o
 
 
@@ -489,7 +489,7 @@ def confirm_load(db, user, cid, b):
             refresh(db, c["order_id"])
         audit(db, user, "chalan.loaded", c["number"] + ((" short: " + ", ".join(short)) if short else ""))
         _tell(db, c["created_by"], user, "%s loaded" % c["number"],
-              "%s: goods loaded by %s%s.%s" % (c["pn"], user, (" (vehicle " + veh + ")") if veh else "", (" Not loaded: " + ", ".join(short) + " (order " + (c["onum"] or "") + " pe baqi hai).") if short else ""),
+              "%s: goods loaded by %s%s.%s" % (c["pn"], user, (" (vehicle " + veh + ")") if veh else "", (" Not loaded: " + ", ".join(short) + " (order " + (c["onum"] or "") + " still pending).") if short else ""),
               ["orders", str(c["order_id"])] if c["order_id"] else ["chlist", ""])
         db.commit()
     except Exception:

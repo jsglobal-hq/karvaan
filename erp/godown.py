@@ -237,7 +237,7 @@ def print_slip(db, sid, auto=False):
     b = P._head(db, title, d["number"], dd[8:10] + "-" + dd[5:7] + "-" + dd[:4])
     if d["status"] == "cancelled":
         b += "<div class='void'>CANCEL</div>"
-    gaadi = (d["vehicle"] + (", kiraya party degi" if d["fare_payer"] == "party" else ", kiraya hum denge")) if d["vehicle_id"] else \
+    gaadi = (d["vehicle"] + (", fare paid by the party" if d["fare_payer"] == "party" else ", fare paid by us")) if d["vehicle_id"] else \
         ("Party's own vehicle" + ((" " + d["vehicle_no"]) if d["vehicle_no"] else ""))
     b += ("<div class='meta'><div><span>Party:</span> <b>%s</b></div><div><span>Soda:</span> %s</div><div><span>Gaadi:</span> %s</div>"
           "<div><span>Godown:</span> %s</div><div><span>Entry:</span> %s %s</div>%s%s</div>") % (
@@ -283,7 +283,7 @@ def _get(db, sid):
                    "LEFT JOIN godown g ON g.id=s.godown_id LEFT JOIN party v ON v.id=s.vehicle_id LEFT JOIN invoice i ON i.id=s.invoice_id WHERE s.id=?",
                    (int(sid),)).fetchone()
     if not s:
-        raise ErpError("Slip nahi mili")
+        raise ErpError("Slip not found")
     return s
 
 
@@ -387,7 +387,7 @@ def _fare_party_in(db, user, inv, v, route):
     if total <= 0:
         return None
     p = db.execute("SELECT * FROM party WHERE id=?", (inv["party_id"],)).fetchone()
-    jid = acct.post(db, user, inv["doc_date"], "FRT", "Freight %s %s (kiraya %s ke zimme)" % (v["name"], route, p["name"]),
+    jid = acct.post(db, user, inv["doc_date"], "FRT", "Freight %s %s (fare paid by %s)" % (v["name"], route, p["name"]),
                     [{"party_id": p["id"], "debit": rs(total), "memo": "Kiraya " + route}, {"party_id": v["id"], "credit": rs(total), "memo": route}],
                     ref_type="freight", commit=False)
     fid = db.execute("INSERT INTO freight(fdate,vehicle_id,route,kg,amount,charge_to,party_id,journal_id,note,created_by,invoice_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
@@ -674,7 +674,7 @@ def api_loss_set(ctx):
     from . import counters as C
     it = db.execute("SELECT * FROM item WHERE id=?", (int(b.get("item_id") or 0),)).fetchone()
     if not it:
-        raise ErpError("Item nahi mila")
+        raise ErpError("Item not found")
     lab = _I()._label(it)
     price = to_paisa(b.get("price") or 0)
     k = LOSS_KEY + str(it["id"])
@@ -682,7 +682,7 @@ def api_loss_set(ctx):
         db.execute("DELETE FROM setting WHERE k=?", (k,))
         audit(db, who, "loss_ok_clear", lab)
         db.commit()
-        return {"ok": True, "cleared": True, "message": f"{lab}: loss par sale band. Ab cost se neeche nahi bikega."}
+        return {"ok": True, "cleared": True, "message": f"{lab}: selling at a loss is off. It will not sell below cost any more."}
     bk = C.Book(db)
     cost = getattr(C.Book.floor, "_orig", C.Book.floor)(bk, it)
     if price >= cost:

@@ -14,7 +14,7 @@
     var rows = (d.rows || []).map(function (x) {
       var neg = x.profit < 0 ? ' style="color:var(--bad,#b91c1c)"' : '';
       var late = !x.sale && x.profit && x.key !== 'adj' ? '<div class="muted" style="font-size:11px">the cost of bills from earlier days was corrected today</div>' : '';
-      return '<tr><td>' + esc(x.label) + late + (x.waiting_sale ? '<div class="muted" style="font-size:11px">Rs ' + fm(x.waiting_sale) + ' ki sale purchase bill ke intezar mein</div>' : '') +
+      return '<tr><td>' + esc(x.label) + late + (x.waiting_sale ? '<div class="muted" style="font-size:11px">Rs ' + fm(x.waiting_sale) + ' of sales waiting for the purchase bill</div>' : '') +
         '</td><td class="r">' + (x.key === 'adj' ? '' : fm(x.bills)) + '</td><td class="r">' + fm(x.sale) + '</td><td class="r">' + fm(x.cost) +
         '</td><td class="r"' + neg + '><b>' + fm(x.profit) + '</b></td><td class="r">' + pc(x.margin) + '</td></tr>';
     }).join('');
@@ -23,8 +23,8 @@
       '<div style="overflow-x:auto"><table><tbody><tr><th>Source</th><th class="r">Bills</th><th class="r">Sale</th><th class="r">Cost</th><th class="r">Gross profit</th><th class="r">Margin</th></tr>' +
       rows + '<tr style="font-weight:700;border-top:2px solid #cbd5e1"><td>Total</td><td class="r">' + fm(t.bills) + '</td><td class="r">' + fm(t.sale) + '</td><td class="r">' + fm(t.cost) +
       '</td><td class="r">' + fm(t.profit) + '</td><td class="r">' + pc(t.margin) + '</td></tr></tbody></table></div>' +
-      '<div class="muted" style="font-size:11.5px;margin-top:6px">Mill direct trip = mill trip ke sale bills · Counter = POS bills aur counter returns · ' +
-      'Sale bills = godown / office ke baqi sale bills aur returns' + ((d.rows || []).some(function (x) { return x.key === 'adj'; }) ?
+      '<div class="muted" style="font-size:11.5px;margin-top:6px">Mill direct trip = sale bills of mill trips · Counter = POS bills and register returns · ' +
+      'Sale bills = the other sale bills and returns (warehouse / office)' + ((d.rows || []).some(function (x) { return x.key === 'adj'; }) ?
       ' · Other cost entries = stock adjustments and costs corrected later, which belong to no single bill' : '') + '.</div></div>';
   }
   async function draw() {
@@ -54,7 +54,7 @@
     var rows = (d.rows || []).map(function (x) {
       var sub = x.key === 'adj' ? 'stock adjustment / cost corrected later' : fm(x.bills) + ' bill' + (x.bills === 1 ? '' : 's') + ' · sale Rs ' + fm(x.sale);
       if (x.waiting_sale) sub += '<br>Rs ' + fm(x.waiting_sale) + ' sales waiting for a purchase bill';
-      else if (!x.sale && x.profit && x.key !== 'adj') sub += '<br>pichle dinon ke bills ki cost aaj theek hui';
+      else if (!x.sale && x.profit && x.key !== 'adj') sub += '<br>cost of earlier days\' bills corrected today';
       return '<div class="li" style="cursor:default"><span><span class="n">' + esc(String(x.label).replace(' (godown / office)', '')) + '</span><br><span class="s">' + sub +
         '</span></span><span class="amt"><b' + (x.profit < 0 ? ' style="color:#b91c1c"' : '') + '>Rs ' + fm(x.profit) + '</b><br><span class="s">' + pc(x.margin) + '</span></span></div>';
     }).join('');

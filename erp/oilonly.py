@@ -287,7 +287,7 @@ def make_oil_list(db, user="ERP"):
         num, done, left = V.split_done(db, s, user)
         if left:
             db.execute("UPDATE count_sheet SET status='cancelled', note=? WHERE id=?",
-                       ("New daily oil list (%s) is here: %d counted%s, %d not counted" % (day, done, (" (" + num + " mein record)") if num else "", left),
+                       ("New daily oil list (%s) is here: %d counted%s, %d not counted" % (day, done, (" (" + num + " recorded)") if num else "", left),
                         s["id"]))
         rolled.append((s["number"], num, done, left))
     if have:

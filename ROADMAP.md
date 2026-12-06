@@ -7,6 +7,8 @@
 - [x] Flour-trade menus (mill direct trips, bardana, full rates, loose oil) hidden unless turned on
 - [x] Demo data generator: `tools/demo_data.py` makes a sample business with a month of bills, a gas station, stores and routes
 - [x] Brand-new databases start without the `erp/packs.py` warning
+- [x] Every screen, phone app page and server message in English (Roman Urdu is left only in the optional Urdu customer bills)
+- [x] Tests run on every push (GitHub Actions, Python 3.10 to 3.13)
 
 ## Industry editions
 - [x] **Gas stations:** fuel grades, tanks and dip readings, pumps and meter readings per shift (posted as cash sales), pump tests, cash over / short, fuel deliveries (purchase invoices), wet-stock reconciliation, fuel price changes with history
@@ -29,7 +31,7 @@
 - [ ] Books start date from settings (today fixed in `erp/dash2.py` and `erp/abotbd.py`)
 - [ ] Remove one-off data repair modules that only made sense for the first live install
 - [ ] Docker image and one-click hosting guide
-- [ ] Update the 6 older tests that no longer match the current rules
+- [x] Update the 6 older tests that no longer match the current rules (all 57 tests pass)
 
 ## Later
 - [ ] Production module (flour mill: wheat to flour, by-products, daily costing) from the mill edition

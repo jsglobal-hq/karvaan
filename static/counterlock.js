@@ -53,16 +53,16 @@
     api('GET', '/api/pos2/cash').then(function (c) {
       var pk = (c.entries || []).filter(function (x) { return x.kind === 'pickup'; });
       el.innerHTML = '<div class="p2-cash cl-cash"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Counter cash - ' + esc(c.user) + '</h3>' +
-        '<a class="l" id="clx">Band karein (F6 / Esc)</a></div>' +
+        '<a class="l" id="clx">Close (F6 / Esc)</a></div>' +
         '<div class="p2-rule" style="margin:8px 0 0;font-size:15px">GIVING CASH DURING THE DAY = write the amount and who took it in &quot;Cash taken out now&quot;. The counter is NOT closed.<br>&quot;Close counter&quot; only at night - the LAST closing of the day.</div>' +
         '<div class="row" style="align-items:flex-start;gap:28px;margin-top:8px">' +
         '<div><b>' + (c.opened ? 'Opening cash (given)' : 'Opening cash') + '</b><table><tr><td>Ab tak</td><td class="r"><b>' + f2(c.opening) + '</b></td></tr>' +
         '<tr><td><input id="clop" inputmode="decimal" placeholder="' + (c.opened ? 'more' : '0') + '"></td><td><button type="button" id="clops" class="sec2">' + (c.opened ? 'Add' : 'Save') + '</button></td></tr></table></div>' +
-        '<div><b>Cash taken out now</b><div class="row" style="margin-top:4px"><label>Amount<input id="clpk" inputmode="decimal"></label><label>Kis ne liya<input id="clpkby" placeholder="e.g. Seth Sunny"></label>' +
+        '<div><b>Cash taken out now</b><div class="row" style="margin-top:4px"><label>Amount<input id="clpk" inputmode="decimal"></label><label>Taken by<input id="clpkby" placeholder="e.g. the owner"></label>' +
         '<label>Note<input id="clpkn"></label><button type="button" id="clpks">Save</button></div>' +
         (pk.length ? '<table style="margin-top:6px">' + pk.map(function (x) { return '<tr><td>' + esc(x.time) + '</td><td>' + esc(x.taken_by) + '</td><td class="r">' + f2(x.amount) + '</td><td class="muted">' + esc(x.note) + '</td></tr>'; }).join('') + '</table>' : '') + '</div>' +
         '<div><b>Close the counter</b> <b style="color:#b45309">(only at night)</b><table style="margin-top:4px"><tr><td colspan="3"><label><b>Total cash counted</b><br><input id="cltot" inputmode="decimal" placeholder="e.g. 45200" style="width:150px;font-size:18px"></label>' +
-        '<div class="muted" style="font-size:11.5px">Ya note gin kar likhein - total khud ban jayega.</div></td></tr>' +
+        '<div class="muted" style="font-size:11.5px">Or count the notes - the total adds up by itself.</div></td></tr>' +
         DN.map(function (d) { return '<tr><td class="r">' + fm(d) + ' x</td><td><input class="cldn" data-d="' + d + '" inputmode="numeric" placeholder="0" style="width:70px"></td><td class="r" id="cldv' + d + '"></td></tr>'; }).join('') +
         '<tr><td><b>Counted</b></td><td colspan="2" class="r"><b id="clcnt">0</b></td></tr></table>' +
         '<button type="button" id="clcl">Close counter and print</button></div></div>' +
@@ -128,8 +128,8 @@
     var band = D.querySelector('#p2box .p2-band.p2-return'), c = CL();
     if (!band || !c.returns || $('cldr')) return;
     var box = D.createElement('div'); box.id = 'cldr';
-    box.innerHTML = '<b>Cash kis counter user ke drawer se wapas jayega?</b><select id="cldrs"><option value="">' + (c.full ? '(mera apna)' : '- chunein -') + '</option></select>' +
-      (c.full ? '' : ' <span class="muted">Return admin ki approval ke baad hi post hoga.</span>');
+    box.innerHTML = '<b>From which register user\'s drawer is the cash given back?</b><select id="cldrs"><option value="">' + (c.full ? '(my own)' : '- choose -') + '</option></select>' +
+      (c.full ? '' : ' <span class="muted">The return is posted only after the admin approves it.</span>');
     band.parentNode.insertBefore(box, band.nextSibling);
     drawerList().then(function (L) {
       var s = $('cldrs'); if (!s) return;

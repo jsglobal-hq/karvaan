@@ -23,7 +23,7 @@
   }
   function msg(el, t, ok) { if (el) el.innerHTML = '<div class="msg ' + (ok ? 'k' : 'e') + '">' + esc(t) + '</div>'; }
   var KT = {sale: 'Goods out (sale / loading)', purchase: 'Goods in (purchase)', 'return': 'Goods back (return)', vreturn: 'Goods returned (to mill / vendor)'};
-  var KS = {sale: 'Sale', purchase: 'Purchase', 'return': 'Return', vreturn: 'Mill wapsi'};
+  var KS = {sale: 'Sale', purchase: 'Purchase', 'return': 'Return', vreturn: 'Return to mill'};
   var DOC = {sale: 'SI', purchase: 'PI', 'return': 'SR', vreturn: 'PR'};   // v18l: mill / vendor return slip -> purchase return
   function css() {
     if ($('gdcss')) return;
@@ -106,11 +106,11 @@
     });
     return '*Karvaan* - ' + r.number + '\n' + (KT[r.kind] || r.kind) + '\nParty: ' + r.party + '\nDate: ' + dmy(r.date) +
       '\nSoda: ' + (r.terms === 'pohnch' ? 'Pohnch' : 'Ex') + '\nGaadi: ' + gaadi(r).replace(/&amp;/g, '&') + '\n\n' + ls.join('\n') +
-      (n ? '\n\n*Total: Rs ' + fm(tot) + '*' + (n < r.lines.length ? ' (kuch items ka rate baqi)' : '') : '') + (r.note ? '\n\nNote: ' + r.note : '') + '\n\nEntry: ' + r.by;
+      (n ? '\n\n*Total: Rs ' + fm(tot) + '*' + (n < r.lines.length ? ' (some items have no rate yet)' : '') : '') + (r.note ? '\n\nNote: ' + r.note : '') + '\n\nEntry: ' + r.by;
   }
   function waBtns(r) {
     var t = encodeURIComponent(waText(r)), ph = waPhone(r.party_phone);
-    return '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><a class="gd-wa" href="https://wa.me/?text=' + t + '" target="_blank" rel="noopener">WhatsApp par bhejein</a>' +
+    return '<div class="row" style="margin-top:8px;gap:8px;flex-wrap:wrap"><a class="gd-wa" href="https://wa.me/?text=' + t + '" target="_blank" rel="noopener">Send on WhatsApp</a>' +
       '<button type="button" class="gd-pr" data-pr="' + r.id + '">Print slip</button>' +
       (ph ? '<a class="gd-wa" href="https://wa.me/' + ph + '?text=' + t + '" target="_blank" rel="noopener">Party ko WhatsApp (' + esc(r.party_phone) + ')</a>' : '') + '</div>';
   }
@@ -120,7 +120,7 @@
     catch (e) { alert(e.message || 'Print did not open'); return; }
     var o = $('gdprint'); if (o) o.remove();
     o = D.createElement('div'); o.id = 'gdprint';
-    o.innerHTML = '<div class="bar"><button type="button" id="gdpp" style="background:#16a34a;color:#fff">Print / PDF</button><button type="button" id="gdpx">Band karein</button></div><iframe id="gdpf"></iframe>';
+    o.innerHTML = '<div class="bar"><button type="button" id="gdpp" style="background:#16a34a;color:#fff">Print / PDF</button><button type="button" id="gdpx">Close</button></div><iframe id="gdpf"></iframe>';
     D.body.appendChild(o);
     var f = $('gdpf'); f.srcdoc = html;
     $('gdpp').onclick = function () { try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) {} };
@@ -128,7 +128,7 @@
   }
   D.addEventListener('click', function (ev) { var b = ev.target && ev.target.closest ? ev.target.closest('[data-pr]') : null; if (b) { ev.preventDefault(); openPrint(b.getAttribute('data-pr')); } });
   function chip(r) {
-    return r.status === 'open' ? '<span class="gd-c y">Bill baqi</span>' : r.status === 'billed' ? '<span class="gd-c g">Bill ' + esc(r.invoice || '') + '</span>' :
+    return r.status === 'open' ? '<span class="gd-c y">Not billed yet</span>' : r.status === 'billed' ? '<span class="gd-c g">Bill ' + esc(r.invoice || '') + '</span>' :
       '<span class="gd-c rd">Cancel</span>';
   }
   function kchip(k) { return '<span class="gd-c ' + (k === 'sale' ? 'b' : k === 'purchase' ? 'g' : k === 'vreturn' ? 'rd' : 'y') + '">' + esc(KS[k] || k) + '</span>'; }
@@ -146,7 +146,7 @@
   }
   function gaadi(r) {
     if (!r.vehicle_id) return 'Party\'s own vehicle' + (r.vehicle_no ? ' ' + esc(r.vehicle_no) : '');
-    return esc(r.vehicle) + ', kiraya ' + (r.fare_payer === 'party' ? 'party degi' : 'hum denge');
+    return esc(r.vehicle) + ', fare paid by ' + (r.fare_payer === 'party' ? 'the party' : 'us');
   }
 
   /* ---------- menu ---------- */
@@ -166,14 +166,14 @@
     if (!st && !of) return;
     var h = '';
     if (st) h += '<div class="tile hot gdtile" data-go="godown"><b>Godown entry</b><span id="gdtm">Goods out / in / back</span></div>';
-    if (of) h += '<div class="tile gdtile" data-go="gslips"><b>Godown slips</b><span id="gdto">Bill banana hai</span></div>';
+    if (of) h += '<div class="tile gdtile" data-go="gslips"><b>Godown slips</b><span id="gdto">To be billed</span></div>';
     box.insertAdjacentHTML('afterbegin', h);
     box.querySelectorAll('.gdtile').forEach(function (t) { t.onclick = function () { W.go(t.getAttribute('data-go'), ''); }; });
     if (TB) return;
     TB = true;
     get('/api/gslip/count').then(function (c) {
       TB = false;
-      if ($('gdtm') && c.mine) $('gdtm').textContent = 'Maal gaya / aaya / wapas (aaj ' + c.mine + ')';
+      if ($('gdtm') && c.mine) $('gdtm').textContent = 'Goods out / in / returned (today ' + c.mine + ')';
       if ($('gdto')) $('gdto').textContent = (c.open || 0) + ' slips not billed';
     }).catch(function () { TB = false; });
   }
@@ -273,7 +273,7 @@
 
   async function form(kind, S) {
     var m = $('main');
-    if (!(can('grn') || can('load') || can('post'))) { m.innerHTML = '<div class="msg e">Aap ko ijazat nahi.</div>'; return; }
+    if (!(can('grn') || can('load') || can('post'))) { m.innerHTML = '<div class="msg e">You are not allowed.</div>'; return; }
     var M = META || {vehicles: [], godowns: []};
     var P = S ? {sdate: S.date, party_id: S.party_id, party: S.party, party_kind: S.party_kind, terms: S.terms, payer: S.fare_payer, vehicle: S.vehicle_id ? String(S.vehicle_id) : 'own',
       vehicle_no: S.vehicle_no, note: S.note, godown_id: S.godown_id,
@@ -291,19 +291,19 @@
         '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gddrx">Remove it and start a new one</button></div></div>' : '') +
       '<div class="card"><b>Which day are the goods from?</b><div class="gd-ch" id="gddt"><label data-v="0">Today</label><label data-v="1">Yesterday</label><label data-v="2">Day before</label>' +
       '<label data-v="x">Other day</label></div><input id="gdd" type="date" style="display:none;font-size:16px;margin-bottom:4px"><div id="gddn" class="gd-sm" style="margin-bottom:8px"></div>' +
-      '<label style="display:block">' + who + '<input id="gdq" type="search" placeholder="Naam likh kar dhoondein" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px">' +
-      '<select id="gdp" style="width:100%"></select></label><div id="gdpk"></div><div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gdnp">+ Nayi party</button></div><div id="gdnpb"></div>' +
+      '<label style="display:block">' + who + '<input id="gdq" type="search" placeholder="Type a name to find" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px">' +
+      '<select id="gdp" style="width:100%"></select></label><div id="gdpk"></div><div class="row" style="margin-top:6px"><button type="button" class="sec2" id="gdnp">+ New party</button></div><div id="gdnpb"></div>' +
       (M.godowns.length > 1 ? '<label>Godown<select id="gdg">' + M.godowns.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' : '') +
       '<div style="margin-top:10px"><b>Soda</b><div class="gd-ch" id="gdterms"><label data-v="ex"><input type="radio" name="gdt" value="ex">Ex</label><label data-v="pohnch"><input type="radio" name="gdt" value="pohnch">Pohnch</label></div></div>' +
       '<div style="margin-top:6px"><b>Vehicle</b><select id="gdv" style="width:100%;font-size:16px;margin-top:4px"><option value="own">Party\'s own vehicle</option>' +
       M.vehicles.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('') + '</select>' +
       '<div id="gdvno" style="margin-top:6px"><label>Party\'s vehicle number (if known)<input id="gdvn" maxlength="40"></label></div>' +
-      '<div id="gdpay" style="display:none"><b>Kiraya</b><div class="gd-ch"><label data-v="us" class="on"><input type="radio" name="gdpy" value="us" checked>Hum denge</label>' +
+      '<div id="gdpay" style="display:none"><b>Fare</b><div class="gd-ch"><label data-v="us" class="on"><input type="radio" name="gdpy" value="us" checked>We pay</label>' +
       '<label data-v="party"><input type="radio" name="gdpy" value="party">Party degi</label></div></div></div></div>' +
-      '<div class="card"><h3 style="margin-top:0">Maal</h3>' +
+      '<div class="card"><h3 style="margin-top:0">Goods</h3>' +
       '<div class="row"><label style="flex:1">Item<input id="gdit" list="itemdl" autocomplete="off" placeholder="Type the name or scan the barcode"></label></div><div id="gditm"></div>' +
       '<div id="gdlines"></div><p class="gd-sm">The rate is not needed. Write it if you know it; the office will check it and make the bill.</p>' +
-      '<label style="display:block">Note<input id="gdn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="jaise: 2 bori geeli thi, bill number ..."></label>' +
+      '<label style="display:block">Note<input id="gdn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="e.g. 2 bags were wet, bill number ..."></label>' +
       '<div class="row" style="margin-top:8px"><button type="button" class="gd-ok" id="gdsave">Save</button><button type="button" class="sec2" id="gdback">Back</button></div><div id="gdm"></div></div>';
     if (typeof W.itemDL === 'function') { try { W.itemDL(); } catch (e) {} }
     var fill = function (k, keep) {
@@ -311,13 +311,13 @@
       var L = parties().map(function (p) { return {p: p, s: k ? pscore(p.name, k) : 0}; }).filter(function (x) { return x.s >= 0; });
       L.sort(function (a, b) { return a.s - b.s || a.p.name.localeCompare(b.p.name); });
       L = L.map(function (x) { return x.p; });
-      $('gdp').innerHTML = '<option value="">Party chunein (' + L.length + ')</option>' + L.slice(0, 300).map(function (p) {
+      $('gdp').innerHTML = '<option value="">Choose the party (' + L.length + ')</option>' + L.slice(0, 300).map(function (p) {
         return '<option value="' + p.id + '">' + esc(p.name) + (p.kind === 'supplier' ? ' (vendor)' : '') + '</option>'; }).join('');
       if (keep) $('gdp').value = String(keep); else if (k && L.length) $('gdp').value = String(L[0].id);
       var pk = $('gdpk');
       if (pk) {
-        pk.innerHTML = k && !keep ? (L.length ? '<div class="gd-sm" style="margin:4px 0">Tap karein:</div>' + L.slice(0, 8).map(function (p) {
-          return '<button type="button" class="sec2 gd-pk" data-p="' + p.id + '">' + esc(p.name) + '</button>'; }).join('') : '<div class="msg e">Is naam ki koi party nahi. Naam ka pehla hissa likhein, ya + Nayi party.</div>') : '';
+        pk.innerHTML = k && !keep ? (L.length ? '<div class="gd-sm" style="margin:4px 0">Tap one:</div>' + L.slice(0, 8).map(function (p) {
+          return '<button type="button" class="sec2 gd-pk" data-p="' + p.id + '">' + esc(p.name) + '</button>'; }).join('') : '<div class="msg e">No party with this name. Write the first part of the name, or + New party.</div>') : '';
         pk.querySelectorAll('[data-p]').forEach(function (b) { b.onclick = function () { $('gdp').value = b.getAttribute('data-p'); pk.innerHTML = ''; }; });
       }
     };
@@ -330,7 +330,7 @@
       var n = [0, 1, 2].filter(function (k) { return dayBack(k) === F.sdate; })[0];
       D.querySelectorAll('#gddt label').forEach(function (x) { var v = x.getAttribute('data-v'); x.classList.toggle('on', n == null ? v === 'x' : v === String(n)); });
       $('gdd').style.display = n == null ? '' : 'none'; $('gdd').value = F.sdate; $('gdd').max = dayBack(0);
-      $('gddn').innerHTML = 'Date: <b>' + dmy(F.sdate) + '</b>' + (F.sdate !== dayBack(0) ? ' <span style="color:#b45309">(aaj ki nahi)</span>' : '');
+      $('gddn').innerHTML = 'Date: <b>' + dmy(F.sdate) + '</b>' + (F.sdate !== dayBack(0) ? ' <span style="color:#b45309">(not today)</span>' : '');
     };
     D.querySelectorAll('#gddt label').forEach(function (l) { l.onclick = function () {
       var v = l.getAttribute('data-v');
@@ -355,7 +355,7 @@
       if ($('gdg') && P.godown_id) $('gdg').value = String(P.godown_id);
     }
     if (S) $('gdsave').textContent = 'Save the slip changes';
-    if ($('gddrx')) $('gddrx').onclick = function () { if (confirm('Pichli adhoori entry hata kar nayi shuru karein?')) { ddrop(kind); form(kind); } };
+    if ($('gddrx')) $('gddrx').onclick = function () { if (confirm('Drop the last unfinished entry and start a new one?')) { ddrop(kind); form(kind); } };
     draw();
   }
   function newParty(kind, fill) {
@@ -365,7 +365,7 @@
       '<div class="gd-ch" id="npk"><label data-v="customer"' + (kind !== 'purchase' && kind !== 'vreturn' ? ' class="on"' : '') + '><input type="radio" name="npk">Customer</label>' +
       '<label data-v="supplier"' + (kind === 'purchase' || kind === 'vreturn' ? ' class="on"' : '') + '><input type="radio" name="npk">Vendor</label></div>' +
       '<div class="row"><label>Phone<input id="npp" maxlength="30" inputmode="tel"></label><label>Area / shehar<input id="npc" maxlength="60"></label></div>' +
-      '<div class="row"><button type="button" id="npsave">Party banayein</button></div><div id="npm"></div></div>';
+      '<div class="row"><button type="button" id="npsave">Create party</button></div><div id="npm"></div></div>';
     var k = kind === 'purchase' || kind === 'vreturn' ? 'supplier' : 'customer';
     b.querySelectorAll('#npk label').forEach(function (l) { l.onclick = function () { k = l.getAttribute('data-v'); b.querySelectorAll('#npk label').forEach(function (x) { x.classList.toggle('on', x === l); }); }; });
     $('npsave').onclick = async function () {
@@ -391,7 +391,7 @@
     var M = matches(v);
     if (!M.length && live) { box.innerHTML = ''; box.removeAttribute('data-v'); return; }
     box.setAttribute('data-v', v);
-    box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Kaunsa item? Tap karein:</div>' + M.map(function (x) {
+    box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Which item? Tap one:</div>' + M.map(function (x) {
       return '<button type="button" class="sec2 gd-pk" data-id="' + x.id + '">' + esc(x.label || x.name) + '</button>'; }).join('') :
       '<div class="msg e">"' + esc(v) + '" - no item with this name was found.</div>';
     box.querySelectorAll('.gd-pk').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { el.value = ''; addIt(itemById(+b.getAttribute('data-id'))); }; });
@@ -427,11 +427,11 @@
       return '<div class="gd-l"><div class="nm">' + esc(String(it.label || it.name).replace(/ \([^)]*\)$/, '')) + ' <span class="muted" style="font-weight:400">(' + esc(it.unit) + ')</span>' +
         '<a data-x="' + i + '" title="Hatayein">&times;</a></div><div class="gd-in">' +
         (kg ? '<label>Bori<input class="gd-b" data-i="' + i + '" inputmode="decimal" value="' + esc(l.bori) + '"></label><label>Kg / bori<input class="gd-bw" data-i="' + i + '" inputmode="decimal" value="' + esc(l.bw) + '"></label>' : '') +
-        '<label>' + (kg ? 'Kul kg' : 'Qty (' + esc(it.unit) + ')') + '<input class="gd-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
+        '<label>' + (kg ? 'Total kg' : 'Qty (' + esc(it.unit) + ')') + '<input class="gd-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
         (kg ? '<label>Rate / bori<input class="gd-br" data-i="' + i + '" inputmode="decimal" value="' + esc(l.brate) + '"></label>' : '') +
         '<label>Rate' + (kg ? ' / kg' : '') + ' (optional)<input class="gd-r" data-i="' + i + '" inputmode="decimal" value="' + esc(l.rate) + '"></label>' +
         '<span class="gd-k" id="gdk' + i + '"></span></div></div>';
-    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="gdmore">+ Aur item</button></div>' : '<p class="muted">Type the item name above or scan the barcode.</p>';
+    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="gdmore">+ Another item</button></div>' : '<p class="muted">Type the item name above or scan the barcode.</p>';
     if ($('gdmore')) $('gdmore').onclick = function () { var it = $('gdit'); if (it) { it.value = ''; it.focus(); keepVisible(it); } };
     function on(cls, fn) { box.querySelectorAll(cls).forEach(function (x) { x.oninput = function () { var i = +x.getAttribute('data-i'); fn(F.lines[i], x.value, i); calc(i); }; }); }
     on('.gd-q', function (l, v) { l.qty = v; });
@@ -523,7 +523,7 @@
     try { open = await get('/api/gslip?status=open'); done = await get('/api/gslip?days=3'); } catch (e) { m.innerHTML = '<h2>Godown slips</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     done = done.filter(function (r) { return r.status !== 'open'; });
     var h = '<h2>Godown slips</h2>' + LAST; LAST = '';
-    h += '<div class="card"><h3 style="margin-top:0">Bill banana hai (' + open.length + ')</h3>' + (open.length ? open.map(card).join('') : '<p class="muted">No slip pending.</p>') + '</div>';
+    h += '<div class="card"><h3 style="margin-top:0">To be billed (' + open.length + ')</h3>' + (open.length ? open.map(card).join('') : '<p class="muted">No slip pending.</p>') + '</div>';
     h += '<div class="card"><h3 style="margin-top:0">Last 3 days: billed / cancelled</h3>' + (done.length ? done.map(card).join('') : '<p class="muted">Nothing.</p>') + '</div>';
     m.innerHTML = h;
     m.querySelectorAll('.gd-card[data-s]').forEach(function (c) { c.onclick = function () { W.go('gslips', c.getAttribute('data-s')); }; });
@@ -534,16 +534,16 @@
     if (r.status !== 'open') return view(id, 'gslips');
     var M = META || {vehicles: []}, doc = DOC[r.kind];
     var B = {lines: r.lines.map(function (l) { return {item_id: l.item_id, item: l.item, unit: l.unit, qty: l.qty, rate: l.rate || l.suggest || '', src: l.rate ? 'slip' : l.src}; })};
-    var srcT = {slip: 'godown ne likha', party: 'is party ka pichla rate', last: 'pichla rate', list: 'rate list', '': 'rate likhein'};
+    var srcT = {slip: 'godown ne likha', party: 'is party ka pichla rate', last: 'pichla rate', list: 'rate list', '': 'write the rate'};
     m.innerHTML = '<h2>' + esc(r.number) + ' &rarr; ' + doc + ' bill ' + kchip(r.kind) + '</h2>' +
       '<div class="card"><div><b>' + esc(r.party) + '</b> <span class="muted">' + esc(r.party_kind === 'supplier' ? 'vendor' : 'customer') + '</span></div>' +
       '<div class="muted">' + sday(r) + ' &middot; ' + esc(r.by) + ' &middot; ' + (r.terms === 'pohnch' ? 'Pohnch' : 'Ex') + (r.note ? ' &middot; Note: ' + esc(r.note) : '') +
       (r.edited_by ? ' &middot; <b>edit: ' + esc(r.edited_by) + ' ' + dmy(r.edited_at) + '</b>' : '') + '</div>' +
       '<div class="row" style="margin-top:8px"><label>Bill date<input id="gbd" type="date" value="' + esc(r.date) + '"></label>' +
       '<label>Credit days<input id="gbc" inputmode="numeric" value="' + esc(r.credit_days || 0) + '" style="width:70px"></label>' +
-      '<label>' + (doc === 'SI' ? 'Cash mila abhi (Rs)' : doc === 'PI' ? 'Cash given now (Rs)' : doc === 'PR' ? 'Cash received back now (Rs)' : 'Cash given back now (Rs)') + '<input id="gbpaid" inputmode="decimal" value="0" style="width:90px"></label>' +
+      '<label>' + (doc === 'SI' ? 'Cash received now (Rs)' : doc === 'PI' ? 'Cash given now (Rs)' : doc === 'PR' ? 'Cash received back now (Rs)' : 'Cash given back now (Rs)') + '<input id="gbpaid" inputmode="decimal" value="0" style="width:90px"></label>' +
       '<label>Vehicle<select id="gbv"><option value="own">Party\'s own vehicle (no fare)</option>' + M.vehicles.map(function (v) { return '<option value="' + v.id + '">' + esc(v.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Kiraya<select id="gbp"><option value="us">Hum denge</option><option value="party">Party degi</option></select></label></div>' +
+      '<label>Fare<select id="gbp"><option value="us">We pay</option><option value="party">The party pays</option></select></label></div>' +
       '<table class="gd-tb" style="margin-top:8px"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>' + B.lines.map(function (l, i) {
         return '<tr><td>' + esc(l.item) + ' <span class="muted">(' + esc(l.unit) + ')</span><div class="gd-sm" id="gbs' + i + '">' + esc(srcT[l.src || ''] || '') + '</div></td>' +
           '<td class="r"><input class="gb-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></td>' +
@@ -551,7 +551,7 @@
       }).join('') + '<tr><td colspan="3" class="r">Discount (Rs)</td><td class="r"><input id="gbdisc" inputmode="decimal" value="0" style="width:70px"></td></tr>' +
       '<tr><td colspan="3" class="r"><b>Total</b></td><td class="r"><b id="gbt"></b></td></tr></table>' +
       '<label style="display:block">Narration (bill par)<input id="gbn" maxlength="200" style="width:100%;box-sizing:border-box" value=""></label>' +
-      '<div class="row" style="margin-top:8px"><button type="button" class="gd-ok" id="gbgo">' + doc + ' bill banayein</button><button type="button" class="sec2" id="gbed">Slip edit</button>' +
+      '<div class="row" style="margin-top:8px"><button type="button" class="gd-ok" id="gbgo">' + doc + ' - make the bill</button><button type="button" class="sec2" id="gbed">Slip edit</button>' +
       '<button type="button" class="sec2" data-pr="' + r.id + '">Print slip</button><button type="button" class="sec2" id="gbcan">Slip cancel</button>' +
       '<button type="button" class="sec2" id="gbback">Wapas</button></div><div id="gbm"></div></div>';
     $('gbv').value = r.vehicle_id ? String(r.vehicle_id) : 'own';
@@ -576,7 +576,7 @@
       var miss = B.lines.filter(function (l) { return !(n0(l.rate) > 0) || !(n0(l.qty) > 0); });
       if (miss.length) return msg($('gbm'), 'Write the qty and rate of every item: ' + miss.map(function (l) { return l.item; }).join(', '));
       var paid = n0($('gbpaid').value), total = r2(B.lines.reduce(function (a, l) { return a + r2(n0(l.qty) * n0(l.rate)); }, 0) - n0($('gbdisc').value));
-      if (paid < 0 || paid > total) return msg($('gbm'), 'Cash 0 se bill ke total (Rs ' + fm(total) + ') at most');
+      if (paid < 0 || paid > total) return msg($('gbm'), 'Cash must be from 0 to the bill total (Rs ' + fm(total) + ')');
       var v = $('gbv').value, payer = $('gbp').value;
       var body = {type: doc, date: $('gbd').value || r.date, party_id: r.party_id, godown_id: r.godown_id, paid: paid, cash_account: '1100',
         discount: n0($('gbdisc').value), credit_days: Math.max(0, Math.round(n0($('gbc').value))), narration: $('gbn').value.trim(), gslip_id: r.id,
@@ -588,7 +588,7 @@
         var x = await post('/api/invoices', body);
         if (x.pending) { LAST = '<div class="gd-box"><div class="t">' + esc(x.number) + ' went for approval</div><div>' + esc(x.message || '') + '</div></div>'; W.go('gslips', ''); return; }
         LAST = '<div class="gd-box"><div class="t">&#10004; ' + esc(x.number) + ' made: Rs ' + fm(x.total) + '</div><div>' + esc(r.number) + ', ' + esc(r.party) +
-          (x.fare ? ' &middot; kiraya Rs ' + fm(x.fare) : '') + '</div>' + ((x.warnings || []).length ? '<div class="gd-sm">' + x.warnings.map(esc).join('<br>') + '</div>' : '') +
+          (x.fare ? ' &middot; fare Rs ' + fm(x.fare) : '') + '</div>' + ((x.warnings || []).length ? '<div class="gd-sm">' + x.warnings.map(esc).join('<br>') + '</div>' : '') +
           (x.fare_note ? '<div class="gd-sm">' + esc(x.fare_note) + '</div>' : '') + '<div class="row" style="margin-top:6px"><a class="l" href="/print/invoice/' + x.id + '" target="_blank">Print</a></div></div>';
         W.go('gslips', '');
       } catch (e) { this.disabled = false; msg($('gbm'), e.message); }

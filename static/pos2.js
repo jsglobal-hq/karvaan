@@ -591,7 +591,7 @@
     var o = p7calc(), el = $('p7res'); if (!el) return;
     el.innerHTML = (P.cust
       ? '<div class="ok"><small>Paid now</small><b>' + fm(o.paidNow) + '</b></div><div class="due"><small>On credit on this bill</small><b>' + fm(o.udhaar) + '</b></div>'
-      : '<div class="ok"><small>Mile (paid)</small><b>' + fm(o.paid) + '</b></div><div class="' + (o.left > 0 ? 'due' : 'ok') + '"><small>Baqi (remaining)</small><b>' + fm(o.left) + '</b></div>') +
+      : '<div class="ok"><small>Mile (paid)</small><b>' + fm(o.paid) + '</b></div><div class="' + (o.left > 0 ? 'due' : 'ok') + '"><small>Remaining</small><b>' + fm(o.left) + '</b></div>') +
       '<div class="chg"><small>' + (o.due < 0 && !P.cust ? 'To give back to the customer' : 'Change') + '</small><b>' + fm(o.change) + '</b></div>';
     var m = $('p7msg'); if (m) { m.textContent = o.err || ''; m.className = o.err ? 'msg e' : 'msg k'; m.style.display = o.err ? '' : 'none'; }
   }
@@ -608,7 +608,7 @@
       '<div class="p7-tot"><span><small>' + (P.cust ? 'Bill' : t.credit ? 'Bill ' + fm(t.total) + ' &minus; return ' + fm(t.credit) + ' =' : 'Bill amount') + '</small></span>' +
       '<span class="big">Rs ' + fm(Math.abs(due)) + '</span>' + (due < 0 && !P.cust ? '<small>to give back to the customer</small>' : '') +
       '<small>' + t.items + ' items &middot; qty ' + fm(t.qty) + '</small></div>' +
-      '<table><tr><td class="l">Cash received</td><td><input id="p7cash" class="amt" inputmode="decimal" autocomplete="off" placeholder="0"></td><td class="muted">customer ne jitna cash diya</td></tr>' +
+      '<table><tr><td class="l">Cash received</td><td><input id="p7cash" class="amt" inputmode="decimal" autocomplete="off" placeholder="0"></td><td class="muted">the cash the customer gave</td></tr>' +
       (noNon ? '' :
         '<tr><td class="l">Card</td><td><input id="p7card" class="amt" inputmode="decimal" autocomplete="off" placeholder="0"></td>' +
         '<td><select id="p7cardm">' + opts(pm2.card) + '</select> <input id="p7cardr" class="ref" autocomplete="off" placeholder="last 4 / ref"></td></tr>' +

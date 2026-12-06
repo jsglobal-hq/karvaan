@@ -965,11 +965,11 @@ def recovery_text(db, u, day="aaj"):
         L.insert(0, "Today's list is empty. Oldest balances:")
         for i, x in enumerate(due[:10], 1):
             L.insert(i, "%d. %s - %s late (%d din)%s" % (i, x["name"], money_r(x.get("late")), x.get("days") or 0, (", " + x["phone"]) if x.get("phone") else ""))
-        return ("Recovery: today's list was not made", "\n".join(L) + "\n\nApp mein Recovery > Aaj ki list mein party chunein.")
+        return ("Recovery: today's list was not made", "\n".join(L) + "\n\nIn the app: Recovery > Today's list, choose the parties.")
     t = "Aaj ki recovery: %d party, %s" % (len(rows), money_r(P.get("total")))
     if P.get("done_count"):
         t += " (%d done)" % P["done_count"]
-    return (t, "\n".join(L) + "\n\nRabta ho jaye to app mein 'Contacted' dabayein.")
+    return (t, "\n".join(L) + "\n\nOnce contacted, press 'Contacted' in the app.")
 
 
 def owner_brief(db, u, c, day):
@@ -1025,7 +1025,7 @@ def shop_state(db):
         if not s:
             return "not contacted yet"
         gap = int(time.time() - s)
-        return "online" if gap < 120 else "%d minute se rabta nahi (aakhri %s)" % (gap // 60, dt.datetime.fromtimestamp(s).strftime("%d-%m %H:%M"))
+        return "online" if gap < 120 else "no contact for %d minutes (last %s)" % (gap // 60, dt.datetime.fromtimestamp(s).strftime("%d-%m %H:%M"))
     except Exception:
         return "-"
 
@@ -1583,7 +1583,7 @@ def api_admin_save(ctx):
         for x in b["wa_numbers"]:
             ph, un = _clean_phone(x.get("phone")), str(x.get("username") or "")
             if not user(db, un):
-                raise ErpError("User '%s' nahi mila" % un)
+                raise ErpError("User '%s' not found" % un)
             db.execute("INSERT INTO abot_wa(phone, username) VALUES(?,?) ON CONFLICT(phone) DO UPDATE SET username=excluded.username", (ph, un))
     from .db import audit
     audit(db, ctx["user"]["username"], "bot.settings", "ERP bot settings saved")

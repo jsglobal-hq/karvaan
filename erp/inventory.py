@@ -443,6 +443,9 @@ def create_invoice(db, user, doc_type, date, godown_id, lines, party_id=None, pa
             diff = total - cogs                         # party credit minus what the mill credits us
             J = [{"account": "4100", "debit": rs(cogs)}, {**pl, "credit": T}]
             if diff:
+                if not db.execute("SELECT 1 FROM account WHERE code=?", (VR_DIFF_ACC,)).fetchone():   # a new chart of accounts does not have it yet
+                    db.execute("INSERT INTO account(code,name,type,parent_id,is_group) VALUES(?,?,?,?,0)",      # no commit: part of this bill
+                               (VR_DIFF_ACC, "Discount and Rate Difference", "expense", acct.account(db, "5000")["id"]))
                 acct.account(db, VR_DIFF_ACC)
                 J.append({"account": VR_DIFF_ACC, "debit" if diff > 0 else "credit": rs(abs(diff)),
                           "memo": "Rate diff: party Rs %s, mill Rs %s" % (format(rs(total), ",.2f"), format(rs(cogs), ",.2f"))})

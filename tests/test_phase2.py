@@ -1,5 +1,5 @@
 import pytest
-from erp.db import connect, ErpError
+from erp.db import connect, ErpError, set_setting
 from erp import acct, reports as R, inventory as I, pdc
 
 def setup():
@@ -34,6 +34,7 @@ def test_sale_cogs_profit_and_oversell():
     assert r["warnings"] == []
     pl = R.profit_loss(db, "2026-10-01", "2026-10-31")
     assert pl["total_income"] == 308000 and pl["net_profit"] == 4000
+    set_setting(db, "si_allow_short", "0")                          # selling without stock is allowed by default; this shop turns it off
     with pytest.raises(ErpError, match="Not enough stock"):
         I.create_invoice(db, "t", "SI", "2026-10-03", g1, [{"item_id": a50, "qty": 61, "rate": 7700}], party_id=c)
     with pytest.raises(ErpError, match="Not enough stock"):            # stock is in godown 1, not 2
@@ -150,6 +151,7 @@ def test_pdc_lifecycle_and_cashbook():
     db, c, c2, s, a50, a10, g1, g2 = setup()
     I.create_invoice(db, "t", "PI", "2026-10-01", g1, [{"item_id": a50, "qty": 10, "rate": 7600}], party_id=s)
     I.create_invoice(db, "t", "SI", "2026-10-02", g1, [{"item_id": a50, "qty": 5, "rate": 7700}], party_id=c)
+    pdc.ensure(db)                                                  # the server does this at start
     p1 = pdc.create(db, "t", "received", c, "001122", "HBL", 20000, "2026-10-25", "2026-10-02")
     with pytest.raises(ErpError): pdc.create(db, "t", "received", c, "001122", "HBL", 1, "2026-10-26")
     assert R.aging(db, "2026-10-21", "customer")["rows"][0]["total"] == 38500      # memo only, no ledger effect yet
@@ -160,7 +162,7 @@ def test_pdc_lifecycle_and_cashbook():
     p2 = pdc.create(db, "t", "received", c, "001123", "HBL", 5000, "2026-10-28")
     pdc.bounce(db, "t", p2, "2026-10-29", 300, "1210")
     with pytest.raises(ErpError): pdc.clear(db, "t", p2, "2026-10-29", "1210")
-    p3 = pdc.create(db, "t", "issued", s, "900001", "MCB", 76000, "2026-10-30")
+    p3 = pdc.create(db, "t", "issued", s, "900001", "MCB", 76000, "2026-10-30", bank_account="1210")      # an issued check names our bank
     pdc.clear(db, "t", p3, "2026-10-30", "1210")
     cb = R.cashbook(db, "2026-10-01", "2026-10-31", "1210")
     assert cb["total_receipts"] == 20000 and cb["total_payments"] == 76300 and cb["closing"] == -56300

@@ -26,7 +26,7 @@
       if (!it.length) {
         h += '<div class="muted">No godown slip is waiting for a bill: the stock below is the stock in the godown.</div></div>';
       } else {
-        h += '<h3 style="margin-top:0">Godown mein asal stock (khuli slips ke saath)</h3>' +
+        h += '<h3 style="margin-top:0">Real stock in the warehouse (with open slips)</h3>' +
           '<p class="muted" style="margin:0 0 6px">' + d.open_slips + ' godown slips are not billed yet. The "Total" below is only the billed stock; ' +
           'the real goods in the godown for these items are shown here. The difference goes away once the bill is made.</p><div style="overflow-x:auto"><table><tr><th>Item</th><th>Godown</th>' +
           '<th class="r">Books (billed)</th><th class="r">Open slips</th><th class="r">In the godown</th><th>Slips</th></tr>' +

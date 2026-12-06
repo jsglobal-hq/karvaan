@@ -208,7 +208,7 @@
         clearInterval(t);
         if (row.querySelector('.bq-edit')) return;
         var box = row.querySelector('td > div') || row.querySelector('td');
-        box.insertAdjacentHTML('beforeend', '<div class="bq-edit" style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px"><b>Alternate barcodes aur qty</b><div class="bq-host"></div></div>');
+        box.insertAdjacentHTML('beforeend', '<div class="bq-edit" style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px"><b>Alternate barcodes and qty</b><div class="bq-host"></div></div>');
         altBlock(box.querySelector('.bq-host'), id, '', function () { if (typeof W.loadMasters === 'function') W.loadMasters().catch(function () {}); });
       } else if (++n > 40) clearInterval(t);
     }, 100);
@@ -220,7 +220,7 @@
     var ab = $('iab'); if (!ab || $('iqalt')) return;
     var card = ab.closest('.card') || ab.parentNode;
     PEND = [];
-    card.insertAdjacentHTML('beforeend', '<div id="iqalt" style="margin-top:8px"><b>Alternate barcodes</b> <span class="muted">(carton / dabba ka barcode aur us ki qty - item ke saath save hoga)</span>' +
+    card.insertAdjacentHTML('beforeend', '<div id="iqalt" style="margin-top:8px"><b>Alternate barcodes</b> <span class="muted">(the barcode of a carton / box and its qty - saved with the item)</span>' +
       '<div class="row" style="align-items:flex-end;gap:8px;margin-top:4px"><label>Alternate barcode<input id="iqb" autocomplete="off" style="width:180px" placeholder="scan"></label>' +
       '<label>Qty per scan<input id="iqq" inputmode="decimal" style="width:80px" placeholder="e.g. 6"></label><button type="button" class="sec2" id="iqadd">+ Add</button></div>' +
       '<div id="iqlist"></div><div id="iqm"></div></div>');
@@ -231,8 +231,8 @@
     var push = function () {
       var c = $('iqb').value.trim(), q = $('iqq').value.trim() === '' ? 1 : qOk($('iqq').value);
       if (!c) { $('iqb').focus(); return; }
-      if (!q) { $('iqm').innerHTML = '<div class="msg e">Qty sahi likhein (0 se zyada), jaise 6 ya 12</div>'; $('iqq').focus(); return; }
-      if (PEND.some(function (p) { return p.barcode === c; })) { $('iqm').innerHTML = '<div class="msg e">' + esc(c) + ' pehle se list mein hai</div>'; return; }
+      if (!q) { $('iqm').innerHTML = '<div class="msg e">Write a right qty (above 0), e.g. 6 or 12</div>'; $('iqq').focus(); return; }
+      if (PEND.some(function (p) { return p.barcode === c; })) { $('iqm').innerHTML = '<div class="msg e">' + esc(c) + ' is already in the list</div>'; return; }
       PEND.push({barcode: c, qty: q}); $('iqb').value = ''; $('iqq').value = ''; $('iqm').innerHTML = ''; list(); $('iqb').focus();
     };
     $('iqb').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); if ($('iqb').value.trim()) $('iqq').focus(); } };

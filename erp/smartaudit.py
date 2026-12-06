@@ -128,7 +128,7 @@ def run(db, frm, to):
             k = (j["created_by"], (made + _LOCAL).date().isoformat())
             night.setdefault(k, []).append((j["vno"], f"{h:02d}:{made.minute:02d}", j["id"]))
     for (who, day), js in night.items():
-        _f(out, "low", "Entries made at night", f"{who} entered {len(js)} entr{'y' if len(js) == 1 else 'ies'} at night on {day} (Pakistan time {js[0][1]}"
+        _f(out, "low", "Entries made at night", f"{who} entered {len(js)} entr{'y' if len(js) == 1 else 'ies'} at night on {day} (local time {js[0][1]}"
            + (f" to {js[-1][1]}" if len(js) > 1 else "") + "): " + ", ".join(x[0] for x in js[:8]) + (" ..." if len(js) > 8 else ""),
            day, js[0][0], jid=js[0][2], by=who)
 

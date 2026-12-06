@@ -456,7 +456,7 @@ def _trip(db, d, tid, pv):
             "cols": ["Item", "Bags", "Kg", "Cut", "Net /50kg", "Lowest /50kg", "Rate /bag", "Amount"], "right": [1, 2, 3, 4, 5, 6, 7],
             "rows": [[r["item"], "%g" % r["bags"], "%g" % r["kg"], format(r["cut"], ",.0f"), format(r["net50"], ",.0f"), format(r.get("min50") or 0, ",.0f"),
                       format(r["rate_bag"], ",.2f"), format(r["amount"], ",.2f")] for r in bl["rows"]] +
-                    [["Total", "", "%g" % bl["kg"], "", "", "", "kiraya %s" % format(bl["freight"], ",.2f"), format(bl["amount"], ",.2f")]]})
+                    [["Total", "", "%g" % bl["kg"], "", "", "", "freight %s" % format(bl["freight"], ",.2f"), format(bl["amount"], ",.2f")]]})
     sec.append({"title": "Account", "cols": ["", "Rs"], "right": [1], "rows": [
         ["Sales to parties", format(c["party_sales"], ",.2f")], ["Their purchase cost", format(c["party_cost"], ",.2f")],
         ["Kiraya (parties)", format(c["party_freight"], ",.2f")], ["To the godown (value)", format(c["godown_value"], ",.2f")],
@@ -467,7 +467,7 @@ def _trip(db, d, tid, pv):
     if c["balance_kg"]:
         warns.append("%g kg bought but not sold or sent to the godown." % c["balance_kg"])
     if c["net_profit"] <= 0 and c["party_sales"]:
-        warns.append("Net profit is Rs %s: the margin does not cover the kiraya." % format(c["net_profit"], ",.2f"))
+        warns.append("Net profit is Rs %s: the margin does not cover the freight." % format(c["net_profit"], ",.2f"))
     if mill and mill["credit_days"] and t["mill_credit_days"] is not None and t["mill_credit_days"] != mill["credit_days"]:
         warns.append("Mill credit days on this trip are %s; %s's normal credit days are %s." % (t["mill_credit_days"], mill["name"], mill["credit_days"]))
     if t["gatepass"]:
@@ -761,7 +761,7 @@ def api_edit(ctx):
 
 # ---------------------------------------------------------------- admin: edit a posted journal voucher / receipt / payment (same number)
 JV_TYPES = ("JV", "RV", "PV")
-LINKED = (("invoice", "journal_id", "a bill"), ("chalan", "journal_id", "a delivery chalan"), ("freight", "journal_id", "freight / kiraya"),
+LINKED = (("invoice", "journal_id", "a bill"), ("chalan", "journal_id", "a delivery chalan"), ("freight", "journal_id", "freight"),
           ("pdc", "journal_id", "a post dated cheque"), ("allocation", "journal_id", "bills (receipt set against bills)"), ("grn", "journal_id", "a GRN"),
           ("counter_cash", "journal_id", "the counter cash"), ("pos_receipt", "journal_id", "a counter receipt"), ("short_settle", "journal_id", "a purchase settlement"),
           ("pay_run", "journal_id", "payroll"), ("wage_entry", "journal_id", "payroll"), ("drv_fare", "journal_id", "driver fare"), ("stock_doc", "journal_id", "a stock entry"))

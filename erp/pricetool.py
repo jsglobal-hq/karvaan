@@ -278,7 +278,7 @@ def net_tp(db, user, invoice_id):
     (an item without its own TP already shows the last bill's rate)."""
     inv = db.execute("SELECT * FROM invoice WHERE id=?", (int(invoice_id or 0),)).fetchone()
     if not inv or inv["doc_type"] != "PI" or inv["status"] != "posted":
-        raise ErpError("Purchase bill nahi mila")
+        raise ErpError("Purchase bill not found")
     if "trade_price" not in _cols(db):
         return {"ok": True, "changed": 0, "items": []}
     per = {}

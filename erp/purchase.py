@@ -95,7 +95,7 @@ def print_pi(db, v, auto=False):
     def dd(l):
         return ((f"<span class='mut'>{l['credit_days']} days credit</span>" if v.get("due_parts") and l.get("credit_days") is not None else "")
                 + (f"<span class='mut'>Expiry {_d(l['expiry'])}</span>" if l.get("expiry") else ""))
-    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "Karachi")); ph = e(setting(db, "phone", ""))
+    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "")); ph = e(setting(db, "phone", ""))
     status = "Void" if v["status"] == "void" else "Posted"
     h = (f"<div class='hd'><div><div class='co'>{co}</div><div class='sub'>{ad}{' &middot; ' + ph if ph else ''}</div></div>"
          f"<div><div class='tt'>Purchase Invoice ({status})</div><div class='kv'><span>Vendor:</span><b>{e(v['party'])}</b>"

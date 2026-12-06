@@ -118,8 +118,8 @@
         (f.st ? ' &middot; ' + ST[f.st][0] : '') + '</small></div>' +
       t('Sys. Qty (stock)', fq(f.stock), f.it ? esc(f.it.unit || '') : '', n0(f.stock) <= 0 ? 'neg' : '') +
       t('Cost Price', fp(P(f.r.rate)), f.inf && f.inf.last_rate ? 'last ' + fp(P(f.inf.last_rate)) + ' ' + esc(dmy(f.inf.last_rate_date)) : '') +
-      t('Net TP', f.ntp ? fp(f.ntp) : '-', f.ltp ? (df >= 0 ? '+' : '') + fp(df) + ' (' + (Math.round(dp * 100) / 100) + '%)' : (f.st === 'new' ? 'naya item' : ''), df > 0.5 ? 'up' : df < -0.5 ? 'dn' : '') +
-      t('Last TP', f.ltp ? fp(f.ltp) : '-', f.inf && f.inf.last_date ? esc(dmy(f.inf.last_date)) : 'kabhi nahi liya') +
+      t('Net TP', f.ntp ? fp(f.ntp) : '-', f.ltp ? (df >= 0 ? '+' : '') + fp(df) + ' (' + (Math.round(dp * 100) / 100) + '%)' : (f.st === 'new' ? 'new item' : ''), df > 0.5 ? 'up' : df < -0.5 ? 'dn' : '') +
+      t('Last TP', f.ltp ? fp(f.ltp) : '-', f.inf && f.inf.last_date ? esc(dmy(f.inf.last_date)) : 'never bought') +
       t('Vendor Last TP', f.vtp ? fp(f.vtp) : '-', f.vd ? esc(dmy(f.vd.date)) + ' ' + esc(f.vd.number || '') : 'is vendor se pehli baar') +
       t('Sale Price / M.R.P.', fp(f.sale) + (f.mrp ? ' / ' + fp(f.mrp) : ''), f.old && f.old !== f.sale ? 'purani ' + fp(f.old) : '') +
       t('GP Amount (%)', f.sale && f.ntp ? fp(f.gp) : '-', f.sale && f.ntp ? (Math.round(f.gpp * 100) / 100) + '%' : '', f.gp < 0 ? 'neg' : '');
@@ -158,9 +158,9 @@
   function note(t, ok) { var m = $('dm'); if (m) m.innerHTML = '<div class="msg ' + (ok ? 'k' : 'e') + '">' + t + '</div>'; }
   function curRow() { var x = X(); return x && F.cur >= 0 ? x.rows[F.cur] : null; }
   function act(a) {
-    if (a === 'new') { var x = X(); if (x && x.rows.some(function (r) { return r.item_id; }) && !W.confirm('Naya bill kholein? Yeh bill draft mein rahega (Hold / adhi entry se wapas aa sakta hai).')) return; W.go('doc', 'PI'); }
+    if (a === 'new') { var x = X(); if (x && x.rows.some(function (r) { return r.item_id; }) && !W.confirm('Open a new bill? This bill stays as a draft (it can come back from Hold / unfinished entries).')) return; W.go('doc', 'PI'); }
     else if (a === 'save') { var s = $('dsb'); if (s && !s.disabled) s.click(); }
-    else if (a === 'hold') { var h = $('drhold'); if (h) h.click(); else note('Hold yahan nahi mila (draft band hai).'); }
+    else if (a === 'hold') { var h = $('drhold'); if (h) h.click(); else note('Hold is not available here (drafts are off).'); }
     else if (a === 'ledger') ledger();
     else if (a === 'inq') { var r = curRow(); if (typeof W.priceInquiry === 'function') W.priceInquiry(r && r.item_id ? (r.bc || (W.itemOf(r.item_id) || {}).barcode || '') : ''); }
     else if (a === 'tpa') tpa();
@@ -237,19 +237,19 @@
   }
 
   function pickList(title, rows, extraHead, extraCells, emptyMsg) {
-    var o = pop(title, '<input class="pfp-q" id="pfpq" placeholder="Naam ya barcode se dhoondein" autocomplete="off">' +
-      '<div id="pfpl"></div>', '<button type="button" id="pfpadd">Ticked items bill mein daalein (Enter)</button><span class="muted" id="pfpn"></span>' +
+    var o = pop(title, '<input class="pfp-q" id="pfpq" placeholder="Find by name or barcode" autocomplete="off">' +
+      '<div id="pfpl"></div>', '<button type="button" id="pfpadd">Add the ticked items to the bill (Enter)</button><span class="muted" id="pfpn"></span>' +
       '<span class="muted" style="margin-left:auto">&uarr;&darr; choose &middot; Shift+Space = tick &middot; Enter = add (the chosen one if nothing is ticked) &middot; double-click = add &middot; Esc = close</span>');
     var S = {hi: 0, on: {}, view: rows};
     function draw() {
       var q = $('pfpq').value.toLowerCase().split(/\s+/).filter(Boolean);
       S.view = rows.filter(function (r) { var t = (r.item + ' ' + r.barcode).toLowerCase(); return q.every(function (w) { return t.indexOf(w) >= 0; }); }).slice(0, 400);
       if (S.hi >= S.view.length) S.hi = Math.max(0, S.view.length - 1);
-      $('pfpl').innerHTML = !S.view.length ? '<p class="muted">' + (rows.length ? 'Is naam ka koi item nahi.' : emptyMsg) + '</p>' :
+      $('pfpl').innerHTML = !S.view.length ? '<p class="muted">' + (rows.length ? 'No item with this name.' : emptyMsg) + '</p>' :
         '<table><tr><th><input type="checkbox" id="pfpall" title="All"></th><th>Barcode</th><th>Item</th>' + extraHead + '</tr>' + S.view.map(function (r, i) {
           var dis = inBill(r.item_id);
           return '<tr data-i="' + i + '" class="' + (i === S.hi ? 'hi' : '') + (dis ? ' dis' : '') + '"><td><input type="checkbox" data-id="' + r.item_id + '"' + (S.on[r.item_id] ? ' checked' : '') + (dis ? ' disabled' : '') + '></td>' +
-            '<td>' + esc(r.barcode) + '</td><td class="it" title="' + esc(r.item) + '">' + esc(r.item) + (dis ? ' <span class="mut">(bill mein hai)</span>' : '') + '</td>' + extraCells(r) + '</tr>';
+            '<td>' + esc(r.barcode) + '</td><td class="it" title="' + esc(r.item) + '">' + esc(r.item) + (dis ? ' <span class="mut">(on the bill)</span>' : '') + '</td>' + extraCells(r) + '</tr>';
         }).join('') + '</table>';
       Array.prototype.forEach.call($('pfpl').querySelectorAll('input[data-id]'), function (c) { c.onchange = function () { S.on[c.getAttribute('data-id')] = c.checked; count(); }; });
       Array.prototype.forEach.call($('pfpl').querySelectorAll('tr[data-i]'), function (tr) { tr.ondblclick = function () { var r = S.view[+tr.getAttribute('data-i')]; if (r && !inBill(r.item_id)) { S.on[r.item_id] = true; done(); } }; });
@@ -312,7 +312,7 @@
       (pid && !mine.length ? '<p class="muted">This vendor has no open receive note; showing all vendors.</p>' : '') +
       '<table><tr><th>Receive note</th><th>Date</th><th>Vendor</th><th>Godown</th><th class="r">Items</th><th>Vehicle</th><th></th></tr>' + show.map(function (r) {
         return '<tr><td><b>' + esc(r.number) + '</b></td><td>' + esc(dmy(r.date)) + '</td><td>' + esc(r.party) + '</td><td>' + esc(r.godown) + '</td><td class="r">' + (r.lines || []).length + '</td>' +
-          '<td>' + esc(r.vehicle || '') + '</td><td><button type="button" data-rn="' + r.id + '">Is se bill banayein</button></td></tr>';
+          '<td>' + esc(r.vehicle || '') + '</td><td><button type="button" data-rn="' + r.id + '">Make a bill from it</button></td></tr>';
       }).join('') + '</table>';
     Array.prototype.forEach.call(b.querySelectorAll('button[data-rn]'), function (bt) {
       bt.onclick = function () {
@@ -414,8 +414,8 @@
     });
     var n = add.length ? addItems(add) : 0;
     note((n ? '&#10004; ' + n + ' items came into the bill from the file. Check the qty / cost.' : 'No item came from the file.') +
-      (dup ? '<br>' + dup + ' line(s) chhor di: item pehle se bill mein tha.' : '') +
-      (miss.length ? '<br><b>' + miss.length + ' line(s) ka item nahi mila:</b> ' + miss.slice(0, 12).map(esc).join(' &middot; ') + (miss.length > 12 ? ' ...' : '') : ''), n > 0 && !miss.length);
+      (dup ? '<br>' + dup + ' line(s) skipped: the item was already on the bill.' : '') +
+      (miss.length ? '<br><b>' + miss.length + ' line(s) with no matching item:</b> ' + miss.slice(0, 12).map(esc).join(' &middot; ') + (miss.length > 12 ? ' ...' : '') : ''), n > 0 && !miss.length);
   }
 
   /* ---------------------------------------------------------------- after saving: Update Net TP */
@@ -431,7 +431,7 @@
       if (m.id === 'dm') m.appendChild(d); else m.insertBefore(d, m.firstChild);
     }).catch(function (e) {
       var m = box(); if (!m) return;
-      var d = D.createElement('div'); d.className = 'msg e'; d.textContent = 'Bill save ho gaya, lekin Net TP update nahi hua: ' + e.message; m.insertBefore(d, m.firstChild);
+      var d = D.createElement('div'); d.className = 'msg e'; d.textContent = 'The bill is saved, but Net TP was not updated: ' + e.message; m.insertBefore(d, m.firstChild);
     });
   };
 })();

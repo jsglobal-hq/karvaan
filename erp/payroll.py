@@ -612,7 +612,7 @@ def _f(p):
 
 
 def _page(db, title, body, auto=False):
-    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "Karachi")); ph = e(setting(db, "phone", ""))
+    co = e(setting(db, "company", "My Company")); ad = e(setting(db, "address", "")); ph = e(setting(db, "phone", ""))
     head = f"<div class='top'><div><div class='co'>{co}</div><div class='sub'>{ad}{' &middot; ' + ph if ph else ''}</div></div><div class='doc'><b>{e(title)}</b></div></div>"
     sc = "<script>window.onload=function(){setTimeout(function(){window.print()},300)}</script>" if auto else ""
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>{e(title)}</title><style>{CSS}</style></head><body><div class='page'>"

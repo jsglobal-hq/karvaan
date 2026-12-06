@@ -1,5 +1,7 @@
 # Karvaan
 
+[![tests](https://github.com/jsglobal-hq/karvaan/actions/workflows/tests.yml/badge.svg)](https://github.com/jsglobal-hq/karvaan/actions/workflows/tests.yml) ![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue) ![dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen) ![license: FSL-1.1-ALv2](https://img.shields.io/badge/license-FSL--1.1--ALv2-orange)
+
 **A complete ERP for convenience stores, gas stations, distributors, multi-store owners and wholesalers, written in plain Python with zero dependencies. In 10 languages.**
 
 *Karvaan* means "caravan": the trading caravans that once joined markets across Asia, Africa and Europe. The name is close to the same word in Urdu, Hindi, Persian (kârvân), Turkish (kervan), English (caravan), French (caravane) and Spanish (caravana).

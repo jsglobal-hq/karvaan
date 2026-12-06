@@ -1,5 +1,5 @@
 import pytest
-from erp.db import connect, ErpError
+from erp.db import connect, ErpError, set_setting
 from erp import acct, reports as R, inventory as I, trip as T, transport as TR, pos as POS, auth
 
 def base():
@@ -46,7 +46,7 @@ def test_trip_numbers_match_the_design():
     bills = R.aging_bills(db, "2026-11-10", cs[1]); assert bills["bills"][0]["due_date"] == "2026-11-20"
     invs = I.list_invoices(db); assert len(invs) == 4 and all(i["trip_id"] == tid for i in invs)
     with pytest.raises(ErpError, match="whole trip"): I.void_invoice(db, "t", invs[0]["id"])
-    assert I.sales_by_item(db, "2026-10-01", "2026-10-31")["total_margin"] == 12000      # before freight
+    assert I.sales_by_item(db, "2026-10-01", "2026-10-31")["total_margin"] == 6000       # freight to the parties is part of the sale cost
 
 def test_trip_rules():
     db, mill, veh, cs, a10, a40, a50 = base()
@@ -58,7 +58,7 @@ def test_trip_rules():
     with pytest.raises(ErpError, match="only 100"): T.save_block(db, "t", tid, None, [{"item_id": a50, "bags": 91, "cut": 350}], cs[1])
     with pytest.raises(ErpError, match="already has a block"): T.save_block(db, "t", tid, None, [{"item_id": a50, "bags": 1, "cut": 350}], cs[0])
     with pytest.raises(ErpError, match="not on the purchase"): T.save_block(db, "t", tid, None, [{"item_id": a10, "bags": 1, "cut": 350}], cs[1])
-    with pytest.raises(ErpError, match="still on the truck"): T.post_trip(db, "t", tid)
+    with pytest.raises(ErpError, match="Cannot post yet"): T.post_trip(db, "t", tid)     # goods still on the truck, no godown receiver
     store = [b["id"] for b in T.compute(db, tid)["blocks"] if b["store"]][0]
     with pytest.raises(ErpError, match="receiver"): T.save_block(db, "t", tid, store, [{"item_id": a50, "bags": 90}])
     T.save_block(db, "t", tid, store, [{"item_id": a50, "bags": 90, "cut": 9999}], receiver="Ali")
@@ -113,6 +113,7 @@ def test_pos_barcode_only_locked_rate():
     r = POS.sale(db, "cash1", [{"barcode": "111", "qty": 2, "rate": 1}, {"barcode": "111", "qty": 1}], 5000, "2026-10-22")   # a rate sent from the screen is ignored
     assert r["total"] == 4950 and r["change"] == 50
     assert I.get_invoice(db, r["id"])["lines"][0]["qty"] == 3 and I.get_invoice(db, r["id"])["lines"][0]["rate"] == 1650
+    set_setting(db, "si_allow_short", "0")                          # selling without stock is allowed by default; turned off here
     with pytest.raises(ErpError, match="Not enough stock"): POS.sale(db, "cash1", [{"barcode": "555", "qty": 1}], 9000, "2026-10-22")
     assert POS.summary(db, "2026-10-22") == {"date": "2026-10-22", "bills": 1, "total": 4950, "by_user": [{"user": "cash1", "bills": 1, "total": 4950}]}
     with pytest.raises(ErpError, match="barcode is already"): I.create_item(db, "t", "Maida", "", "bag", 50, 1, barcode="555")

@@ -276,7 +276,7 @@ def plain_text(db, u, rest=""):
         return "No count list is open right now, and none was sent in the last 2 days."
     L = []
     for x in st["lists"]:
-        L.append("%s (%s, %s): %d / %d gine, baqi %d%s" % (x["list"], {"verify": "stock confirm", "daily": "daily"}.get(x["kind"], x["kind"]),
+        L.append("%s (%s, %s): %d / %d counted, %d left%s" % (x["list"], {"verify": "stock confirm", "daily": "daily"}.get(x["kind"], x["kind"]),
                                                           {"open": "chal rahi", "submitted": "checking ke liye", "posted": "posted"}.get(x["status"], x["status"]),
                                                           x["counted"], x["items"], x["left"], (", aakhri %s" % x["last_count"][11:16]) if x["last_count"] else ""))
         if "with_difference" in x and x["with_difference"]:

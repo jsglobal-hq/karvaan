@@ -42,7 +42,7 @@
     return out;
   }
   function statusChip(r) {
-    return r.status === 'open' ? '<span class="rv-c y">Bill baqi</span>' : r.status === 'billed' ? '<span class="rv-c g">Bill ban gaya ' + esc(r.invoice || '') + '</span>' :
+    return r.status === 'open' ? '<span class="rv-c y">Not billed yet</span>' : r.status === 'billed' ? '<span class="rv-c g">Billed ' + esc(r.invoice || '') + '</span>' :
       '<span class="rv-c r">Cancel</span>';
   }
 
@@ -80,8 +80,8 @@
       h += '<div class="card"><p class="muted" style="margin-top:0">When the vehicle comes, unload the goods, count them, then write here how much was unloaded. This does not change the stock: the purchase person makes the bill from it.</p>' +
         '<div class="row"><button type="button" id="rvnew">Goods came without a P.O.</button></div>' +
         (pos.length ? '<h3>P.O. goods (coming)</h3>' + pos.map(function (p) {
-          return '<div class="rv-card"><div class="nm">' + esc(p.number) + ' &middot; ' + esc(p.party) + '</div><div class="sb">' + dmy(p.date) + (p.deliver_by ? ' &middot; aana hai ' + dmy(p.deliver_by) : '') +
-            ' &middot; baqi ' + fq(p.pending) + '</div><div class="row" style="margin-top:6px"><button type="button" data-po="' + p.id + '">Goods came</button></div></div>';
+          return '<div class="rv-card"><div class="nm">' + esc(p.number) + ' &middot; ' + esc(p.party) + '</div><div class="sb">' + dmy(p.date) + (p.deliver_by ? ' &middot; due ' + dmy(p.deliver_by) : '') +
+            ' &middot; pending ' + fq(p.pending) + '</div><div class="row" style="margin-top:6px"><button type="button" data-po="' + p.id + '">Goods came</button></div></div>';
         }).join('') : '<p class="muted">No P.O. goods pending.</p>') + '</div>';
     }
     h += '<div class="card"><h3 style="margin-top:0">Goods received (last 10 days)</h3>' + (rs.length ? rs.map(function (r) {
@@ -104,7 +104,7 @@
   };
   async function form(poid) {
     var m = $('main');
-    if (!can('grn')) { m.innerHTML = '<div class="msg e">Aap ko maal receive karne ki ijazat nahi.</div>'; return; }
+    if (!can('grn')) { m.innerHTML = '<div class="msg e">You are not allowed to receive goods.</div>'; return; }
     F = {po: null, party_id: '', godown_id: '', lines: []};
     if (poid) {
       try { F.po = await get('/api/po/' + poid); } catch (e) { m.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
@@ -118,14 +118,14 @@
       (dr.lines || []).forEach(function (l) { if (!l || !l.item_id) return; var x = byId[l.item_id]; if (x) { x.qty = l.qty; x.dmg = l.dmg; } else F.lines.push({item_id: l.item_id, pending: null, qty: l.qty, dmg: l.dmg}); });
     }
     var gs2 = godowns();
-    m.innerHTML = '<h2>' + (F.po ? 'Maal aaya: ' + esc(F.po.number) : 'Maal aaya (bina P.O.)') + '</h2>' +
+    m.innerHTML = '<h2>' + (F.po ? 'Goods received: ' + esc(F.po.number) : 'Goods received (no P.O.)') + '</h2>' +
       '<div class="card">' + (F.po ? '<div><b>' + esc(F.po.party) + '</b> <span class="muted">' + esc(F.po.number) + '</span></div>' :
-        '<label style="display:block">Vendor (maal kis ne bheja)<input id="rvq" type="search" placeholder="Party dhoondein (vendor ya customer)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px"><select id="rvp"></select></label>') +
+        '<label style="display:block">Vendor (who sent the goods)<input id="rvq" type="search" placeholder="Find the party (vendor or customer)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px"><select id="rvp"></select></label>') +
       '<div class="row">' + (gs2.length > 1 ? '<label>Godown<select id="rvg">' + gs2.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' : '') +
       '<label>Gaari number<input id="rvv" maxlength="40"></label><label>Driver<input id="rvd" maxlength="60"></label><label>Bilty<input id="rvb" maxlength="60"></label></div></div>' +
       '<div class="card"><h3 style="margin-top:0">Goods (write how much was unloaded)</h3>' +
       '<div class="row"><label style="flex:1">More items<input id="rvit" list="itemdl" autocomplete="off" placeholder="Type the name or scan the barcode, then Enter"></label></div><div id="rvitm"></div>' +
-      '<div id="rvlines"></div><label style="display:block">Note<input id="rvn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="jaise: 2 bori geeli thi"></label>' +
+      '<div id="rvlines"></div><label style="display:block">Note<input id="rvn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="e.g. 2 bags were wet"></label>' +
       '<div class="row" style="margin-top:8px"><button type="button" class="rv-ok" id="rvsave">Goods received</button><button type="button" class="sec2" id="rvback">Back</button></div><div id="rvm"></div></div>';
     if (typeof W.itemDL === 'function') { try { W.itemDL(); } catch (e) {} }
     if ($('rvg')) { $('rvg').value = String(F.godown_id); $('rvg').onchange = function () { F.godown_id = +this.value; }; }
@@ -133,7 +133,7 @@
       var fill = function (k) {
         k = (k || '').trim().toLowerCase();
         var L = vendors().filter(function (p) { return !k || p.name.toLowerCase().indexOf(k) >= 0; });
-        $('rvp').innerHTML = '<option value="">Party chunein</option>' + L.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + (p.kind === 'customer' ? ' (customer)' : '') + '</option>'; }).join('');
+        $('rvp').innerHTML = '<option value="">Choose the party</option>' + L.map(function (p) { return '<option value="' + p.id + '">' + esc(p.name) + (p.kind === 'customer' ? ' (customer)' : '') + '</option>'; }).join('');
         if (k && L.length) $('rvp').value = String(L[0].id);
       };
       fill(''); $('rvq').oninput = function () { fill(this.value); };
@@ -156,7 +156,7 @@
     var M = matches(v);
     if (!M.length && live) { box.innerHTML = ''; box.removeAttribute('data-v'); return; }
     box.setAttribute('data-v', v);
-    box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Kaunsa item? Tap karein:</div>' + M.map(function (x) {
+    box.innerHTML = M.length ? '<div class="muted" style="font-size:12.5px;margin:4px 0">Which item? Tap one:</div>' + M.map(function (x) {
       return '<button type="button" class="sec2 rv-pk" data-id="' + x.id + '">' + esc(x.label) + '</button>'; }).join('') :
       '<div class="msg e">"' + esc(v) + '" - no item with this name was found.</div>';
     box.querySelectorAll('.rv-pk').forEach(function (b) { b.onmousedown = function (e) { e.preventDefault(); }; b.onclick = function () { el.value = ''; addIt(itemById(+b.getAttribute('data-id'))); }; });
@@ -194,10 +194,10 @@
       var it = itemById(l.item_id) || {label: 'Item', unit: ''};
       return '<div class="rv-l"><div class="nm">' + esc(String(it.label).replace(/ \([^)]*\)$/, '')) + ' <span class="muted" style="font-weight:400">(' + esc(it.unit) + ')</span>' +
         (l.pending == null ? '<a data-x="' + i + '" title="Hatayein">&times;</a>' : '') + '</div>' +
-        (l.pending != null ? '<div class="muted" style="font-size:13px">P.O. pe baqi: <b>' + fq(l.pending) + ' ' + esc(it.unit) + '</b></div>' : '') +
-        '<div class="rv-in"><label>Kitna utra (' + esc(it.unit) + ')<input class="rv-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
+        (l.pending != null ? '<div class="muted" style="font-size:13px">Pending on the P.O.: <b>' + fq(l.pending) + ' ' + esc(it.unit) + '</b></div>' : '') +
+        '<div class="rv-in"><label>Unloaded (' + esc(it.unit) + ')<input class="rv-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
         '<label>Toota / kharab<input class="rv-dm" data-i="' + i + '" inputmode="decimal" value="' + esc(l.dmg) + '"></label><span class="rv-k" id="rvk' + i + '"></span></div></div>';
-    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="rvmore">+ Aur item daalein</button></div>' : '<p class="muted">Upar item ka naam likhein.</p>';
+    }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="rvmore">+ Add another item</button></div>' : '<p class="muted">Write the item name above.</p>';
     if ($('rvmore')) $('rvmore').onclick = function () { var it = $('rvit'); if (it) { it.value = ''; it.focus(); keepVisible(it); } };
     box.querySelectorAll('.rv-q').forEach(function (x) { x.oninput = function () { F.lines[+x.getAttribute('data-i')].qty = x.value; calc(+x.getAttribute('data-i')); }; calc(+x.getAttribute('data-i')); });
     box.querySelectorAll('.rv-dm').forEach(function (x) { x.oninput = function () { F.lines[+x.getAttribute('data-i')].dmg = x.value; calc(+x.getAttribute('data-i')); }; });
@@ -208,7 +208,7 @@
     var kg = kgOf(it, q), t = kg ? fq(kg) + ' kg' : '';
     if (l.pending != null && String(l.qty).trim() !== '') {
       if (q < l.pending) t += ' <span class="rv-c y">' + fq(l.pending - q) + ' came short</span>';
-      else if (q > l.pending) t += ' <span class="rv-c r">' + fq(q - l.pending) + ' P.O. se zyada</span>';
+      else if (q > l.pending) t += ' <span class="rv-c r">' + fq(q - l.pending) + ' more than the P.O.</span>';
       else t += ' <span class="rv-c g">poora</span>';
     }
     k.innerHTML = t;

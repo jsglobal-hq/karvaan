@@ -33,8 +33,8 @@
     '@media print{.pp .noprint,.pp-chips{display:none!important}.pp table{font-size:11px}.pp td,.pp th{padding:3px 4px}.pp-kpi div{padding:4px 6px}.pp-kpi b{font-size:15px}}';
   D.head.appendChild(st);
 
-  var TAG = {nocost: ['No cost', 'Purchase cost is not in the ERP: its sale is not counted in profit'], loss: ['Nuqsan', 'Cost se kam pe bika'],
-    high: ['Margin too high', 'Margin 30% se upar: purchase price check karein (piece / carton)'], low: ['Margin kam', 'Margin 2% se kam'], ok: ['Theek', ''],
+  var TAG = {nocost: ['No cost', 'Purchase cost is not in the ERP: its sale is not counted in profit'], loss: ['Nuqsan', 'Sold below cost'],
+    high: ['Margin too high', 'Margin above 30%: check the purchase price (piece / carton)'], low: ['Margin kam', 'Margin 2% se kam'], ok: ['Theek', ''],
     'return': ['Returns only', 'Only returns in these days (the sale was earlier)']};
   var SHOW = [['all', 'All items'], ['top', 'Most profit'], ['bottom', 'Least profit'], ['loss', 'Nuqsan'], ['nocost', 'No cost (wrong profit)'], ['high', 'Margin too high'], ['low', 'Margin kam']];
   var S = {from: '', to: '', counter: '', user: '', show: 'all', q: '', open: {}, d: null, bills: {}};
@@ -90,18 +90,18 @@
     var k = function (cls, l, v, sm) { return '<div class="' + cls + '"><span>' + l + '</span><b>' + v + '</b>' + (sm ? '<small>' + sm + '</small>' : '') + '</div>'; };
     var h = '<div class="note"><b>' + esc(per) + '</b>' + (d.counter ? ' &middot; ' + esc(d.counter === 'retail' ? 'Retail counter' : 'Wholesale counter') : '') + (d.user ? ' &middot; ' + esc(d.user) : '') +
       ' &middot; ' + T.bills + ' bills &middot; ' + T.items + ' items.' + (T.ret_sale ? ' Counter returns are taken off: Rs ' + f0(-T.ret_sale) + ' (profit pe asar Rs ' + f0(T.ret_profit) + ').' : '') + '</div>';
-    h += '<div class="pp-kpi">' + k('', 'Kul sale', 'Rs ' + f0(T.sale), T.lines + ' lines') +
-      k('', 'Cost (jin items ka cost pata hai)', 'Rs ' + f0(T.cost), 'Sale in items ki: Rs ' + f0(T.sale_known)) +
-      k('g', 'Asal profit', 'Rs ' + f0(T.profit), T.margin != null ? 'Margin ' + T.margin + '%' : '') +
+    h += '<div class="pp-kpi">' + k('', 'Total sales', 'Rs ' + f0(T.sale), T.lines + ' lines') +
+      k('', 'Cost (items with a known cost)', 'Rs ' + f0(T.cost), 'Sale in items ki: Rs ' + f0(T.sale_known)) +
+      k('g', 'Real profit', 'Rs ' + f0(T.profit), T.margin != null ? 'Margin ' + T.margin + '%' : '') +
       k(T.sale_nocost ? 'o' : '', 'Cost not known (not in profit)', 'Rs ' + f0(T.sale_nocost), T.items_nocost + ' items, ' + T.lines_nocost + ' lines') +
-      k(T.items_loss ? 'r' : '', 'Cost se kam pe bika (nuqsan)', T.items_loss ? 'Rs ' + f0(-T.loss) : '0', T.items_loss + ' items') +
-      k(T.items_high ? 'o' : '', 'Margin 30% se zyada', String(T.items_high), 'purchase price check karein') + '</div>';
-    if (T.sale_nocost) h += '<div class="warn">Pehle yahan profit <b>Rs ' + f0(T.profit_old) + '</b> dikhta tha. Is mein <b>Rs ' + f0(T.sale_nocost) + '</b> was the full sale of items with no purchase cost in the ERP (cost 0), ' +
+      k(T.items_loss ? 'r' : '', 'Sold below cost (loss)', T.items_loss ? 'Rs ' + f0(-T.loss) : '0', T.items_loss + ' items') +
+      k(T.items_high ? 'o' : '', 'Margin above 30%', String(T.items_high), 'check the purchase price') + '</div>';
+    if (T.sale_nocost) h += '<div class="warn">Before, the profit here showed <b>Rs ' + f0(T.profit_old) + '</b>. Of it, <b>Rs ' + f0(T.sale_nocost) + '</b> was the full sale of items with no purchase cost in the ERP (cost 0), ' +
       'so the whole amount was counted as profit. The real profit is <b>Rs ' + f0(T.profit) + '</b>. Once these items get a purchase / opening stock entry, their profit will be counted right too.</div>';
     h += '<div class="pp-chips noprint">' + SHOW.map(function (s) {
       var n = s[0] === 'all' ? d.rows.length : s[0] === 'nocost' ? d.rows.filter(function (r) { return r.sale_nocost; }).length : s[0] === 'top' || s[0] === 'bottom' ? '' : (d.counts[s[0]] || 0);
       return '<button type="button" data-sh="' + s[0] + '" class="' + (S.show === s[0] ? 'on' : '') + '">' + esc(s[1]) + (n !== '' ? ' (' + n + ')' : '') + '</button>'; }).join('') +
-      '<input id="ppq" placeholder="Item dhoondein..." value="' + esc(S.q) + '" style="margin-left:auto;min-width:200px"></div>';
+      '<input id="ppq" placeholder="Find an item..." value="' + esc(S.q) + '" style="margin-left:auto;min-width:200px"></div>';
     var rows = pick();
     h += '<div style="overflow-x:auto"><table><tr><th>#</th><th>Item</th><th class="n">Qty</th><th class="n">Bills</th><th class="n">Sale rate (avg)</th><th class="n">Cost rate (avg)</th>' +
       '<th class="n">Sale</th><th class="n">Cost</th><th class="n">Profit</th><th class="n">Margin</th><th>Status</th></tr>';
@@ -109,8 +109,8 @@
     rows.forEach(function (r, i) {
       ts += r.sale; tc += r.cost; tp += r.profit; tn += r.sale_nocost;
       var tg = TAG[r.status] || TAG.ok;
-      h += '<tr class="it" data-i="' + r.item_id + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.item) + '</b>' + (r.sale_nocost && r.sale_known ? '<br><small class="muted">Rs ' + f0(r.sale_nocost) + ' ki sale bina cost ke</small>' : '') + '</td>' +
-        '<td class="n">' + f0(r.qty) + ' ' + esc(r.unit) + '</td><td class="n">' + r.bills + '</td><td class="n">' + (r.rate != null ? f2(r.rate) : '') + '</td><td class="n">' + (r.cost_rate != null ? f2(r.cost_rate) : '<span class="neg">nahi</span>') + '</td>' +
+      h += '<tr class="it" data-i="' + r.item_id + '"><td>' + (i + 1) + '</td><td><b>' + esc(r.item) + '</b>' + (r.sale_nocost && r.sale_known ? '<br><small class="muted">Rs ' + f0(r.sale_nocost) + ' of sales with no cost</small>' : '') + '</td>' +
+        '<td class="n">' + f0(r.qty) + ' ' + esc(r.unit) + '</td><td class="n">' + r.bills + '</td><td class="n">' + (r.rate != null ? f2(r.rate) : '') + '</td><td class="n">' + (r.cost_rate != null ? f2(r.cost_rate) : '<span class="neg">no</span>') + '</td>' +
         '<td class="n">' + f0(r.sale) + '</td><td class="n">' + (r.sale_known ? f0(r.cost) : '-') + '</td><td class="n ' + (r.profit < 0 ? 'neg' : 'pos') + '">' + (r.sale_known ? f0(r.profit) : '-') + '</td>' +
         '<td class="n' + (r.margin != null && r.margin < 0 ? ' neg' : '') + '">' + (r.margin != null ? r.margin + '%' : '') + '</td><td><span class="tag t-' + r.status + '" title="' + esc(tg[1]) + '">' + esc(tg[0]) + '</span>' +
         (r.loss_lines && r.status !== 'loss' ? ' <span class="tag t-loss">' + r.loss_lines + ' bill nuqsan</span>' : '') + '</td></tr>';
@@ -131,8 +131,8 @@
     if (!b) return '<span class="muted">Loading bills...</span>';
     return '<table><tr><th>Bill</th><th>Date</th><th>Waqt</th><th>Cashier</th><th>Counter</th><th class="n">Qty</th><th class="n">Sale rate</th><th class="n">Cost rate</th><th class="n">Sale</th><th class="n">Profit</th><th></th></tr>' +
       b.map(function (x) {
-        return '<tr><td><b>' + esc(x.bill) + '</b>' + (x.kind === 'Return' ? ' <span class="tag t-low">wapsi</span>' : '') + '</td><td>' + esc(dmy(x.date)) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.by) + '</td><td>' + esc(x.counter) + '</td>' +
-          '<td class="n">' + f0(x.qty) + '</td><td class="n">' + (x.rate != null ? f2(x.rate) : '') + '</td><td class="n">' + (x.cost_rate != null ? f2(x.cost_rate) : '<span class="neg">nahi</span>') + '</td>' +
+        return '<tr><td><b>' + esc(x.bill) + '</b>' + (x.kind === 'Return' ? ' <span class="tag t-low">return</span>' : '') + '</td><td>' + esc(dmy(x.date)) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.by) + '</td><td>' + esc(x.counter) + '</td>' +
+          '<td class="n">' + f0(x.qty) + '</td><td class="n">' + (x.rate != null ? f2(x.rate) : '') + '</td><td class="n">' + (x.cost_rate != null ? f2(x.cost_rate) : '<span class="neg">no</span>') + '</td>' +
           '<td class="n">' + f0(x.sale) + '</td><td class="n ' + (x.profit != null && x.profit < 0 ? 'neg' : 'pos') + '">' + (x.profit != null ? f0(x.profit) : '-') + '</td>' +
           '<td>' + (x.flag ? '<span class="tag t-' + x.flag + '">' + esc(TAG[x.flag][0]) + '</span>' : '') + '</td></tr>';
       }).join('') + '</table>';
@@ -170,8 +170,8 @@
     if (s.profit === undefined) { mark.remove(); return; }
     r.querySelectorAll('.stat').forEach(function (x) { var sp = x.querySelector('span'); if (sp && /Profit on these bills/.test(sp.textContent)) sp.textContent = 'Profit (items with a known cost)'; });
     mark.innerHTML = (s.sale_nocost ? '<div class="msg" style="background:#fffbeb;border:1px solid #f59e0b;color:#78350f;margin:8px 0">Rs <b>' + f0(s.sale_nocost) + '</b> ki sale (' + s.items_nocost + ' items) have no purchase cost in the ERP, so they are not counted in profit. ' +
-      (s.loss ? 'Cost se kam pe bike items ka nuqsan: Rs <b>' + f0(-s.loss) + '</b>. ' : '') + '</div>' : (s.loss ? '<div class="msg" style="margin:8px 0">Cost se kam pe bike items ka nuqsan: Rs <b>' + f0(-s.loss) + '</b>.</div>' : '')) +
-      '<p style="margin:6px 0 10px"><button type="button" id="ppgo">Item-wise profit detail dekhein</button></p>';
+      (s.loss ? 'Loss on items sold below cost: Rs <b>' + f0(-s.loss) + '</b>. ' : '') + '</div>' : (s.loss ? '<div class="msg" style="margin:8px 0">Loss on items sold below cost: Rs <b>' + f0(-s.loss) + '</b>.</div>' : '')) +
+      '<p style="margin:6px 0 10px"><button type="button" id="ppgo">See profit item by item</button></p>';
     $('ppgo').onclick = function () { W.go('posprofit', day); };
   }
   var oldSum = W.SCREENS.possum;

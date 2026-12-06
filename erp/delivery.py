@@ -52,7 +52,7 @@ def _inv_wrap(fn):
         res = fn(ctx)
         miss = getattr(_TL, "missing", None)
         if miss and isinstance(res, dict):
-            res = dict(res, fare_missing=miss, fare_note="In items ka delivery kiraya set nahi (Transport > Vehicle fares): " + ", ".join(miss))
+            res = dict(res, fare_missing=miss, fare_note="No delivery fare set for these items (Transport > Vehicle fares): " + ", ".join(miss))
         _TL.missing = []
         return res
     invoices._v17pw4 = True

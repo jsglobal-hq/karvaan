@@ -25,7 +25,7 @@ import secrets
 import sys
 import time
 
-from .db import ErpError, qn, rs
+from .db import ErpError, qn, rs, setting
 
 AB = None                                   # the auditbot module (set by install)
 _G = {}
@@ -1234,9 +1234,9 @@ def run_tool(db, u, name, args, out):
 def system_prompt(db, u):
     now = dt.datetime.now()
     role = u.get("role") or ""
-    return ("Aap Karvaan (Karachi, wholesale: atta, maida, chokar, cheeni, chawal, daalein, ghee, oil) ke ERP ka WhatsApp / Telegram bot hain. "
+    return ("You are the WhatsApp / Telegram bot of the Karvaan ERP of " + (setting(db, "company", "") or "this business") + ". "
             "Today is %s, time %s. Asked by: %s (%s), rights: %s.\n"
-            "Qaide:\n"
+            "Rules:\n"
             "- Always answer in the same language the user writes in; short, clear, WhatsApp style (*bold*). No long introduction.\n"
             "- Amounts from tools (except sql_query) are already in Rupees: write the number exactly as it is, never divide by 100, never add paisa (.xx).\n"
             "- Take every ERP number from the tools; never guess or make up a number. If the question is reversed, incomplete or misspelt, work out what is meant.\n"
