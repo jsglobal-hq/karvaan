@@ -218,7 +218,7 @@
   function isOwn(v) { v = String(v == null ? '' : v); return v === 'own' || (v !== '' && v === ownId()); }
   function vehOpts(sel) {
     var h = W.kOpts('transporter', sel);
-    if (!ownId()) h += '<option value="own"' + (sel === 'own' ? ' selected' : '') + '>' + OWN + ' (customer ki gaadi, kiraya nahi)</option>';
+    if (!ownId()) h += '<option value="own"' + (sel === 'own' ? ' selected' : '') + '>' + OWN + ' (customer\'s vehicle, no fare)</option>';
     return h;
   }
   W.tpVehOpts = vehOpts; W.tpIsOwn = isOwn;
@@ -573,8 +573,8 @@
         {h: 'Net profit Rs', r: 1, raw: 1, f: function (r) { return '<b style="color:' + (r.net_profit < 0 ? 'var(--bad,#c0392b)' : 'var(--ok,#1e8449)') + '">' + fm(r.net_profit) + '</b>'; }, csv: function (r) { return r.net_profit; }},
         {h: '', raw: 1, f: function (r) { return r.status === 'draft' && W.can('post') && W.tripDel ? '<a class="l" style="color:var(--bad,#c0392b)" onclick="tripDel(' + r.id + ',\'' + esc(r.number) + '\')">Delete draft</a>' : ''; }, csv: function () { return ''; }}];
       var nogp = rows.filter(function (r) { return r.status !== 'void' && !r.gatepass; }).length;
-      var foot = ['TOTAL (' + (rows.length - NV) + ' trips' + (NV ? ', ' + NV + ' void total mein nahi' : '') + ')', '', '', '', '', '', '', fm(T.kg), fm(T.sold), fm(T.left), fm(T.pur), fm(T.sale), fm(T.frt), fm(T.net), ''];
-      $('tlr').innerHTML = '<div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px"><span>Trips <b>' + (rows.length - NV) + '</b>' + (NV ? ' <span class="muted">(+' + NV + ' void, total mein nahi)</span>' : '') + '</span><span>Weight <b>' + fm(T.kg) + ' kg</b> (' + fm(T.kg / 1000) + ' ton)</span>' +
+      var foot = ['TOTAL (' + (rows.length - NV) + ' trips' + (NV ? ', ' + NV + ' void, not in the total' : '') + ')', '', '', '', '', '', '', fm(T.kg), fm(T.sold), fm(T.left), fm(T.pur), fm(T.sale), fm(T.frt), fm(T.net), ''];
+      $('tlr').innerHTML = '<div class="row" style="gap:14px;flex-wrap:wrap;margin:6px 0 10px"><span>Trips <b>' + (rows.length - NV) + '</b>' + (NV ? ' <span class="muted">(+' + NV + ' void, not in the total)</span>' : '') + '</span><span>Weight <b>' + fm(T.kg) + ' kg</b> (' + fm(T.kg / 1000) + ' ton)</span>' +
         (nogp ? '<span style="color:var(--bad,#c0392b)">No mill gatepass: <b>' + nogp + '</b> trips</span>' : '') + '<span>Sale <b>Rs ' + fm(T.sale) + '</b></span><span>Transport <b>Rs ' + fm(T.frt) + '</b></span><span>Net profit <b style="color:' + (T.net < 0 ? 'var(--bad,#c0392b)' : 'var(--ok,#1e8449)') + '">Rs ' + fm(T.net) + '</b></span></div>' +
         (rows.length ? W.table(cols, rows, {foot: foot}) + W.tools('trips.csv', cols, rows) : '<p class="muted">No trips here.</p>');
     }

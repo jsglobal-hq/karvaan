@@ -63,7 +63,7 @@ async function api(method,url,body,raw,fname,nostale){
   var seq=GOSEQ,o={method:method,headers:{}};
   if(raw){o.body=raw;o.headers['X-Filename']=fname||'file.csv'}else if(body){o.body=JSON.stringify(body);o.headers['Content-Type']='application/json'}
   var r,j,bad,tries=0;do{r=await fetch(url,o);j={};bad=0;try{j=await r.json()}catch(e){bad=1}}while(bad&&r.ok&&method==='GET'&&++tries<2);
-  if(bad&&r.ok&&method==='GET')throw new Error('Data poora nahi aaya (internet slow ya band). Dobara kholein.');
+  if(bad&&r.ok&&method==='GET')throw new Error('The data did not fully arrive (slow or no internet). Please open it again.');
   if(r.status===401&&url!=='/api/login'&&url!=='/api/me'){ME=null;renderLogin();throw new Error('Please log in')}
   if(!r.ok)throw new Error(j.error||('Error '+r.status));
   if(method==='GET'&&!nostale&&seq!==GOSEQ){var st=new Error('stale');st.stale=1;throw st}
@@ -825,5 +825,9 @@ window.bpkGet=function(){var out=[];document.querySelectorAll('.bpa').forEach(fu
 
 boot();
 </script><!--v7-cfm--><link rel="stylesheet" href="/ui/cfm.css?v=7.1"><script src="/ui/cfm.js?v=8.3"></script><script src="/ui/counters.js?v=8.3"></script><script src="/ui/trip.js?v=10.3"></script><script src="/ui/purchase.js?v=16.2g"></script><script src="/ui/pifast.js?v=1.0"></script><script src="/ui/v11.js?v=15.3"></script><script src="/ui/pos2.js?v=17.8-qo"></script><script src="/ui/daysheet.js?v=1.2"></script><script src="/ui/posprofit.js?v=1.0"></script><script src="/ui/posnum.js?v=1.0"></script><script src="/ui/admin.js?v=15.8"></script><script src="/ui/stockplan.js?v=12.6"></script><script src="/ui/oil.js?v=12.8"></script><script src="/ui/payroll.js?v=12.9"></script><script src="/ui/count.js?v=13.9"></script><script src="/ui/backdate.js?v=13.2"></script><script src="/ui/saved.js?v=16.0"></script><script src="/ui/orders.js?v=15.1"></script><script src="/ui/search.js?v=15.3"></script><script src="/ui/twostep.js?v=13.9"></script><script src="/ui/barcodes.js?v=15.6"></script><script src="/ui/receive.js?v=15.1"></script><script src="/ui/userdel.js?v=14.1"></script><script src="/ui/live.js?v=16.0"></script><script src="/ui/sync.js?v=16.0"></script><script src="/ui/opening.js?v=16.1"></script><script src="/ui/draft.js?v=15.2"></script><script src="/ui/finder2.js?v=15.1"></script><script src="/ui/prices.js?v=15.1"></script><script src="/ui/pricetool.js?v=1.0"></script><script src="/ui/invedit.js?v=1.1"></script><script src="/ui/counterlock.js?v=1.1"></script><script src="/ui/retbill.js?v=15.1"></script><script src="/ui/scope.js?v=15.1"></script><script src="/ui/login.js?v=12.2"></script>
-<script src="/ui/packs.js?v=1.1"></script><script src="/ui/apdetail.js?v=1.2"></script><script src="/ui/profitview.js?v=2"></script><script src="/ui/oldret.js?v=17.3"></script><script src="/ui/region.js?v=1"></script>
+<script src="/ui/packs.js?v=1.1"></script><script src="/ui/apdetail.js?v=1.2"></script><script src="/ui/profitview.js?v=2"></script><script src="/ui/oldret.js?v=17.3"></script><script src="/ui/fuel.js?v=1"></script>
+<script src="/ui/dist.js?v=1"></script>
+<script src="/ui/stores.js?v=1"></script>
+<script src="/ui/cstore.js?v=1"></script>
+<script src="/ui/region.js?v=1"></script>
 </body></html>

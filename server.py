@@ -352,7 +352,7 @@ def prn(ctx):
 @route("POST", "/api/settings", "users")
 def settings(ctx):
     for k in ("company", "address", "phone", "pos_godown", "allow_negative_cash", "approval_required", "audit_cash_limit", "audit_adjust_limit",
-              "currency", "date_format", "timezone", "default_lang", "bill_urdu", "trade_menus", "vocabulary"):
+              "currency", "date_format", "timezone", "default_lang", "bill_urdu", "trade_menus", "vocabulary", "modules"):
         if k in ctx["body"]: D.set_setting(DB, k, ctx["body"][k])
     return {"ok": True}
 
@@ -791,6 +791,34 @@ try:                                                     # languages: the screen
 except Exception:
     import traceback as _tb63
     sys.stderr.write('i18n not loaded: ' + _tb63.format_exc())
+
+try:                                                     # industry editions: gas station (tanks, pumps, shifts, wet stock)
+    from erp import fuel as _fuel
+    _fuel.install(globals())
+except Exception:
+    import traceback as _tb64
+    sys.stderr.write('fuel module not loaded: ' + _tb64.format_exc())
+
+try:                                                     # industry editions: distribution (routes, route sheets, van sales)
+    from erp import dist as _dist
+    _dist.install(globals())
+except Exception:
+    import traceback as _tb65
+    sys.stderr.write('distribution module not loaded: ' + _tb65.format_exc())
+
+try:                                                     # industry editions: multi-store and franchise fees
+    from erp import stores as _stores
+    _stores.install(globals())
+except Exception:
+    import traceback as _tb66
+    sys.stderr.write('stores module not loaded: ' + _tb66.format_exc())
+
+try:                                                     # industry editions: convenience store (ID checks, promotions, loyalty)
+    from erp import cstore as _cstore
+    _cstore.install(globals())
+except Exception:
+    import traceback as _tb67
+    sys.stderr.write('convenience store module not loaded: ' + _tb67.format_exc())
 
 def _bad_input(e):
     """v12j: a clear message when the error only means a wrong value was typed or sent (not a fault in the program)."""

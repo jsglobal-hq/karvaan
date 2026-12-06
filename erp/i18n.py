@@ -65,7 +65,11 @@ def api_locale(ctx):
 
 def api_region(ctx):
     db = _G["DB"]
-    return {"trade_menus": setting(db, "trade_menus", "0") or "0", "bill_urdu": setting(db, "bill_urdu", "0") or "0"}
+    return {"trade_menus": setting(db, "trade_menus", "0") or "0", "bill_urdu": setting(db, "bill_urdu", "0") or "0",
+            "modules": setting(db, "modules", MODULES_DEFAULT)}
+
+
+MODULES_DEFAULT = "fuel,dist,stores,cst"                  # industry editions shown in the menu (Settings > Region > Business type)
 
 
 def apply_timezone(db):

@@ -1,10 +1,10 @@
 # Karvaan
 
-**A complete ERP for traders, wholesalers, shops and flour mills, written in plain Python with zero dependencies. In 10 languages.**
+**A complete ERP for convenience stores, gas stations, distributors, multi-store owners and wholesalers, written in plain Python with zero dependencies. In 10 languages.**
 
 *Karvaan* means "caravan": the trading caravans that once joined markets across Asia, Africa and Europe. The name is close to the same word in Urdu, Hindi, Persian (kârvân), Turkish (kervan), English (caravan), French (caravane) and Spanish (caravana).
 
-Karvaan runs a real wholesale business and a flour mill every day. It is built for the way small and medium traders actually work: goods on credit, every bill with its own payment terms, cash registers, warehouses, trucks and daily collections.
+Karvaan runs a real wholesale business and a flour mill every day. It is built for the way small and medium businesses actually work: goods on credit, every bill with its own payment terms, cash registers, warehouses, trucks, fuel pumps and daily collections.
 
 ![Karvaan dashboard](docs/screenshots/dashboard.png)
 
@@ -15,7 +15,7 @@ Requires Python 3.10 or newer. Nothing to install.
 ```bash
 git clone https://github.com/jsglobal-hq/karvaan.git
 cd karvaan
-python3 tools/demo_data.py                 # a sample shop with 30 days of made-up bills
+python3 tools/demo_data.py                 # a sample business with 30 days of made-up bills
 ERP_DB=data/demo.db python3 server.py      # then open http://localhost:8000
 ```
 
@@ -27,10 +27,12 @@ To start your own books instead: `python3 setup_admin.py` (creates the admin use
 
 | | Today | Coming |
 |---|---|---|
-| **Grocery and convenience stores** | Barcode POS with several registers, shift cash-up per cashier, expiry tracking, reorder sheet, inventory counts | Promotions (mix and match), loyalty, card terminal links |
-| **Wholesale and distribution** | Sales orders, delivery notes and loading, salesman phone app for orders and collections, payment terms per customer and per item, A/R and A/P aging | Routes and van sales |
-| **Gas station shops** | The store side: POS, inventory, cash-up, accounts | Fuel tanks, pump meter readings per shift, wet-stock reconciliation |
-| **Franchises and multi-store owners** | Several warehouses and registers in one company, a shop server that syncs with an online copy | Central price lists, store-by-store and combined reports, royalty fees |
+| **Convenience and grocery stores** | Barcode POS with several registers, promotions (2 for $5, mix and match, % off), ID check for age-restricted items with a log, loyalty points, shift cash-up per cashier, expiry tracking, reorder sheet | Card terminal links, customer display |
+| **Gas stations** | Fuel grades, tanks and pumps; shifts with opening and closing meter readings posted as sales; tanker deliveries; tank dips; wet-stock reconciliation (gain / loss per day and % of sales); the store side with the same POS | Automatic tank gauge and pump controller imports |
+| **Wholesale and distribution** | Delivery routes with stops in order, daily route sheets (balances, open orders, collections), van stock (load, sell, unload), route performance, sales orders, delivery notes, salesman phone app, A/R and A/P aging | Route map, handheld printing |
+| **Franchises and multi-store owners** | Each store is a warehouse: store-by-store sales, cost, gross profit, tickets and growth; franchise royalty and marketing-fund fees posted to the books; several registers; a shop server that syncs with an online copy | Central price lists per store group |
+
+Turn on only what you use in **Settings > Region > Business type**.
 
 ## Why Karvaan
 
@@ -42,6 +44,7 @@ To start your own books instead: `python3 setup_admin.py` (creates the admin use
 - **Fast registers.** Keyboard-only POS with barcode scanning, several registers with their own price lists, cash-up per user.
 - **Two-step approvals.** Staff entries wait for checking and final approval before they hit the books.
 - **Warehouse and inventory.** Warehouse slips from the phone, goods received notes, daily inventory counts, several warehouses.
+- **Industry editions.** Gas station, distribution routes and vans, multi-store and franchise fees, convenience-store promotions, ID checks and loyalty. Each one is plain Python on the same books.
 - **Trading extras.** Freight, gate passes, purchase and sales contracts, payroll; flour-trade menus (mill direct trips, bardana) turn on in Settings > Region.
 - **Full accounts.** Cash book, journal entries, ledgers, trial balance, profit and loss, balance sheet.
 
@@ -49,9 +52,12 @@ To start your own books instead: `python3 setup_admin.py` (creates the admin use
 
 | | |
 |---|---|
+| ![Gas station](docs/screenshots/gas-station.png) **Gas station**: tanks, shifts and cash over / short | ![Wet-stock reconciliation](docs/screenshots/wet-stock.png) **Wet-stock reconciliation**: book vs dip, day by day |
+| ![ID check at the register](docs/screenshots/pos-id-check.png) **ID check and promotions** at the register | ![Route sheet](docs/screenshots/route-sheet.png) **Route sheet** with balances, visits and collections |
+| ![Store performance](docs/screenshots/store-performance.png) **Store performance**: sales, gross profit, tickets, growth | ![Inventory report](docs/screenshots/stock-report.png) **Inventory report** by warehouse, with cost and value |
 | ![Sales invoice](docs/screenshots/sale-invoice.png) **Sales invoice** with payment terms and delivery | ![POS register](docs/screenshots/pos-counter.png) **POS register**, keyboard and barcode only |
-| ![Inventory report](docs/screenshots/stock-report.png) **Inventory report** by warehouse, with cost and value | ![Spanish](docs/screenshots/spanish-dashboard.png) **Dashboard in Spanish** |
-| ![Urdu](docs/screenshots/urdu-sale-invoice.png) **Sales invoice in Urdu**, right to left | ![Arabic](docs/screenshots/arabic-pos-counter.png) **POS register in Arabic**, right to left |
+| ![Spanish](docs/screenshots/spanish-dashboard.png) **Dashboard in Spanish** | ![Urdu](docs/screenshots/urdu-sale-invoice.png) **Sales invoice in Urdu**, right to left |
+| ![Arabic](docs/screenshots/arabic-pos-counter.png) **POS register in Arabic**, right to left | |
 
 Every name and number in the screenshots is invented by `tools/demo_data.py`.
 

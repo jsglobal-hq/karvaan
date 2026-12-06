@@ -12,9 +12,9 @@ except ImportError:
             return True
     sys.modules['pytest'] = types.SimpleNamespace(raises=lambda e, match=None: _R(e, match))
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "tests"))
-import test_erp, test_phase2, test_phase3, test_phase4
+import test_erp, test_phase2, test_phase3, test_phase4, test_industry
 n, bad = 0, 0
-for T in (test_erp, test_phase2, test_phase3, test_phase4):
+for T in (test_erp, test_phase2, test_phase3, test_phase4, test_industry):
     for k, f in list(vars(T).items()):
         if k.startswith("test_"):
             try: f(); n += 1; print("ok", k)
