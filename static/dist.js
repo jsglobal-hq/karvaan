@@ -52,9 +52,9 @@
       return;
     }
     rs.sort(function (a, b) { return (b.days.indexOf(dn) >= 0) - (a.days.indexOf(dn) >= 0); });
-    m.innerHTML = head(T, 'Routes that run on ' + dn + ' come first.') + rs.map(function (r) {
+    m.innerHTML = head(T, 'Routes that run today come first.') + rs.map(function (r) {
       var on = !r.days || r.days.indexOf(dn) >= 0;
-      return '<div class="ds-rt"><div class="nm">' + esc(r.name) + '</div><div><span class="ds-chip' + (on ? '' : ' n') + '">' + esc(r.days || 'Any day') + '</span></div>' +
+      return '<div class="ds-rt"><div class="nm">' + esc(r.name) + '</div><div><span class="ds-chip' + (on ? '' : ' n') + '">' + esc(r.days ? r.days.split(',').join(' · ') : 'Any day') + '</span></div>' +
         '<div class="sb">' + r.stops.length + ' stops' + (r.salesman ? ' &middot; ' + esc(r.salesman) : '') + (r.vehicle ? ' &middot; ' + esc(r.vehicle) : '') + '</div>' +
         '<div class="bt"><button onclick="go(\'routesheet\',' + r.id + ')">Route sheet</button><button class="sec2" onclick="go(\'vans\',' + r.id + ')">Van</button>' +
         (can('master') ? '<button class="sec2" onclick="go(\'routeedit\',' + r.id + ')">Edit</button>' : '') + '</div></div>';
@@ -112,7 +112,7 @@
     m.innerHTML = head(T) + '<div class="card"><p class="muted">Loading...</p></div>';
     var d; try { d = await get('/api/dist/routes/' + (+arg) + '/sheet?date=' + date); } catch (e) { msg(m, e.message); return; }
     var R = d.route;
-    m.innerHTML = head(T + ': ' + R.name, [R.salesman, R.vehicle, R.days].filter(Boolean).join(' · ')) +
+    m.innerHTML = '<h2>' + esc(T) + ': <span>' + esc(R.name) + '</span></h2><p class="muted" style="margin-top:-6px">' + esc([R.salesman, R.vehicle, R.days ? R.days.split(',').join(' · ') : ''].filter(Boolean).join(' · ')) + '</p>' +
       '<div class="card noprint"><div class="ds-form"><label>Date<input id="rsd" type="date" value="' + d.date + '"></label>' +
       '<button class="sec2" onclick="window.print()">Print route sheet</button><button class="sec2" onclick="go(\'vans\',' + R.id + ')">Van stock and sales</button></div></div>' +
       '<div class="card"><p>' + d.visited + ' of ' + d.stops.length + ' stops done &middot; collected <b>' + fm(d.total.collected) + '</b>' +

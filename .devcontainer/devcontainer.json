@@ -1,0 +1,20 @@
+{
+  "name": "Karvaan demo",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "postCreateCommand": "python3 tools/demo_data.py --force data/demo.db",
+  "postAttachCommand": {
+    "karvaan": "ERP_DB=data/demo.db PORT=8000 python3 server.py"
+  },
+  "forwardPorts": [8000],
+  "portsAttributes": {
+    "8000": {
+      "label": "Karvaan (log in as demo / demo1234)",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "customizations": {
+    "codespaces": {
+      "openFiles": ["README.md"]
+    }
+  }
+}

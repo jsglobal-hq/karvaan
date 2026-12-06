@@ -72,7 +72,7 @@
     if (OKD[key] && Date.now() - OKD[key] < 90000) { it._age_ok = true; return false; }      // same customer, same item scanned again
     css();
     var d = new Date(today() + 'T12:00:00'); d.setFullYear(d.getFullYear() - age);
-    var born = d.toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'});
+    var born = d.toLocaleDateString((W.KV_I18N && W.KV_I18N.lang !== 'en') ? W.KV_I18N.lang : 'en-US', {year: 'numeric', month: 'short', day: 'numeric'});
     var ov = D.createElement('div'); ov.className = 'cs-ov';
     ov.innerHTML = '<div class="cs-id" role="dialog" aria-modal="true"><div class="t">Check ID: ' + age + '+ only</div><div class="it">' + esc(it.item) + '</div>' +
       '<div>The customer must be born on or before</div><div class="dob">' + esc(born) + '</div>' +

@@ -20,3 +20,16 @@ jobs:
         run: python run_tests.py
       - name: Demo data builds
         run: python tools/demo_data.py /tmp/demo.db
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the image
+        run: docker build -t karvaan .
+      - name: Demo starts and answers
+        run: |
+          docker run -d -p 8000:8000 -e KARVAAN_DEMO=1 --name k karvaan
+          for i in $(seq 1 30); do curl -fsS -o /dev/null http://localhost:8000/ && break; sleep 2; done
+          curl -fsS -H 'Content-Type: application/json' -d '{"username":"demo","password":"demo1234"}' http://localhost:8000/api/login
+          docker logs k | tail -5

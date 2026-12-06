@@ -46,7 +46,7 @@
       '<div class="card">' + (ss.length ? W.table([{h: 'Store', raw: 1, f: function (r) { return '<a href="#" onclick="go(\'stores\',' + r.id + ');return false">' + esc(r.name) + '</a>' + (r.active ? '' : ' <span class="muted">(closed)</span>'); }},
         {h: 'Warehouse', k: 'warehouse'}, {h: 'Manager', k: 'manager'}, {h: 'Phone', k: 'phone'}, {h: 'Royalty', r: 1, f: function (r) { return pct(r.royalty_pct); }},
         {h: 'Marketing', r: 1, f: function (r) { return pct(r.marketing_pct); }}], ss) : '<p>No stores yet. Add your first store below.</p>') + '</div>' +
-      (can('master') ? '<div class="card"><h3>' + (s.id ? 'Edit ' + esc(s.name) : 'Add a store') + '</h3><div class="st-form">' +
+      (can('master') ? '<div class="card"><h3>' + (s.id ? 'Edit store: <span>' + esc(s.name) + '</span>' : 'Add a store') + '</h3><div class="st-form">' +
         '<label>Store name<input id="snm" value="' + esc(s.name) + '" placeholder="Downtown"></label>' +
         (s.id ? '' : '<label>Warehouse<select id="sgd"><option value="new">New warehouse with the store name</option>' + gds.filter(function (g) { return used.indexOf(g.id) < 0; })
           .map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>') +
@@ -54,7 +54,7 @@
         '<label>Address<input id="sad" value="' + esc(s.address) + '" style="min-width:220px"></label>' +
         '<label>Royalty % (franchise)<input id="sry" value="' + (s.royalty_pct || 0) + '" inputmode="decimal"></label>' +
         '<label>Marketing fund %<input id="smk" value="' + (s.marketing_pct || 0) + '" inputmode="decimal"></label>' +
-        (s.id ? '<label><span><input type="checkbox" id="sac"' + (s.active ? ' checked' : '') + '> Open</span></label>' : '') +
+        (s.id ? '<label><span><input type="checkbox" id="sac"' + (s.active ? ' checked' : '') + '> Store is open</span></label>' : '') +
         '<button id="ssv">Save store</button>' + (s.id ? '<button class="sec2" onclick="go(\'stores\')">New store</button>' : '') + '</div><div id="smsg"></div></div>' : '');
     if ($('ssv')) $('ssv').onclick = async function () {
       try {

@@ -34,6 +34,10 @@
   function head(t, sub) {
     return '<h2>' + esc(t) + '</h2>' + (sub ? '<p class="muted" style="margin-top:-6px">' + esc(sub) + '</p>' : '');
   }
+  function sname(n) { n = String(n || ''); return /shift$/i.test(n) ? n : (n ? n + ' shift' : 'Shift'); }
+  function shiftSub(sh, extra) {
+    return '<p class="muted" style="margin-top:-6px"><b>' + esc(sname(sh.name)) + '</b> &middot; ' + esc(sh.date) + (extra || '') + '</p>';
+  }
   function fail(m, t, e) { m.innerHTML = head(t) + '<div class="msg e">' + esc(e.message) + '</div>'; }
 
   /* ---------- menu ---------- */
@@ -70,10 +74,10 @@
         '<button class="sec2" onclick="go(\'fueldel\')">Fuel delivery</button><button class="sec2" onclick="go(\'fueldip\')">Tank dip</button>' : '') +
       (can('reports') ? '<button class="sec2" onclick="go(\'fuelrecon\')">Wet-stock reconciliation</button>' : '') + '</div>' +
       '<div class="fu-tanks">' + d.tanks.map(tankCard).join('') + '</div>';
-    if (d.open_shift) h += '<div class="card"><b>Open shift:</b> ' + esc(d.open_shift.name) + ', ' + esc(d.open_shift.date) +
-      ', opened by ' + esc(d.open_shift.opened_by) + '</div>';
+    if (d.open_shift) h += '<div class="card"><b>Open shift:</b> <b>' + esc(sname(d.open_shift.name)) + '</b> &middot; ' + esc(d.open_shift.date) +
+      ' &middot; <span>opened by</span> <b>' + esc(d.open_shift.opened_by) + '</b></div>';
     h += '<div class="card"><h3>Recent shifts</h3>' + (d.recent.length ? W.table([
-      {h: 'Shift', f: function (r) { return '<a href="#" onclick="go(\'fuelshift\',' + r.id + ');return false">' + esc(r.name) + ' shift</a>'; }, raw: 1},
+      {h: 'Shift', f: function (r) { return '<a href="#" onclick="go(\'fuelshift\',' + r.id + ');return false">' + esc(sname(r.name)) + '</a>'; }, raw: 1},
       {h: 'Date', k: 'date'}, {h: 'Closed by', k: 'closed_by'}, {h: 'Fuel sales', r: 1, f: function (r) { return fm(r.total); }},
       {h: 'Cash counted', r: 1, f: function (r) { return r.cash_counted == null ? '' : fm(r.cash_counted); }},
       {h: 'Over / short', r: 1, raw: 1, f: function (r) { return r.short == null ? '' : '<span class="' + (r.short < 0 ? 'fu-bad' : 'fu-ok') + '">' + fm(r.short) + '</span>'; }},
@@ -100,7 +104,7 @@
       return;
     }
     if (sh.status !== 'open') return closedView(m, T, sh);
-    var h = head(T, sh.name + ' shift, ' + sh.date + '. Write the closing meter reading of every pump. Pump test is fuel put back into the tank.') +
+    var h = head(T) + shiftSub(sh) + '<p class="muted">Write the closing meter reading of every pump. Pump test is fuel put back into the tank.</p>' +
       '<div class="card"><table class="fu-in"><tr><th>Pump</th><th>Tank / grade</th><th class="r">Opening</th><th>Closing</th><th>Pump test</th>' +
       '<th class="r">Sold</th><th class="r">Price</th><th class="r">Amount</th></tr>' +
       sh.meters.map(function (r, i) {
@@ -136,7 +140,7 @@
     };
   };
   function closedView(m, T, sh, fresh) {
-    m.innerHTML = head(T, sh.name + ' shift, ' + sh.date + (sh.status === 'open' ? ' (open)' : ', closed by ' + (sh.closed_by || ''))) +
+    m.innerHTML = head(T) + shiftSub(sh, sh.status === 'open' ? ' &middot; <span>open</span>' : ' &middot; <span>closed by</span> <b>' + esc(sh.closed_by || '') + '</b>') +
       (fresh ? '<div class="msg k">Shift closed. Sales posted on ' + esc(sh.invoices.join(', ') || 'no invoice (nothing sold)') + '.</div>' : '') +
       '<div class="card">' + W.table([{h: 'Pump', k: 'pump'}, {h: 'Grade', k: 'grade'}, {h: 'Opening', r: 1, f: function (r) { return fq(r.open); }},
         {h: 'Closing', r: 1, f: function (r) { return fq(r.close); }}, {h: 'Pump test', r: 1, f: function (r) { return fq(r.test); }},
@@ -225,8 +229,8 @@
           {h: 'Book', r: 1, f: function (r) { return fq(r.book); }}, {h: 'Dip', r: 1, f: function (r) { return r.dip == null ? '' : fq(r.dip); }},
           {h: 'Variance', r: 1, raw: 1, f: function (r) { return r.variance == null ? '' : '<span class="' + (r.variance < 0 ? 'fu-bad' : 'fu-ok') + '">' + fq(r.variance) + '</span>'; }},
           {h: '% of sales', r: 1, f: function (r) { return r.pct == null ? '' : r.pct + '%'; }}], t.rows) : '<p class="muted">No movement in these dates.</p>') +
-        '<p>Total variance <b class="' + (t.variance < 0 ? 'fu-bad' : 'fu-ok') + '">' + fq(t.variance) + '</b>' + (t.pct == null ? '' : ' (' + t.pct + '% of sales on dip days)') +
-        '. A loss above about 0.5% of sales is worth checking (leak, theft or meter fault).</p></div>';
+        '<p>Total variance <b class="' + (t.variance < 0 ? 'fu-bad' : 'fu-ok') + '">' + fq(t.variance) + '</b>' + (t.pct == null ? '' : ' &middot; <b>' + t.pct + '%</b> <span>of sales on dip days</span>') +
+        '</p><p class="muted">A loss above about 0.5% of sales is worth checking (leak, theft or meter fault).</p></div>';
     }).join('') + (typeof W.tools === 'function' ? W.tools('wet-stock.csv', [{h: 'Tank', k: 'tank'}, {h: 'Date', k: 'date'}, {h: 'Opening', k: 'opening'},
       {h: 'Delivered', k: 'delivered'}, {h: 'Meter sales', k: 'sold'}, {h: 'Book', k: 'book'}, {h: 'Dip', k: 'dip'}, {h: 'Variance', k: 'variance'}], all) : '');
   };

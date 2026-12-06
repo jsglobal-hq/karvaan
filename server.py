@@ -362,9 +362,9 @@ def imp(ctx):
     fn = ctx["headers"].get("X-Filename", "file.csv"); date = q1(ctx["q"], "date", today()); dry = q1(ctx["q"], "dry") == "1"
     f = {"parties": importer.import_parties, "opening": importer.import_opening, "items": I.import_items}[ctx["m"].group(1)]
     return f(DB, ctx["user"]["username"], fn, ctx["raw"], date, dry)
-TEMPLATES = {"parties": "name,kind,phone,city,credit_days,credit_limit,opening_balance,side\nAli Traders,customer,0300-0000000,Karachi,15,500000,25000,Dr\nCity Flour Mills,supplier,,Karachi,7,0,80000,Cr\nJX 0595,transporter,,,0,0,0,Cr\n",
+TEMPLATES = {"parties": "name,kind,phone,city,credit_days,credit_limit,opening_balance,side\nAli Traders,customer,555-0100,Springfield,15,5000,250,Dr\nCity Flour Mills,supplier,,Springfield,7,0,800,Cr\nSpeedy Transport,transporter,,,0,0,0,Cr\n",
              "opening": "account_code,balance,side\n1100,50000,Dr\n1210,300000,Dr\n3100,350000,Cr\n",
-             "items": "name,brand,unit,weight_kg,sale_price,reorder_level,opening_qty,opening_cost,godown,category\nAtta,Sultan,bag,50,8050,20,100,7600,Main Store,Goods\nAtta,Sultan,bag,10,1650,50,500,1520,Main Store,Goods\nMaida,Sultan,bag,50,8650,10,0,0,,Goods\nEmpty bag 50 kg,Sultan print,piece,0,0,500,2000,28,Godown 1,Bardana\nBran (chokar),,bag,40,2400,0,0,0,,Material\n"}
+             "items": "name,brand,unit,weight_kg,sale_price,reorder_level,opening_qty,opening_cost,godown,category\nWheat Flour,Sunrise,bag,50,29,20,100,27.5,Main Store,Goods\nWheat Flour,Sunrise,bag,10,6.2,50,500,5.9,Main Store,Goods\nSugar,Golden,bag,50,27.5,10,0,0,,Goods\nEmpty bag 50 kg,Plain,piece,0,0,500,2000,0.28,Main Store,Bardana\nBran,,bag,40,24,0,0,0,,Material\n"}
 
 # ---------------- admin ----------------
 @route("GET", "/api/users", "users")

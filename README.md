@@ -23,6 +23,11 @@ ERP_DB=data/demo.db python3 server.py      # then open http://localhost:8000
 
 Log in as **demo / demo1234**. Pick your language from the list at the top of the screen.
 
+No Python on your computer? Two other ways:
+
+- [![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/jsglobal-hq/karvaan): the demo opens in your browser (a free GitHub account is enough).
+- Docker: `docker build -t karvaan . && docker run -p 8000:8000 -e KARVAAN_DEMO=1 karvaan`. For your own books use `docker run -p 8000:8000 -v karvaan-data:/app/data karvaan`; the admin password is printed on the first start.
+
 To start your own books instead: `python3 setup_admin.py` (creates the admin user and prints its password), then `python3 server.py`. On Windows use `run.bat`. Your data lives in `data/erp.db` and is never committed. Hosting it online: see `docs/ONLINE_SETUP.txt`.
 
 ## Who it is for
@@ -69,7 +74,7 @@ Every screen is written in English; `static/i18n.js` swaps the words for the use
 
 ## Status
 
-Karvaan is young as an open project. It comes from a live business system and is being cleaned up for everyone: some longer screens are only partly translated so far, and the WhatsApp / Telegram bot still writes amounts as Rs. See [ROADMAP.md](ROADMAP.md) for what is next.
+Karvaan is young as an open project. It comes from a live business system and is being cleaned up for everyone: menus, the dashboard, the POS register, the sales invoice and the four industry editions are translated into all 10 languages; some older long screens (reports, settings) are only partly translated so far, and the WhatsApp / Telegram bot still writes amounts as Rs. See [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## License
 

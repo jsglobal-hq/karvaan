@@ -20,7 +20,7 @@
 - [ ] Multi-store: central price lists per store group, transfers between stores with in-transit stock
 - [ ] Distribution: route map, printing on handheld printers, van sales from the phone app
 - [ ] Convenience: card terminal links, customer display, loyalty lookup by phone at the register
-- [ ] Translate the new industry screens beyond their menus
+- [x] The industry screens translated into all 10 languages
 
 ## Next
 - [x] International business words (warehouse, delivery note, check, register) for English screens
@@ -30,7 +30,7 @@
 - [ ] Company logo on printed bills
 - [ ] Books start date from settings (today fixed in `erp/dash2.py` and `erp/abotbd.py`)
 - [ ] Remove one-off data repair modules that only made sense for the first live install
-- [ ] Docker image and one-click hosting guide
+- [x] Docker image (`Dockerfile`) and a one-click demo in GitHub Codespaces
 - [x] Update the 6 older tests that no longer match the current rules (all 57 tests pass)
 
 ## Later

@@ -65,6 +65,7 @@
   D.head.appendChild(css);
 
   var P = null;
+  function millOn() { return typeof W.KV_TRADE !== 'function' || W.KV_TRADE(); }   // mill pickup belongs to the flour-trade menus (Settings > Region)
   function msg(t, ok) { var e = $('p2st'); if (e) { e.textContent = t; e.className = 'msg ' + (ok ? 'k' : 'e'); } }
   function line(i) { return P.lines[i]; }
   function calc(l) {
@@ -192,7 +193,7 @@
       '<span>' + esc(P.info.user) + ' &middot; ' + esc(dmy(P.info.date)) + '</span>' +
       (P.info.can_choose ? fk('F2', esc(P.info.counters[other])) : '') +
       fk('F3', 'on credit') + fk('F4', ret ? 'back to sale' : 'sale return') +
-      (ret ? '' : fk('F7', 'payment: cash / card / bank', true) + fk('Shift+F7', mill ? 'normal sale (from the shop)' : 'mill pickup (goods from the mill)', !!mill)) +
+      (ret ? '' : fk('F7', 'payment: cash / card / bank', true) + (mill || millOn() ? fk('Shift+F7', mill ? 'normal sale (from the shop)' : 'mill pickup (goods from the mill)', !!mill) : '')) +
       (ret ? '' : fk('Shift+F2', 'hold bill')) + fk('F6', 'counter cash') + fk('F8', 'reprint') +
       '<span class="p2-hint" style="cursor:pointer" onclick="p2Bills()"><span class="p2-k">F10</span> my bills</span>' +
       fk('F9', 'printing ' + (printOn() ? 'ON' : 'OFF')) + '</div>' +
@@ -250,21 +251,21 @@
         li(b('F7') + ' payment screen: the bill amount is shown. Write the cash; for card or bank / mobile wallet, write that amount and choose the account (half cash, half card works too). ' +
           'The change is worked out by itself. Enter = save and print the bill.') +
         li('Each line shows the ' + b('Purchase') + ' price. You can write the sale price yourself, but not below purchase. An item with no rate must have its rate written.') +
-        li(b('Shift+F7') + ' mill pickup: the customer pays here at the counter and picks up the goods from the mill. Press Shift+F7 (or click "mill pickup" above), choose the mill, ' +
-          'then scan the goods and make the bill. Press Shift+F7 again to go back to a normal sale.') +
+        (millOn() ? li(b('Shift+F7') + ' mill pickup: the customer pays here at the counter and picks up the goods from the mill. Press Shift+F7 (or click "mill pickup" above), choose the mill, ' +
+          'then scan the goods and make the bill. Press Shift+F7 again to go back to a normal sale.') : '') +
         li(b('Bill hold') + ': if you open something else while making a bill (another screen, F4 return, F2 counter), the bill stays on HOLD by itself and comes back when you return. ' +
           b('Shift+F2') + ' = hold the bill and serve the next customer; ' + b('Shift+F2') + ' again (or click the held bill above) = back.') +
         li(b('Giving cash during the day') + ' (to the owner): ' + b('F6') + ' > Cash taken out now, write the amount and the name. The counter is not closed. ' + b('Close counter only at night') + ', the last closing of the day.') +
         li(b('F3') + ' credit, ' + b('F4') + ' sale return, ' + b('F6') + ' counter cash, ' + b('F8') + ' print the bill again, ' + b('F10') + ' my bills. All of these also open by clicking the bar at the top.');
     return '<details class="card p2-guide"' + (open ? ' open' : '') + ' style="margin-top:10px" ontoggle="try{localStorage.setItem(\'p2_guide\',this.open?\'1\':\'0\')}catch(x){}">' +
-      '<summary style="cursor:pointer;font-weight:bold">Hidayat: counter kaise chalayein</summary><ol style="margin:8px 0 0 18px;padding:0">' + body + '</ol></details>';
+      '<summary style="cursor:pointer;font-weight:bold">How to use the register</summary><ol style="margin:8px 0 0 18px;padding:0">' + body + '</ol></details>';
   }
   function help() {
     var k = function (a, b) { return '<span style="margin-right:14px;white-space:nowrap"><span class="p2-k">' + a + '</span> ' + b + '</span>'; };
     if (P.mode === 'return') return k('Bill no. + Enter', 'loads the bill') + k('Scan', 'adds the item, then type the quantity') + k('Enter', 'on an empty box: refund') +
       k('E', 'at the refund: exchange for other goods') + k('Del', 'removes the chosen line') + k('Esc', 'one step back');
     return k('Scan', 'adds the item, then type the quantity and Enter') + k('Tab', 'from Qty goes to Disc % and Flat disc') + (nameOk() ? k('Name + Enter', 'search list, &uarr; &darr; Enter') : k('Barcode no. + Enter', 'when the scanner does not read it')) +
-      k('F3', 'on account: bill on a customer\'s credit, receive his cash, who owes') + k('F7', 'payment: cash + card + bank, change, save and print') + k('Shift+F7', 'mill pickup: paid here, goods lifted at the mill') +
+      k('F3', 'on account: bill on a customer\'s credit, receive his cash, who owes') + k('F7', 'payment: cash + card + bank, change, save and print') + (millOn() ? k('Shift+F7', 'mill pickup: paid here, goods lifted at the mill') : '') +
       k('&uarr; &darr;', 'choose a line') + k('Del', 'removes the chosen line') + k('-', 'Enter: removes the last line') + k('*', 'Enter: cancels the bill') +
       k('Enter', 'on an empty box: cash received; type the amount, Enter = bill saved and printed') + k('F10', 'my bills: view, reprint or return a bill');
   }
@@ -1303,7 +1304,7 @@
       W.p2PayOpen();
     } else if (e.key === 'Escape' && P.payOpen) {
       e.preventDefault(); W.p2PayClose();
-    } else if (e.key === 'F7' || e.key === 'Shift+F7') {
+    } else if ((e.key === 'F7' || e.key === 'Shift+F7') && (millOn() || P.mill)) {
       e.preventDefault();
       if (P.payOpen) W.p2PayClose();
       if (P.mode !== 'sale') { msg('Mill pickup is for a sale. Press F4 to go back to sale.', false); return; }
