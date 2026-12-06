@@ -1,0 +1,39 @@
+PUT THE ERP ONLINE ON PYTHONANYWHERE  (about 15 minutes, once)
+
+1. Make an account
+   pythonanywhere.com > Pricing & signup > Create a Beginner (free) account.
+   The username becomes the address: if the username is yourname, the ERP will be at https://yourname.pythonanywhere.com
+   (For real daily business use, a paid plan is better: the free web app stops if nobody presses "Run until 1 month from today".)
+
+2. Upload the zip
+   Top menu: Files > "Upload a file" > choose Shop_ERP_v5.zip
+
+3. Unzip and create the admin
+   Top menu: Consoles > "Bash". In the black console type these two lines (Enter after each):
+       unzip -o Shop_ERP_v5.zip
+       cd erp && python3 setup_admin.py
+   It prints:  Admin created. Login: admin   Password: xxxxxx   <- write it down.
+
+4. Make the web app
+   Top menu: Web > "Add a new web app" > Next > "Manual configuration" (not Flask, not Django) > pick the newest Python > Next.
+
+5. Point it to the ERP
+   On the Web page find "WSGI configuration file" (a link like /var/www/yourname_pythonanywhere_com_wsgi.py). Click it.
+   Delete everything in that file and paste these 3 lines (put YOUR username instead of yourname):
+       import sys
+       sys.path.insert(0, '/home/yourname/karvaan')
+       from wsgi import application
+   Click Save.
+
+6. Start it
+   Go back to the Web page and press the green "Reload" button. Open your address (https://yourname.pythonanywhere.com)
+   and log in with admin and the password from step 3. Change the password at once (menu: Change my password).
+
+UPDATE TO A NEW VERSION LATER (your data stays)
+   a) Tools > Settings and backup > Download backup  (safety copy)
+   b) Files > Upload a file > the new zip (for example Shop_ERP_v6.zip)
+   c) Consoles > Bash:     unzip -o Shop_ERP_v6.zip
+   d) Web > green Reload button. Done. The data folder is never inside the zip, so nothing is lost.
+
+FORGOT THE ADMIN PASSWORD
+   Consoles > Bash:   cd erp && python3 setup_admin.py reset

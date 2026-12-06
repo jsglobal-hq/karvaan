@@ -1,0 +1,77 @@
+KARVAAN - SETUP
+Everything except production: accounts, purchase, sales, stock, contracts, mill direct trip, transport, counter POS.
+
+ONLINE (website): see ONLINE_SETUP.txt (PythonAnywhere, step by step).
+
+START (shop computer = server)
+1. Install Python 3.8 or newer (python.org). Nothing else.
+2. Windows: double-click run.bat      Mac/Linux: python3 server.py
+3. First start prints the admin password in the black window. Write it down, then change it.
+4. Shop computer: http://localhost:8000   Laptops/phones on the shop wifi: http://<shop-computer-ip>:8000
+   (Windows: run ipconfig, look for IPv4 Address. Allow Python in the firewall when asked.)
+5. From outside the shop: install Tailscale (free) on the shop computer and your phone, open the shop computer's Tailscale address.
+   Do not open port 8000 to the whole internet.
+6. Upgrading from an earlier phase: copy your data folder (data/erp.db) into this folder. New tables and accounts are added automatically.
+
+MENU
+Dashboard | Cash Book | Journal Voucher (new JV, JV list)
+Accounts: Head statement, Party statement, Manage accounts (parties), Chart of accounts, Receipt/Payment/Expense, Post dated cheques
+Purchase: Purchase invoice, Purchase return, Items, Item ledger, Purchase aging | Bardana: Purchase bardana, Bardana items, Bardana ledger
+Sales: Sale invoice, Material sale, Delivery chalan, Chalans (make bill), Products list, Sale ledger, Sale return to godown,
+       Sale return to vendor / mill, Sale aging
+Contracts: Purchase contracts, Sale contracts (with delivered and pending bags/kg)
+Mill Direct Trip: New trip, Trips (drafts and posted), Full rates (admin)
+Transport: Freight entry, Pay vehicle, Transport summary, Vehicles, Vehicle statement
+Counter POS: POS counter, Counter summary
+Stock: Stock report (per godown), Godown transfer, Stock adjustment, Godowns
+Reports: Stock, Purchase, Sales, Profit by item, Trial balance, Profit and loss, Balance sheet, Transporter aging, Audit,
+         Daily activity, Account statement
+Tools: Import from Excel, Users, Settings and backup
+
+KEY RULES (all checked by the server, not only the screen)
+- Every entry balances (debit = credit) or it is refused. Nothing is deleted: void posts a reversing entry.
+- Quantities can be entered in bags and/or loose kg. Kg is converted with the item's bag weight. Bills show bags and kg.
+- Stock is valued at weighted average cost. Selling more than the godown has is refused. Selling below cost gives a warning.
+- Credit limit: a sale over the customer's limit is refused; accountant/admin can save it anyway.
+- Delivery chalan: goods leave stock at once (held as "goods delivered not yet invoiced"); later tick chalans to make the bill.
+- Sale return to godown: against the original invoice, cannot return more than was billed, stock comes back at its original cost.
+- Sale return to vendor / mill: customer is credited and the mill is debited in one step; our stock does not change.
+- Purchase return: against the original purchase invoice; difference between return rate and cost goes to stock variance.
+- Contracts: rate and quantity agreed; invoices and chalans against the contract fill it; a different rate gives a warning.
+- Post dated cheques: only a memo until cleared. Cleared = receipt/payment voucher. Bounced = optional bank charges.
+- Lock books up to a date (Settings). Stock value in the stock report is checked against the books every time.
+
+CREDIT DAYS: every purchase and sale bill (and every party in a trip, and the mill) has credit days. It starts from the party's
+  default and can be changed on the bill. Due date = bill date + credit days. Aging uses that due date. Sale aging (customers) and
+  purchase aging (suppliers) are separate. Click "bills" in aging to see each open bill and how many days late it is.
+
+MILL DIRECT TRIP
+- Full rate per 50 kg by item name (Atta, Maida, Fine...) is set by the admin in Full rates. Net per 50 kg = Full - Cut.
+  Cut is always entered per 50 kg, also for 10 kg and 40 kg bags. Full, Net and Amount are calculated, never typed.
+- Purchase is saved as draft first. Sale blocks are saved one by one as drivers bring the details.
+- A party cannot get a rate below the cost of that item (+ freight if the party is Delivered). Main store rate is locked at cost + freight
+  (cost only if the purchase was Delivered). Selling more than the truck has is refused.
+- Post trip only when every item's balance on the truck is 0, every block is saved and the godown receiver name is filled.
+- Posting makes: purchase bill for the mill, one sale bill per party (with its credit days), stock into the chosen godown at cost + freight,
+  freight Rs per 50 kg on the full load credited to the vehicle (parties' part is freight expense, godown part goes into the stock cost).
+- Void trip reverses everything. Trip bills cannot be voided one by one.
+
+TRANSPORT
+- Trips add their freight to the vehicle by themselves. Other loads: Freight entry (weight x rate per 50 kg, or a fixed amount),
+  paid by us (freight expense) or charged to a customer.
+- Pay vehicle makes a payment voucher. Transport summary: loads, trips, weight, freight, paid and balance owed, per vehicle.
+
+COUNTER POS
+- Barcode only. There is no product list to choose from and the rate cannot be changed; the server takes the rate from Items.
+- Enter moves everything forward: scan (the scanner presses Enter) > quantity 1 > Enter > next scan.
+  Empty barcode + Enter = finish bill > type cash (or Enter for the exact amount) > Enter = saves, shows change, prints receipt (80 mm).
+  Enter again = next customer. Type - then Enter = remove last item. Type * then Enter = cancel the bill.
+- Set barcodes in Items (Set barcode, or the barcode column when importing). Set the POS godown in Tools > Settings.
+- Make counter staff users with the role "Cashier": they see only the POS counter and their own day total.
+
+PRINT: every invoice, chalan, contract and voucher has a print page. Choose a printer or "Save as PDF".
+EXCEL: every report has "Download Excel (CSV)". Import parties, opening balances and items with opening stock from Excel/CSV.
+BACKUP: Tools > Settings and backup > Download backup. Do it daily, keep a copy on a USB drive.
+TESTS: python3 run_tests.py (38 tests)
+
+Not included: production.
