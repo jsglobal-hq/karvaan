@@ -55,6 +55,7 @@ def locale(db):
             "timezone": os.environ.get("ERP_TZ") or setting(db, "timezone", "") or "",
             "tz_min": tz_minutes(),
             "lang": setting(db, "default_lang", "en") or "en",
+            "vocabulary": setting(db, "vocabulary", "international") or "international",
             "languages": ["en"] + languages()}
 
 

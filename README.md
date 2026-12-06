@@ -4,7 +4,7 @@
 
 *Karvaan* means "caravan": the trading caravans that once joined markets across Asia, Africa and Europe. The name is close to the same word in Urdu, Hindi, Persian (kârvân), Turkish (kervan), English (caravan), French (caravane) and Spanish (caravana).
 
-Karvaan runs a real wholesale business and a flour mill every day. It is built for the way small and medium traders actually work: goods on credit, every bill with its own credit days, cash counters, godowns, trucks and daily recovery.
+Karvaan runs a real wholesale business and a flour mill every day. It is built for the way small and medium traders actually work: goods on credit, every bill with its own payment terms, cash registers, warehouses, trucks and daily collections.
 
 ![Karvaan dashboard](docs/screenshots/dashboard.png)
 
@@ -23,26 +23,35 @@ Log in as **demo / demo1234**. Pick your language from the list at the top of th
 
 To start your own books instead: `python3 setup_admin.py` (creates the admin user and prints its password), then `python3 server.py`. On Windows use `run.bat`. Your data lives in `data/erp.db` and is never committed. Hosting it online: see `docs/ONLINE_SETUP.txt`.
 
+## Who it is for
+
+| | Today | Coming |
+|---|---|---|
+| **Grocery and convenience stores** | Barcode POS with several registers, shift cash-up per cashier, expiry tracking, reorder sheet, inventory counts | Promotions (mix and match), loyalty, card terminal links |
+| **Wholesale and distribution** | Sales orders, delivery notes and loading, salesman phone app for orders and collections, payment terms per customer and per item, A/R and A/P aging | Routes and van sales |
+| **Gas station shops** | The store side: POS, inventory, cash-up, accounts | Fuel tanks, pump meter readings per shift, wet-stock reconciliation |
+| **Franchises and multi-store owners** | Several warehouses and registers in one company, a shop server that syncs with an online copy | Central price lists, store-by-store and combined reports, royalty fees |
+
 ## Why Karvaan
 
 - **Zero dependencies.** Only the Python standard library and SQLite. No pip install, no database server.
-- **Offline first.** A shop computer runs everything on the local network; an online copy can sync with it.
+- **Offline first.** A store computer runs everything on the local network; an online copy can sync with it.
 - **Your language.** English, اردو, العربية, हिन्दी, বাংলা, Türkçe, Bahasa Indonesia, Español, Français and Kiswahili. Urdu and Arabic turn the whole screen right to left.
-- **Your region.** Currency ($, €, £, ₹, Rs, AED, ...), date format and time zone are set once in Settings > Region.
-- **Built for credit trade.** Credit days per bill and per item, purchase and sale aging, recovery lists, post-dated cheques.
-- **Fast counters.** Keyboard-only POS with barcode scanning, several counters with their own rate lists, cash closing per user.
+- **Your region.** Currency ($, €, £, ₹, Rs, AED, ...), date format, time zone and business words (warehouse / delivery note / check, or godown / chalan / cheque) are set once in Settings > Region.
+- **Built for credit trade.** Payment terms per bill and per item, A/R and A/P aging, collection lists, post-dated checks.
+- **Fast registers.** Keyboard-only POS with barcode scanning, several registers with their own price lists, cash-up per user.
 - **Two-step approvals.** Staff entries wait for checking and final approval before they hit the books.
-- **Godown and stock.** Loading slips from the phone, goods received notes, daily stock counts, multiple godowns.
-- **Trading extras.** Transport fares, gate passes, purchase/sale contracts, payroll; flour-trade menus (mill direct trips, bardana) turn on in Settings > Region.
-- **Full accounts.** Cash book, journal vouchers, ledgers, trial balance, profit and loss, balance sheet.
+- **Warehouse and inventory.** Warehouse slips from the phone, goods received notes, daily inventory counts, several warehouses.
+- **Trading extras.** Freight, gate passes, purchase and sales contracts, payroll; flour-trade menus (mill direct trips, bardana) turn on in Settings > Region.
+- **Full accounts.** Cash book, journal entries, ledgers, trial balance, profit and loss, balance sheet.
 
 ## Screenshots
 
 | | |
 |---|---|
-| ![Sale invoice](docs/screenshots/sale-invoice.png) **Sale invoice** with credit days and delivery | ![POS counter](docs/screenshots/pos-counter.png) **POS counter**, keyboard and barcode only |
-| ![Stock report](docs/screenshots/stock-report.png) **Stock report** by godown, with cost and value | ![Spanish](docs/screenshots/spanish-dashboard.png) **Dashboard in Spanish** |
-| ![Urdu](docs/screenshots/urdu-sale-invoice.png) **Sale invoice in Urdu**, right to left | ![Arabic](docs/screenshots/arabic-pos-counter.png) **POS counter in Arabic**, right to left |
+| ![Sales invoice](docs/screenshots/sale-invoice.png) **Sales invoice** with payment terms and delivery | ![POS register](docs/screenshots/pos-counter.png) **POS register**, keyboard and barcode only |
+| ![Inventory report](docs/screenshots/stock-report.png) **Inventory report** by warehouse, with cost and value | ![Spanish](docs/screenshots/spanish-dashboard.png) **Dashboard in Spanish** |
+| ![Urdu](docs/screenshots/urdu-sale-invoice.png) **Sales invoice in Urdu**, right to left | ![Arabic](docs/screenshots/arabic-pos-counter.png) **POS register in Arabic**, right to left |
 
 Every name and number in the screenshots is invented by `tools/demo_data.py`.
 

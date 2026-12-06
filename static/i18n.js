@@ -71,6 +71,42 @@
     return t || null;
   }
 
+  /* Business words. The screens are written with the words of South Asian trade (godown, chalan, cheque, party, counter).
+     With Settings > Region > Business words = International (the default), English screens use the words of
+     US / UK retail and distribution instead: warehouse, delivery note, check, contact, register ... */
+  var VOCAB = null;
+  if (LANG === 'en' && (LOC.vocabulary || 'international') === 'international') {
+    VOCAB = [];
+    var W2 = function (from, to, plFrom, plTo) {          // every case: godown / Godown / GODOWN, and the plural
+      var cap = function (x) { return x.charAt(0).toUpperCase() + x.slice(1); };
+      [[plFrom || from + 's', plTo || to + 's'], [from, to]].forEach(function (p) {
+        VOCAB.push([new RegExp('\\b' + p[0].toUpperCase().replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '\\b', 'g'), p[1].toUpperCase()]);
+        VOCAB.push([new RegExp('\\b' + cap(p[0]).replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '\\b', 'g'), cap(p[1])]);
+        VOCAB.push([new RegExp('\\b' + p[0].replace(/[.*+?^${}()|[\]\\\/]/g, '\\$&') + '\\b', 'g'), p[1]]);
+      });
+    };
+    W2('delivery chalan', 'delivery note'); W2('chalan', 'delivery note'); W2('challan', 'delivery note');
+    W2('godown', 'warehouse'); W2('gatepass', 'gate pass'); W2('post dated cheque', 'post-dated check');
+    W2('cheque', 'check'); W2('party statement', 'contact statement'); W2('party', 'contact', 'parties', 'contacts');
+    W2('head statement', 'ledger statement'); W2('journal voucher', 'journal entry', 'journal vouchers', 'journal entries');
+    W2('voucher', 'entry', 'vouchers', 'entries'); W2('narration', 'memo'); W2('cash in hand', 'cash on hand');
+    W2('sale aging', 'A/R aging'); W2('purchase aging', 'A/P aging'); W2('recovery', 'collections', 'recoveries', 'collections');
+    W2('counter POS', 'POS register'); W2('POS counter', 'POS register'); W2('counter', 'register');
+    W2('labour', 'labor'); W2('labourer', 'laborer');
+    VOCAB.push([/\bM\.R\.P\./g, 'MSRP'], [/\bCash in Hand\b/g, 'Cash on Hand']);
+    VOCAB.push([/\b(S|s)ale (invoices?|ledger|returns?|reports?|contracts?|bills?|register)\b/g, '$1ales $2'],
+      [/\bSALE (INVOICES?|LEDGER|RETURNS?|REPORTS?|CONTRACTS?|BILLS?)\b/g, 'SALES $1'],
+      [/\bSale price\b/g, 'Selling price'], [/\bsale price\b/g, 'selling price'], [/\bSALE PRICE\b/g, 'SELLING PRICE'],
+      [/\bToday sale\b/g, "Today's sales"], [/\bSale this month\b/g, 'Sales this month']);
+    VOCAB.push([/\bStock\b/g, 'Inventory'], [/\bSTOCK\b/g, 'INVENTORY'], [/\bstock in hand\b/g, 'inventory on hand']);
+    VOCAB.push([/\bA\/r aging\b/g, 'A/R aging'], [/\bA\/p aging\b/g, 'A/P aging'], [/\bCredit days\b/g, 'Payment terms (days)']);
+  }
+  function words(s) {
+    if (!VOCAB || !LETTER.test(s)) return s;
+    for (var i = 0; i < VOCAB.length; i++) if (VOCAB[i][0].test(s)) { VOCAB[i][0].lastIndex = 0; s = s.replace(VOCAB[i][0], VOCAB[i][1]); }
+    return s;
+  }
+
   /* "Rs 1,200" -> "$1,200", "(Rs)" -> "($)"; "06-12-2026" -> the chosen date format */
   function region(s) {
     if (CUR && s.indexOf('Rs') >= 0)
@@ -98,7 +134,7 @@
       t = tr(cur);
       if (t) t = cur.match(/^\s*/)[0] + t + cur.match(/\s*$/)[0];
     }
-    t = region(t || cur);
+    t = region(words(t || cur));
     if (t !== cur) { n.__kvT = t; n.data = t; } else n.__kvT = cur;
   }
 
@@ -107,7 +143,7 @@
     var a = el.__kvA || (el.__kvA = {});
     for (var i = 0; i < ATTRS.length; i++) {
       var v = el.getAttribute(ATTRS[i]);
-      if (v && a[ATTRS[i]] !== v) { var t = tr(v); a[ATTRS[i]] = t || v; if (t) el.setAttribute(ATTRS[i], t); }
+      if (v && a[ATTRS[i]] !== v) { var t = words(tr(v) || v); a[ATTRS[i]] = t; if (t !== v) el.setAttribute(ATTRS[i], t); }
     }
     if (el.nodeName === 'INPUT' && /^(button|submit|reset)$/i.test(el.type || '')) {
       var bv = el.value; if (bv && a.value !== bv) { var bt = tr(bv); a.value = bt || bv; if (bt) el.value = bt; }
@@ -141,7 +177,7 @@
   var queue = [], planned = false;
   function plan(n, self) { queue.push(self ? [n] : n); if (!planned) { planned = true; (W.requestAnimationFrame || setTimeout)(flush); } }
   function flush() {
-    planned = false; var q2 = queue; queue = []; if (!DICT && !CUR && !DF) return;
+    planned = false; var q2 = queue; queue = []; if (!DICT && !CUR && !DF && !VOCAB) return;
     for (var i = 0; i < q2.length; i++) {
       var n = q2[i];
       if (Array.isArray(n)) { n = n[0]; if (n.isConnected && !skipEl(n)) { if (n.nodeType === 3) doText(n); else doAttrs(n); } }
@@ -208,7 +244,7 @@
   W.KV_I18N = {
     lang: LANG, languages: LANGS.map(function (l) { return { code: l[0], name: l[1], rtl: !!l[2] }; }),
     set: function (c) { if (find(c)) { store('kv_lang', c); location.reload(); } },
-    t: function (s) { return region((DICT && tr(s)) || s); },
+    t: function (s) { return region(words((DICT && tr(s)) || s)); },
     money: function (s) { return region(String(s)); },
     collect: function (on) { store('kv_i18n_collect', on === false ? '0' : '1'); location.reload(); },
     missing: function () {
@@ -222,5 +258,5 @@
 
   if (LANG !== 'en') load(LANG, use);
   else if (collecting) use({});
-  else if (CUR || DF) start();                         // English, but another currency or date format
+  else if (CUR || DF || VOCAB) start();                // English, but another currency, date format or business words
 })();

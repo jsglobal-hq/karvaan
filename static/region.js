@@ -24,6 +24,8 @@
       '<label>Time zone<input id="rgtz" list="rgtzl" placeholder="computer time zone" value="' + esc(L.timezone) + '"></label>' +
       '<datalist id="rgtzl">' + ZONES.map(function (z) { return '<option value="' + z + '">'; }).join('') + '</datalist>' +
       '<label>Default language<select id="rglang">' + langs + '</select></label>' +
+      '<label>Business words<select id="rgvoc"><option value="international"' + (L.vocabulary !== 'south_asia' ? ' selected' : '') + '>International (warehouse, delivery note, check)</option>' +
+      '<option value="south_asia"' + (L.vocabulary === 'south_asia' ? ' selected' : '') + '>South Asia (godown, chalan, cheque)</option></select></label>' +
       '</div><div class="row">' +
       '<label class="chk"><input type="checkbox" id="rgtrade"' + (me.trade_menus === '1' ? ' checked' : '') + '> Flour trade menus (mill trips, bardana)</label>' +
       '<label class="chk"><input type="checkbox" id="rgurdu"' + (me.bill_urdu === '1' ? ' checked' : '') + '> Customer bills in Roman Urdu + Urdu</label>' +
@@ -44,7 +46,7 @@
         if (m && !D.getElementById('rgcard')) m.insertAdjacentHTML('afterbegin', card(L, me));
         D.getElementById('rgsave').onclick = function () {
           var body = {currency: D.getElementById('rgcur').value.trim() || 'Rs', date_format: D.getElementById('rgdf').value,
-            timezone: D.getElementById('rgtz').value.trim(), default_lang: D.getElementById('rglang').value,
+            timezone: D.getElementById('rgtz').value.trim(), default_lang: D.getElementById('rglang').value, vocabulary: D.getElementById('rgvoc').value,
             trade_menus: D.getElementById('rgtrade').checked ? '1' : '0', bill_urdu: D.getElementById('rgurdu').checked ? '1' : '0'};
           fetch('/api/settings', {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
             .then(function (x) { return x.json().then(function (j) { if (!x.ok) throw new Error(j.error || 'Not saved'); }); })

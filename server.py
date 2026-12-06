@@ -352,7 +352,7 @@ def prn(ctx):
 @route("POST", "/api/settings", "users")
 def settings(ctx):
     for k in ("company", "address", "phone", "pos_godown", "allow_negative_cash", "approval_required", "audit_cash_limit", "audit_adjust_limit",
-              "currency", "date_format", "timezone", "default_lang", "bill_urdu", "trade_menus"):
+              "currency", "date_format", "timezone", "default_lang", "bill_urdu", "trade_menus", "vocabulary"):
         if k in ctx["body"]: D.set_setting(DB, k, ctx["body"][k])
     return {"ok": True}
 

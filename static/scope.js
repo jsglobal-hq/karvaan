@@ -72,7 +72,7 @@
       var drop = [];
       hs.forEach(function (h, i) { if (/^(avg cost|last purchase rate|last tp|value|)$/.test(h) || h.indexOf('last tp') === 0) drop.push(i); });
       [].forEach.call(t.rows, function (row) { for (var k = drop.length - 1; k >= 0; k--) if (row.cells[drop[k]]) row.deleteCell(drop[k]); });
-      [].forEach.call(D.querySelectorAll('#main p'), function (p) { if (/stock value|in the books/i.test(p.textContent)) p.remove(); });
+      [].forEach.call(D.querySelectorAll('#main p'), function (p) { if (/stock value|inventory value|in the books/i.test(p.textContent)) p.remove(); });
     }
     return r;
   };

@@ -1443,7 +1443,7 @@
     try {
       if (W.can && W.can('reports') && !$('p2dash')) {
         var cb = await get('/api/pos2/counter-balance');
-        var st = [].slice.call(D.querySelectorAll('#main .cards .stat')).filter(function (x) { return /cash in hand/i.test(x.textContent); })[0];
+        var st = [].slice.call(D.querySelectorAll('#main .cards .stat')).filter(function (x) { return /cash (in|on) hand/i.test(x.textContent); })[0];
         var html = '<div class="stat" id="p2dash" style="cursor:pointer" title="Counter sales not yet moved to Cash in Hand. Click for the counter cash report." onclick="go(\'poscash\')">' +
           '<span>Cash at counter</span><b>Rs ' + fm(cb.balance) + '</b></div>';
         if (st) st.insertAdjacentHTML('afterend', html);
