@@ -125,7 +125,7 @@
     if (can('users') && (!ST || ST.site !== 'S')) {
       h += '<div class="sy-card"><h3>Set up the shop server</h3>' +
         '<p class="sy-note">1. On the shop server computer, open this site, log in as admin and click <b>Download the shop server key</b>.<br>' +
-        '2. Run <b>SHOP_SETUP.bat</b> in the SamERP folder. It copies the books from here and connects the two.</p>' +
+        '2. Run <b>SHOP_SETUP.bat</b> in the Karvaan folder. It copies the books from here and connects the two.</p>' +
         '<p><button type="button" id="sy-key">Download the shop server key</button> ' +
         '<button type="button" class="sec2" id="sy-new">Make a new key</button></p>' +
         '<p class="sy-note" id="sy-knote">Keep the key file private: with it a computer can send entries to these books.</p></div>';

@@ -38,7 +38,7 @@
     '#mbill .noprint{display:none!important}}';
 
   function shell(h) { $('main').innerHTML = '<style>' + CSS + '</style><div id="mob">' + h + '</div>'; }
-  function back(to, t) { return '<a class="back" onclick="go(\'mobile\'' + (to ? ',\'' + to + '\'' : '') + ')">&larr; ' + (t || 'Wapas') + '</a>'; }
+  function back(to, t) { return '<a class="back" onclick="go(\'mobile\'' + (to ? ',\'' + to + '\'' : '') + ')">&larr; ' + (t || 'Back') + '</a>'; }
   function tile(t, s, go, hot) { return '<div class="tile' + (hot ? ' hot' : '') + '" onclick="' + go + '"><b>' + t + '</b><span>' + (s || '') + '</span></div>'; }
   function phone92(p) { var d = String(p || '').replace(/\D/g, ''); if (/^0\d{10}$/.test(d)) d = '92' + d.slice(1); else if (/^3\d{9}$/.test(d)) d = '92' + d; return /^92\d{10}$/.test(d) ? d : ''; }
 
@@ -46,14 +46,14 @@
   async function home() {
     shell('<h2>Karvaan</h2><p class="muted">Loading...</p>');
     var H = M.home = await get('/api/mobile/home'), c = H.can, t = [];
-    var h = '<h2>Salaam, ' + E(H.name) + '</h2>';
-    if (c.order) { t.push(tile('New order', 'Write a customer\'s order', "go('orders','new')")); t.push(tile('Mere orders', (H.open_orders || 0) + ' khule order', "go('orders')")); }
+    var h = '<h2>Hello, <span>' + E(H.name) + '</span></h2>';
+    if (c.order) { t.push(tile('New order', 'Write a customer\'s order', "go('orders','new')")); t.push(tile('My orders', (H.open_orders || 0) + ' open orders', "go('orders')")); }
     if (c.recover) { t.push(tile('Recovery list', 'Who owes us money', "go('mobile','due')")); if (!H.office) t.push(tile('Mera cash', 'Rs ' + fm(H.my_cash) + ' mere paas', "go('mobile','cash')")); }
     if (c.load) t.push(tile('Load a chalan', (H.to_load || 0) + ' chalans pending', "go('loading')", H.to_load > 0));
     if (c.grn) t.push(tile('Goods received (GRN)', 'Unloading purchased goods', "go('receive')"));
     if (c.approve || c.check) t.push(tile('Approvals', (H.pending || 0) + ' entries pending', "go('mobile','appr')", H.pending > 0));
     if (c.master) t.push(tile('Salesman parties', 'Who looks after which party', "go('mobile','reps')"));
-    t.push(tile('My work', 'Mere kaam', "go('mywork')"));
+    t.push(tile('My work', 'My tasks', "go('mywork')"));
     h += '<div class="tiles">' + t.join('') + '</div>';
     if (c.reports) h += '<div class="card" style="margin-top:12px" id="mown"><p class="muted">Loading today\'s summary...</p></div>';
     h += installBox();
@@ -83,7 +83,7 @@
     if (O.late.length) h += '<h3>Late customers</h3>' + O.late.map(function (x) {
       var late = (x.d1_30 || 0) + (x.d31_60 || 0) + (x.d61_90 || 0) + (x.d90_plus || 0);
       return '<div class="li" onclick="go(\'mobile\',\'p' + x.party_id + '\')"><span><span class="n">' + E(x.party) + '</span><br><span class="s">total Rs ' + fm(x.total) + '</span></span><span class="amt late">Rs ' + fm(late) + ' late</span></div>';
-    }).join('') + '<p><a class="l" onclick="go(\'mobile\',\'due\')">Poori recovery list &rarr;</a></p>';
+    }).join('') + '<p><a class="l" onclick="go(\'mobile\',\'due\')">Full collection list &rarr;</a></p>';
     $('mown').innerHTML = h;
   }
 
@@ -132,7 +132,7 @@
         $('msum').innerHTML = r.rows.length + ' parties &middot; total owed <b>Rs ' + fm(r.total) + '</b> &middot; late <b class="late">Rs ' + fm(r.late) + '</b>' +
           (r.limited ? ' &middot; only your parties' : '');
         $('mlist').innerHTML = r.rows.map(function (x) {
-          var b = x.late ? '<span class="badge' + (x.days < 30 ? ' o' : '') + '">' + x.days + ' din late</span>' : '<span class="s">on time</span>';
+          var b = x.late ? '<span class="badge' + (x.days < 30 ? ' o' : '') + '">' + x.days + ' days late</span>' : '<span class="s">on time</span>';
           return '<div class="li" data-p="' + x.party_id + '"><span class="lft">' + (x.planned != null ? '<span class="pk' + (x.planned ? ' on' : '') + '" data-k="' + x.party_id + '">' + (x.planned ? '&#10003;' : '') + '</span>' : '') +
             '<span><span class="n">' + E(x.name) + '</span><br><span class="s">' + E(x.city) + (x.last_paid ? ' &middot; aakhri payment ' + E(dmy(x.last_paid)) : '') +
             (x.rep ? ' &middot; ' + E(x.rep) : '') + '</span>' + (x.planned && x.done ? '<br><span class="chip ok">&#10003; contacted</span>' : '') + '</span></span><span class="amt">Rs ' + fm(x.balance) + '<br>' + b + '</span></div>';
@@ -177,10 +177,10 @@
       return '<div class="pl' + (x.ok ? ' ok' : '') + '" data-r="' + x.party_id + '"><div class="row1" style="justify-content:space-between;align-items:flex-start">' +
         '<span><a class="n" style="color:#1d4ed8;cursor:pointer" data-p="' + x.party_id + '">' + E(x.name) + '</a><br><span class="s muted" style="font-size:12.5px">' + E(x.city) +
         (x.phone ? ' &middot; <a href="tel:' + E(x.phone) + '">' + E(x.phone) + '</a>' : '') + '</span></span>' +
-        '<span class="amt">Rs ' + fm(x.balance) + (x.late ? '<br><span class="badge' + (x.days < 30 ? ' o' : '') + '">' + x.days + ' din late</span>' : '') + '</span></div>' +
+        '<span class="amt">Rs ' + fm(x.balance) + (x.late ? '<br><span class="badge' + (x.days < 30 ? ' o' : '') + '">' + x.days + ' days late</span>' : '') + '</span></div>' +
         (x.done ? '<span class="chip ok">&#10003; Contacted' + (x.done_by ? ' (' + E(x.done_by) + (x.done_at ? ' ' + E(x.done_at.slice(11, 16)) : '') + ')' : '') + '</span>' : (+x.received > 0 ? '' : '<span class="chip no">Not contacted</span>')) +
         (+x.received > 0 ? ' <span class="chip ok">Received Rs ' + fm(x.received) + '</span>' : '') + (x.note ? '<div style="font-size:13px;margin-top:4px">&#128172; ' + E(x.note) + '</div>' : '') +
-        '<div class="row1" style="margin-top:8px">' + (x.done ? '<button class="sec2" data-un="' + x.party_id + '">Rabta wapas</button>' : '<button data-ok="' + x.party_id + '">&#10003; Contacted</button>') +
+        '<div class="row1" style="margin-top:8px">' + (x.done ? '<button class="sec2" data-un="' + x.party_id + '">Undo contacted</button>' : '<button data-ok="' + x.party_id + '">&#10003; Contacted</button>') +
         (ph ? '<a class="btn wa" style="flex:1;margin:0;padding:8px 6px;font-size:14px;text-align:center;text-decoration:none" target="_blank" href="https://wa.me/' + ph + '?text=' +
           encodeURIComponent('Karvaan: ' + x.name + ', your balance is Rs ' + fm(x.balance) + ' . Kindly make the payment. Thank you.') + '">WhatsApp</a>' : '') +
         '<button class="sec2" data-rm="' + x.party_id + '">Hatao</button></div></div>';
@@ -257,7 +257,7 @@
         '<button class="' + (P.plan.today.on ? '' : 'sec2') + '" data-pt="aaj">' + (P.plan.today.on ? '&#10003; ' : '+ ') + 'Today\'s list</button>' +
         '<button class="' + (P.plan.tomorrow.on ? '' : 'sec2') + '" data-pt="kal">' + (P.plan.tomorrow.on ? '&#10003; ' : '+ ') + 'Tomorrow\'s list</button></div>' +
         (P.plan.today.done ? '<span class="chip ok">&#10003; Contacted today' + (P.plan.today.by ? ' (' + E(P.plan.today.by) + ')' : '') + '</span>' + (P.plan.today.note ? ' &#128172; ' + E(P.plan.today.note) : '') +
-          ' <a class="l" data-pu="1" style="cursor:pointer">wapas</a>' : '<button class="btn" data-pok="1" style="font-size:15px">&#10003; Contacted today</button>') + '<div id="mplm"></div></div>' : '') +
+          ' <a class="l" data-pu="1" style="cursor:pointer">undo</a>' : '<button class="btn" data-pok="1" style="font-size:15px">&#10003; Contacted today</button>') + '<div id="mplm"></div></div>' : '') +
       '<div class="card" style="margin-top:10px"><h3 style="margin-top:0">Paise mile</h3>' +
       '<label>Amount (Rs)<input id="mamt" class="big" inputmode="decimal" autocomplete="off"></label>' +
       '<label>Received in<select id="mmode" class="big">' + M.accs.map(function (a) { return '<option value="' + E(a.code) + '">' + E(a.name) + '</option>'; }).join('') + '</select></label>' +
@@ -265,7 +265,7 @@
       '<button id="mrec" class="btn">Paise mil gaye - save</button><div id="mres"></div></div>';
     if (P.pending.length) h += '<div class="card"><b>Waiting for approval:</b> ' + P.pending.map(function (x) { return E(x.number) + ' Rs ' + fm(x.amount) + ' (' + E(x.by) + ')'; }).join(', ') + '</div>';
     h += '<div class="card"><h3 style="margin-top:0">Open bills</h3>' + (P.bills.length ? '<table><tr><th>Bill</th><th>Due</th><th class="r">Open</th><th class="r">Late</th></tr>' +
-      P.bills.map(function (b) { return '<tr' + (b.journal_id ? ' data-j="' + b.journal_id + '"' : '') + '><td><b style="font-weight:600">' + E(b.invoice || b.vno) + '</b><br><span class="muted">' + E(dmy(b.date)) + '</span></td><td>' + E(dmy(b.due_date)) + '</td><td class="r">' + fm(b.open) + '</td><td class="r' + (b.days_late ? ' late' : '') + '">' + (b.days_late ? b.days_late + ' din' : '-') + '</td></tr>'; }).join('') + '</table>' +
+      P.bills.map(function (b) { return '<tr' + (b.journal_id ? ' data-j="' + b.journal_id + '"' : '') + '><td><b style="font-weight:600">' + E(b.invoice || b.vno) + '</b><br><span class="muted">' + E(dmy(b.date)) + '</span></td><td>' + E(dmy(b.due_date)) + '</td><td class="r">' + fm(b.open) + '</td><td class="r' + (b.days_late ? ' late' : '') + '">' + (b.days_late ? b.days_late + ' days' : '-') + '</td></tr>'; }).join('') + '</table>' +
       (P.bills.some(function (b) { return b.journal_id; }) ? '<p class="muted" style="margin:6px 0 0;font-size:12.5px">Click a bill: the full bill opens.</p>' : '') : '<p class="muted">No bill pending.</p>') +
       (P.advance ? '<p>Advance: Rs ' + fm(P.advance) + '</p>' : '') + '</div>';
     if (P.receipts.length) h += '<div class="card"><h3 style="margin-top:0">Pichhli payments</h3>' + P.receipts.map(function (r) { return '<div class="li"' + (r.journal_id ? ' data-j="' + r.journal_id + '"' : '') + '><span>' + E(dmy(r.date)) + ' <span class="s">' + E(r.vno) + '</span></span><span class="amt">Rs ' + fm(r.amount) + '</span></div>'; }).join('') + '</div>';
@@ -293,7 +293,7 @@
       var done = function (head, left) {
         var t = 'Karvaan: ' + P.name + ': Rs ' + fm(amt) + ' received (' + (W.pkNow ? W.pkNow() : new Date()).toLocaleDateString('en-GB') + '). Thank you.' + (left != null ? ' Balance due: Rs ' + fm(left) : '');
         res.innerHTML = '<div class="ok"><b>' + head + '</b></div>' + (ph ? '<a class="btn wa" style="text-align:center;text-decoration:none" target="_blank" href="https://wa.me/' + ph + '?text=' + encodeURIComponent(t) + '">WhatsApp receipt to the customer</a>' : '<p class="muted">The party\'s phone number is not in the ERP, so WhatsApp cannot be sent.</p>') +
-          '<button class="btn sec2" onclick="go(\'mobile\',\'due\')">Wapas list</button>';
+          '<button class="btn sec2" onclick="go(\'mobile\',\'due\')">Back to the list</button>';
       };
       try {
         var r = await W.api('POST', '/api/recovery/receive', { party_id: P.party_id, amount: amt, mode: $('mmode').value, note: $('mnote').value });
@@ -347,7 +347,7 @@
       (B.trip ? ' &middot; Trip ' + E(B.trip) : '') + '</p>';
     if (bill) {
       h += '<div class="fig"><div><span>Bill total</span><b>Rs ' + fm(B.total) + '</b></div><div><span>Open on this bill</span><b' + (B.days_late ? ' class="late"' : '') + '>Rs ' + fm(B.open) +
-        '</b>' + (B.days_late ? '<span class="late">' + B.days_late + ' din late</span>' : (+B.open > 0 ? '<span>on time</span>' : '<span>fully received</span>')) + '</div></div>';
+        '</b>' + (B.days_late ? '<span class="late">' + B.days_late + ' days late</span>' : (+B.open > 0 ? '<span>on time</span>' : '<span>fully received</span>')) + '</div></div>';
       h += '<div class="card" style="margin-top:10px;padding:8px"><table class="bt"><tr><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th></tr>' +
         B.lines.map(function (l) {
           return '<tr><td class="it">' + E(l.item) + (+l.disc > 0 ? '<div class="sm">Discount Rs ' + fm(l.disc) + '</div>' : '') + '</td><td class="r">' + fm(l.qty) + ' <span class="sm">' + E(l.unit || '') + '</span></td>' +
@@ -355,8 +355,8 @@
         }).join('') + '</table><table class="bt" style="margin-top:6px">' +
         (+B.discount > 0 ? row('Items total', fm(B.subtotal)) + row('Bill discount', '- ' + fm(B.discount)) : '') +
         row('Bill total', 'Rs ' + fm(B.total), 'tot') + (+B.paid > 0 ? row('Cash received on the bill', 'Rs ' + fm(B.paid)) : '') +
-        (+B.total - +B.paid - +B.open > 0.5 ? row('Received later', 'Rs ' + fm(+B.total - +B.paid - +B.open)) : '') + row('Baqi', 'Rs ' + fm(B.open), 'tot') + '</table></div>';
-      if (B.due_parts && B.due_parts.length) h += '<div class="card"><b>Credit in parts:</b>' + B.due_parts.map(function (d) { return '<div class="li"><span>' + E(dmy(d.due_date)) + (d.days != null ? ' <span class="s">(' + d.days + ' din)</span>' : '') + '<br><span class="s">' + E(d.items || '') + '</span></span><span class="amt">Rs ' + fm(d.amount) + '</span></div>'; }).join('') + '</div>';
+        (+B.total - +B.paid - +B.open > 0.5 ? row('Received later', 'Rs ' + fm(+B.total - +B.paid - +B.open)) : '') + row('Balance', 'Rs ' + fm(B.open), 'tot') + '</table></div>';
+      if (B.due_parts && B.due_parts.length) h += '<div class="card"><b>Credit in parts:</b>' + B.due_parts.map(function (d) { return '<div class="li"><span>' + E(dmy(d.due_date)) + (d.days != null ? ' <span class="s">(' + d.days + ' days)</span>' : '') + '<br><span class="s">' + E(d.items || '') + '</span></span><span class="amt">Rs ' + fm(d.amount) + '</span></div>'; }).join('') + '</div>';
     } else {
       h += '<div class="fig"><div><span>Amount</span><b>Rs ' + fm(B.amount) + '</b></div><div><span>' + (B.vtype === 'RV' ? 'Received in' : 'Left') + '</span><b>' +
         (B.vtype === 'RV' ? (B.paid_by.map(function (x) { return E(x.account); }).join(', ') || '-') : 'Rs ' + fm(B.open)) + '</b></div></div>';
@@ -372,7 +372,7 @@
       }
       if (B.parts && B.parts.length) h += '<div class="card"><b>Bills of this entry:</b><table class="bt" style="margin-top:6px"><tr><th>Bill</th><th>Due</th><th class="r">Amount</th><th class="r">Open</th></tr>' +
         B.parts.map(function (x) { return '<tr><td>' + E(x.memo || '-') + '</td><td>' + E(dmy(x.due_date)) + '</td><td class="r">' + fm(x.amount) + '</td><td class="r">' + fm(x.open) + '</td></tr>'; }).join('') + '</table></div>';
-      if (B.made_at || B.approved_by) h += '<p class="sm muted">Banaya: ' + E(B.by || '-') + (B.made_at ? ' (' + E(dmy(B.made_at.slice(0, 10)) + B.made_at.slice(10)) + ')' : '') + (B.approved_by ? ' &middot; Approve: ' + E(B.approved_by) : '') + '</p>';
+      if (B.made_at || B.approved_by) h += '<p class="sm muted">Made by: ' + E(B.by || '-') + (B.made_at ? ' (' + E(dmy(B.made_at.slice(0, 10)) + B.made_at.slice(10)) + ')' : '') + (B.approved_by ? ' &middot; Approve: ' + E(B.approved_by) : '') + '</p>';
       if (B.settled.length) h += '<div class="card" style="margin-top:10px"><b>Bills paid by this payment:</b>' + B.settled.map(function (x) { return '<div class="li"><span>' + E(x.bill) + ' <span class="s">' + E(dmy(x.date)) + '</span></span><span class="amt">Rs ' + fm(x.amount) + '</span></div>'; }).join('') + '</div>';
     }
     if (B.narration) h += '<p class="muted" style="font-size:13px">' + E(B.narration) + '</p>';
@@ -419,7 +419,7 @@
       return '<div class="card" data-a="' + r.id + '"><div class="row1" style="justify-content:space-between"><b>' + E(r.label) + '</b>' + st + '</div>' +
         '<div class="muted" style="margin:4px 0">' + E(r.number) + ' &middot; ' + E(r.by) + ' &middot; ' + E(r.created_at) + (r.amount ? ' &middot; <b>Rs ' + fm(r.amount) + '</b>' : '') + '</div>' +
         '<div style="white-space:pre-wrap;font-size:13.5px">' + E(r.summary || '') + '</div><div class="row1" style="margin-top:8px">' +
-        (can('check') && r.stage === 'check' && r.by !== (W.ME && W.ME.username) ? '<button data-do="check">Check (pehli approval)</button>' : '') +
+        (can('check') && r.stage === 'check' && r.by !== (W.ME && W.ME.username) ? '<button data-do="check">Check (first approval)</button>' : '') +
         (can('approve') ? '<button data-do="approve">Approve</button>' : '') + (can('approve') ? '<button class="sec2" data-do="reject">Reject</button>' : '') + '</div><div class="ares"></div></div>';
     }).join('') || '<p class="muted">No entry pending.</p>');
     shell(h);

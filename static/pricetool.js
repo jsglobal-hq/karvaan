@@ -97,7 +97,7 @@
       '<label><br><select id="ptun"><option value="%">%</option><option value="rs">Rs</option></select></label>' +
       '<label>Round<br><select id="ptrd"><option value="0.01">paisa</option><option value="1">Rs 1</option><option value="5">Rs 5</option><option value="10">Rs 10</option></select></label>' +
       '<button type="button" class="sec2" id="ptset">Set (ticked rows)</button>' +
-      '<label style="margin-left:10px">GP kis par<br><select id="ptbs"><option value="cost">Cost (purchase + transport)</option><option value="tp">TP</option><option value="last">Last purchase</option></select></label>' +
+      '<label style="margin-left:10px">GP based on<br><select id="ptbs"><option value="cost">Cost (purchase + transport)</option><option value="tp">TP</option><option value="last">Last purchase</option></select></label>' +
       '<label>Show<br><select id="ptf"><option value="">All rows</option><option value="rlo">Retail GP % low</option><option value="rhi">Retail GP % high</option>' +
       '<option value="wlo">Wholesale GP % low</option><option value="whi">Wholesale GP % high</option><option value="below">Price below cost</option>' +
       '<option value="nor">No retail price</option><option value="now">No wholesale price</option><option value="chg">Changed only</option></select></label>' +
@@ -166,7 +166,7 @@
   function gpHtml(v, bs, cost) {
     v = n0(v); if (!v || !bs) return '-';
     var g = v - bs, p = Math.round(g * 10000 / bs) / 100;
-    return '<span class="' + (g < 0 ? 'neg' : 'pos') + '">' + f2(g) + '</span><span class="mut">' + p + '%</span>' + (cost && v < cost - 0.004 ? '<span class="mut neg">cost se kam</span>' : '');
+    return '<span class="' + (g < 0 ? 'neg' : 'pos') + '">' + f2(g) + '</span><span class="mut">' + p + '%</span>' + (cost && v < cost - 0.004 ? '<span class="mut neg">below cost</span>' : '');
   }
   function gpPct(v, bs) { v = n0(v); return v && bs ? (v - bs) * 100 / bs : null; }
   function changed(y) { return COLS.some(function (k) { return y[k] !== '' && Math.abs(n0(y[k]) - n0(y.x[CURK[k]])) >= 0.005; }); }
@@ -192,13 +192,13 @@
     var nchg = S.rows.filter(changed).length;
     $('ptsum').innerHTML = S.rows.length ? '<b>' + S.view.length + '</b> items shown' + (S.view.length !== S.rows.length ? ' (of ' + S.rows.length + ')' : '') +
       (S.more ? ' &middot; <span class="neg">the list is long, first 800 items - use a filter</span>' : '') +
-      (S.src ? ' &middot; Purchase bill <b>' + esc(S.src.number) + '</b> ' + esc(S.src.party || '') + ' (New TP = bill ka net rate)' : '') +
+      (S.src ? ' &middot; Purchase bill <b>' + esc(S.src.number) + '</b> ' + esc(S.src.party || '') + ' (New TP = net rate of the bill)' : '') +
       ' &middot; changed prices: <b>' + nchg + '</b>' : '';
     if (!S.rows.length) { box.innerHTML = '<p class="muted">No item found.</p>'; return; }
     var h = '<div class="pt-w"><table class="pt-t"><tr><th><input type="checkbox" id="ptall" checked title="All"></th><th class="r">#</th><th>Barcode</th><th>Item</th>' +
       '<th class="r">Stock</th><th class="r">Cost<span class="mut">purchase + transport</span></th><th class="r">Last purchase</th><th class="r">TP</th><th class="r">M.R.P.</th>' +
       '<th class="r">Retail</th><th class="r">GP</th><th class="r">Wholesale</th><th class="r">GP</th>' +
-      '<th class="r n">New TP</th><th class="r n">New M.R.P.</th><th class="r n">New retail</th><th class="r n">New GP</th><th class="r n">New wholesale</th><th class="r n">New GP</th><th>Last badli</th></tr>';
+      '<th class="r n">New TP</th><th class="r n">New M.R.P.</th><th class="r n">New retail</th><th class="r n">New GP</th><th class="r n">New wholesale</th><th class="r n">New GP</th><th>Last changed</th></tr>';
     S.view.forEach(function (y, i) {
       var x = y.x, bs = base(y), cost = n0(x.cost), dis = x.by_full ? ' disabled title="Flour: the price comes from the full rate and daily cut"' : '';
       var idx = S.rows.indexOf(y);
@@ -339,7 +339,7 @@
         r.items + ' items mile. Badlengi: TP ' + r.tp + ', retail ' + r.retail + ', wholesale ' + r.wholesale + '.' +
         (r.unmatched ? '<br>' + r.unmatched + ' lines with no matching item (skipped).' : '') +
         ((r.errors || []).length ? '<br><b>Mistakes (nothing will be saved):</b><br>' + li(r.errors) : '') + '</div>' +
-        ((r.warnings || []).length ? '<div class="msg e"><b>Sale price TP se kam:</b><br>' + li(r.warnings) + '</div>' : '');
+        ((r.warnings || []).length ? '<div class="msg e"><b>Sale price below TP:</b><br>' + li(r.warnings) + '</div>' : '');
       $('ptxs').disabled = !(dry && r.ok && (r.tp + r.retail + r.wholesale) > 0);
       if (!dry && r.ok) { $('ptf1').value = ''; load({}); }
     } catch (e) { m.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; $('ptxs').disabled = true; }

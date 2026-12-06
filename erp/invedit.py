@@ -114,7 +114,7 @@ def edit(db, user, inv_id, lines, note=""):
         try:
             q, r = float(l.get("qty") or 0), float(l.get("rate") or 0)
         except (TypeError, ValueError):
-            raise ErpError("Qty / rate number hona chahiye")
+            raise ErpError("Qty / rate must be a number")
         if q <= 0:
             raise ErpError("The qty of every line must be above 0")
         if r < 0:

@@ -261,7 +261,7 @@ def print_recv(db, rid, auto=False):
     if d["status"] == "cancelled":
         b += "<div class='void'>CANCEL</div>"
     b += ("<div class='meta'><div><span>Vendor:</span> <b>%s</b></div><div><span>Godown:</span> %s</div><div><span>Gaari:</span> %s</div><div><span>Driver:</span> %s</div>"
-          "<div><span>Bilty:</span> %s</div>%s<div><span>Receive kiya:</span> %s %s</div>%s</div>") % (
+          "<div><span>Bilty:</span> %s</div>%s<div><span>Received by:</span> %s %s</div>%s</div>") % (
         e(d["party"]), e(d["godown"]), e(d["vehicle"]), e(d["driver"]), e(d["bilty"]), ("<div><span>P.O.:</span> %s</div>" % e(d["po"])) if d["po"] else "",
         e(d["by"]), e((d["at"] or "").replace("T", " ")[:16]), ("<div><span>Note:</span> %s</div>" % e(d["note"])) if d["note"] else "")
     b += "<table><tr><th>#</th><th>Item</th><th class='r'>Unloaded</th><th class='r'>Broken / damaged</th><th class='r'>Good</th><th class='r'>Weight kg</th></tr>"
@@ -269,7 +269,7 @@ def print_recv(db, rid, auto=False):
         b += "<tr><td>%d</td><td>%s <span style='color:#5b6877'>(%s)</span>%s</td><td class='r'>%s</td><td class='r'>%s</td><td class='r'><b>%s</b></td><td class='r'>%s</td></tr>" % (
             i, e(l["item"]), e(l["unit"]), (" <i>%s</i>" % e(l["note"])) if l["note"] else "", P.fm(l["qty"]), P.fm(l["damaged"]) if l["damaged"] else "",
             P.fm(l["good"]), P.fm(l["kg"]) if l["kg"] else "")
-    b += "</table><div class='sig'><div>Godown incharge</div><div>Driver</div><div>Check kiya</div></div>"
+    b += "</table><div class='sig'><div>Godown incharge</div><div>Driver</div><div>Checked by</div></div>"
     return P.page(b, auto)
 
 

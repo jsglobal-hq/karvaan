@@ -143,7 +143,7 @@
     if (!q) { flash('bad', 'Write the qty, then Enter.'); $('auqty').focus(); return; }
     if (/^\d{7,}$/.test(q)) {                         // a barcode scanned into the qty box
       S.cur = null; $('auqty').value = '';
-      flash('bad', 'Pichle item (' + E(c.a.name) + ') had no qty written, so it was not counted. Looking at the new barcode...');
+      flash('bad', 'The last item (' + E(c.a.name) + ') had no qty written, so it was not counted. Looking at the new barcode...');
       setTimeout(function () { pick(q); }, 600); return;
     }
     if (S.busy) return; S.busy = true;
@@ -227,13 +227,13 @@
     var el = $('aumine'); if (!el) return;
     var L = S.mine || [];
     if (L.length && W.innerWidth < 560) {               // the phone: one card per entry, everything visible without sideways scroll
-      el.innerHTML = '<b>Mere entries</b>' + L.map(function (m) {
+      el.innerHTML = '<b>My entries</b>' + L.map(function (m) {
         return '<div class="me"><b>' + E(m.item) + '</b> <span class="muted">' + E(m.barcode) + '</span><div class="mr"><span>Qty <b>' + E(m.qty) + '</b></span>' +
           '<span>Total <b>' + E(m.total) + '</b></span><span>Purchase <b>' + fm(m.purchase) + '</b></span><span>Retail <b>' + fm(rt(m)) + '</b></span>' +
           '<span>Wholesale <b>' + fm(m.wholesale) + '</b></span>' + (isOpen() ? '<a class="l" data-u="' + m.id + '">wapas</a>' : '') + '</div></div>';
       }).join('');
     } else
-    el.innerHTML = L.length ? '<b>Mere entries</b><div class="sgw"><table><tr><th class="tm">Waqt</th><th>Barcode</th><th>Item</th><th class="r">Qty</th><th class="r">Total</th>' +
+    el.innerHTML = L.length ? '<b>My entries</b><div class="sgw"><table><tr><th class="tm">Time</th><th>Barcode</th><th>Item</th><th class="r">Qty</th><th class="r">Total</th>' +
       '<th class="r">Purchase</th><th class="r">Retail</th><th class="r">Wholesale</th><th></th></tr>' + L.map(function (m) {
       return '<tr><td class="tm">' + E(m.at) + '</td><td>' + E(m.barcode) + '</td><td>' + E(m.item) + '</td><td class="r"><b>' + E(m.qty) + '</b></td><td class="r"><b>' + E(m.total) + '</b></td>' +
         '<td class="r">' + fm(m.purchase) + '</td><td class="r">' + fm(rt(m)) + '</td><td class="r">' + fm(m.wholesale) + '</td>' +
@@ -290,7 +290,7 @@
     if (!$('ausort') || $('ausort').value !== 'name') rows.sort(function (a, b) { return String(b.last_at || '').localeCompare(String(a.last_at || '')); });   // v15f: the last scanned on top
     var inp = function (k, x, v, ph) {
       return '<input data-k="' + k + '" data-a="' + x.id + '" value="' + (v == null ? '' : E(v)) + '" inputmode="decimal"' + (ph ? ' placeholder="' + E(ph) + '"' : '') +
-        (k !== 'p' && k !== 'q' && lo(v, x) ? ' class="lo" title="Purchase price se kam"' : '') + '>';
+        (k !== 'p' && k !== 'q' && lo(v, x) ? ' class="lo" title="Below the purchase price"' : '') + '>';
     };
     var rate = function (k, x) {                      // v14k: the ERP item's own retail / wholesale counter rate
       var v = k === 'r' ? x.retail : x.wholesale;
@@ -317,7 +317,7 @@
       i.onfocus = function () { i.select(); };
       i.onchange = async function () {
         try {
-          if (k === 'q') { await W.api('POST', '/api/saudit/set', { session_id: S.sid, aitem_id: id, qty: i.value }); rmsg('k', 'Qty theek kar di: ' + E(x.name)); }
+          if (k === 'q') { await W.api('POST', '/api/saudit/set', { session_id: S.sid, aitem_id: id, qty: i.value }); rmsg('k', 'Qty corrected: ' + E(x.name)); }
           else if (k === 'p') { await W.api('POST', '/api/saudit/price', { aitem_id: id, kind: 'purchase', value: i.value }); x.purchase = i.value; rmsg('k', 'Purchase price save: ' + E(x.name)); }
           else {
             var r = await W.api('POST', '/api/saudit/rate', { aitem_id: id, kind: k === 'r' ? 'retail' : 'wholesale', value: i.value });
@@ -387,13 +387,13 @@
       var r = await W.api('POST', '/api/saudit/import?' + (dry ? 'dry=1&' : '') + 'erp=' + ($('auxe').checked ? '1' : '0'), null, buf, f.name);
       var e = r.erp, s = r.samples || {};
       m.innerHTML = '<div class="msg k">' + (dry ? '<b>Check (nothing saved yet):</b> ' : '<b>Imported.</b> ') + r.items + ' items (' + r.repeats_merged + ' repeated lines merged). ' +
-        'Purchase price: ' + r.with_purchase + ', sale price: ' + r.with_sale + ', bina barcode: ' + r.without_barcode + '. ' +
-        'Audit list: ' + r.audit_new + ' naye, ' + r.audit_updated + ' update.' +
+        'Purchase price: ' + r.with_purchase + ', sale price: ' + r.with_sale + ', without barcode: ' + r.without_barcode + '. ' +
+        'Audit list: ' + r.audit_new + ' new, ' + r.audit_updated + ' update.' +
         (r.shared_barcodes ? '<br>' + r.shared_barcodes + ' barcodes are on two items (you will be asked when scanning): ' + E(r.shared_list.slice(0, 12).join(', ')) + (r.shared_barcodes > 12 ? ' ...' : '') : '') +
         (e ? '<br><b>ERP items:</b> found by barcode ' + e.linked_barcode + ', found by name ' + e.linked_name + ', new barcodes added ' + e.barcode_added +
           ', sale price changed ' + e.price_changed + ', <b>new items to create ' + e.new_items + '</b>' : '<br>ERP items are not changed.') + '</div>' +
-        (e && s.price_changed && s.price_changed.length ? '<details><summary>Sale price badalne ki misaalein</summary>' + s.price_changed.map(E).join('<br>') + '</details>' : '') +
-        (e && s.new_items && s.new_items.length ? '<details><summary>Naye items ki misaalein</summary>' + s.new_items.map(E).join('<br>') + '</details>' : '');
+        (e && s.price_changed && s.price_changed.length ? '<details><summary>Examples of sale price changes</summary>' + s.price_changed.map(E).join('<br>') + '</details>' : '') +
+        (e && s.new_items && s.new_items.length ? '<details><summary>Examples of new items</summary>' + s.new_items.map(E).join('<br>') + '</details>' : '');
       $('auxb').disabled = !dry;
       if (!dry) list();
     } catch (x) { W.msg(m, x.message); }
@@ -422,7 +422,7 @@
   }
   function stopCam() {
     if (S.cam) { try { S.cam.st.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
-    S.cam = null; var v = $('auvid'); if (v) v.style.display = 'none'; if ($('aucam')) $('aucam').textContent = 'Camera se scan';
+    S.cam = null; var v = $('auvid'); if (v) v.style.display = 'none'; if ($('aucam')) $('aucam').textContent = 'Scan with camera';
   }
 
   W.SCREENS.opscan = async function () {
@@ -434,7 +434,7 @@
       '<div class="card"><div class="row2"><label style="flex:3">Audit<select id="ausel"></select></label>' +
       '<details style="flex:2"><summary>Start a new audit</summary><div class="row2"><label>Name<input id="aunm" placeholder="Godown audit ' + W.today() + '"></label>' +
       '<label>Godown<select id="aug">' + gs.map(function (g) { return '<option value="' + g.id + '">' + E(g.name) + '</option>'; }).join('') + '</select></label>' +
-      '<button id="aunew">Shuru</button></div><div id="aunewm"></div></details></div><p class="muted" id="ausize"></p></div>' +
+      '<button id="aunew">Start</button></div><div id="aunewm"></div></details></div><p class="muted" id="ausize"></p></div>' +
       '<div id="aubody"><div class="card"><div id="austat"></div>' +
       '<div id="auscan">' + guide() +
       '<div class="row2"><label style="flex:3;min-width:220px">Barcode<input id="auq" class="big" placeholder="Scan / type" autocomplete="off"></label>' +
@@ -450,7 +450,7 @@
       '<video id="auvid" playsinline muted style="display:none;margin-top:8px"></video></div>' +
       '<div id="auflash"></div><div id="aumine" class="mine"></div></div>' +
       '<div class="card rep"><h3>Audit report</h3><div id="autot"></div><div id="aurm"></div><div class="row2"><label style="flex:3">Find in the report<input id="aufilter" placeholder="Name or barcode"></label>' +
-      '<label>Sort<select id="ausort"><option value="new">Newest scan on top</option><option value="name"' + (lsGet('aud_sort', 'new') === 'name' ? ' selected' : '') + '>Naam (A-Z)</option></select></label>' +
+      '<label>Sort<select id="ausort"><option value="new">Newest scan on top</option><option value="name"' + (lsGet('aud_sort', 'new') === 'name' ? ' selected' : '') + '>Name (A-Z)</option></select></label>' +
       '<label class="chk"><input type="checkbox" id="aunp2"> Only items with a price missing</label><a class="l" id="auprint">Print</a> <a class="l" id="auxl">Excel download</a></div>' +
       (S.owner ? '<details style="margin:8px 0"><summary style="cursor:pointer;font-weight:bold">Load prices from Excel (purchase, retail, wholesale)</summary>' +
         '<p class="muted">1. Press "Excel download". 2. Fill in Purchase price, Retail price, Wholesale price in Excel (empty box = no change; do not change the Audit ID). ' +
@@ -460,7 +460,7 @@
       '<div id="aurep" style="overflow-x:auto"></div>' + (S.owner ? '<div id="auown" style="margin-top:10px"></div>' : '') + '</div></div>' +
       (S.owner ? '<div class="card"><h3>Audit list (Excel import)</h3><p class="muted">Excel: Barcode, Item name, Purchase price, Sale price. Press "Check" first; ' +
         'look at the result, then "Import". With "Update ERP items too": an item found by barcode gets the new sale price, an item found by name gets the barcode, the rest become new items.</p>' +
-        '<div class="row2"><label>File<input id="auxf" type="file" accept=".xlsx,.csv"></label><label class="chk"><input type="checkbox" id="auxe" checked> ERP items bhi update</label>' +
+        '<div class="row2"><label>File<input id="auxf" type="file" accept=".xlsx,.csv"></label><label class="chk"><input type="checkbox" id="auxe" checked> Update ERP items too</label>' +
         '<button id="auxc" class="sec2">Check</button><button id="auxb" disabled>Import</button></div><div id="auxm"></div></div>' : '') + '</div>';
     $('aunew').onclick = newAudit;
     $('ausel').onchange = function () { S.sid = +$('ausel').value || null; S.cur = null; S.choice = null; $('aubody').style.display = S.sid ? '' : 'none'; load(); };

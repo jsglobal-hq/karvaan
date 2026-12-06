@@ -74,7 +74,7 @@ Every screen is written in English; `static/i18n.js` swaps the words for the use
 
 ## Status
 
-Karvaan is young as an open project. It comes from a live business system and is being cleaned up for everyone: menus, the dashboard, the POS register, the sales invoice and the four industry editions are translated into all 10 languages; some older long screens (reports, settings) are only partly translated so far, and the WhatsApp / Telegram bot still writes amounts as Rs. See [ROADMAP.md](ROADMAP.md) for what is next.
+Karvaan is young as an open project. It comes from a live business system and has been cleaned up for everyone: every screen, help text and the four industry editions are translated into all 10 languages (about 2,200 phrases each), and the WhatsApp / Telegram bot writes amounts and dates in the shop's own currency and format. Translation fixes from native speakers are very welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). See [ROADMAP.md](ROADMAP.md) for what is next.
 
 ## License
 

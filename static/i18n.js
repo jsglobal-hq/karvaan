@@ -61,13 +61,13 @@
   function tr(s) {
     if (!DICT) return null;
     var k = s.replace(/\s+/g, ' ').trim();
-    if (!k || k.length > 160 || !LETTER.test(k)) return null;
+    if (!k || k.length > 600 || !LETTER.test(k)) return null;
     var t = look(k);
     if (!t && k.indexOf(' · ') > 0) {                                        // "Today · 06-12-2026": each part on its own
       var any = false, parts = k.split(' · ').map(function (p) { var x = LETTER.test(p) && look(p); if (x) any = true; return x || p; });
       if (any) t = parts.join(' · ');
     }
-    if (!t && collecting && k.length < 90) { var n = 0, key = k.replace(NUM, function () { return '{' + (n++) + '}'; }); MISSING[key] = (MISSING[key] || 0) + 1; }
+    if (!t && collecting && k.length < 600) { var n = 0, key = k.replace(NUM, function () { return '{' + (n++) + '}'; }); MISSING[key] = (MISSING[key] || 0) + 1; }
     return t || null;
   }
 

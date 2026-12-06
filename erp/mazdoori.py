@@ -121,7 +121,7 @@ def lines(r, last=7):
     L = ["Kaam %s se %s: *%s bori* (in + out, 50 kg ki bori ke hisab se)" % (r["from"][5:], r["to"][5:], f"{r['bori']:,.0f}"),
          "Mazdoori di: *Rs %s*  |  Rs %s fi bori" % (f"{r['paid']:,.0f}", f"{r['per_bori']:,.2f}" if r["per_bori"] else "-")]
     if r["rate_used"]:
-        L.append("Banni chahiye (%s Rs %s): Rs %s  |  farq: Rs %s" % (r["rate_note"].lower(), f"{r['rate_used']:,.2f}",
+        L.append("Should be (%s Rs %s): Rs %s  |  difference: Rs %s" % (r["rate_note"].lower(), f"{r['rate_used']:,.2f}",
                                                                    f"{r['should']:,.0f}", f"{r['diff']:+,.0f}"))
     L.append("")
     for x in r["days"][-last:]:

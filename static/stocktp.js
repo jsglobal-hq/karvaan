@@ -65,7 +65,7 @@
     var own = R.can_edit, rows = R.rows.slice(0, S.show);
     var inp = function (k, x, v) {
       var lo = k !== 'tp' && v && x.purchase && +v < +x.purchase;
-      return '<input data-k="' + k + '" data-i="' + x.item_id + '" value="' + (v == null ? '' : E(v)) + '" inputmode="decimal"' + (lo ? ' class="lo" title="Purchase se kam"' : '') + '>';
+      return '<input data-k="' + k + '" data-i="' + x.item_id + '" value="' + (v == null ? '' : E(v)) + '" inputmode="decimal"' + (lo ? ' class="lo" title="Below the purchase price"' : '') + '>';
     };
     var cell = function (k, x) {
       var v = x[k];
@@ -122,10 +122,10 @@
         (r.atta_skipped ? '<br>' + r.atta_skipped + ' flour items get their sale price from the full rate (skipped).' : '') +
         (r.purchase_ignored ? '<br>The purchase price column was skipped: the purchase price comes from the stock\'s cost (opening / purchase bill).' : '') +
         (r.errors.length ? '<br><b>Mistakes (fix the Excel first, nothing will be saved):</b><br>' + li(r.errors, r.more_errors) : '') + '</div>' +
-        (r.samples.length ? '<details><summary>Badlao ki misaalein</summary>' + li(r.samples) + '</details>' : '') +
+        (r.samples.length ? '<details><summary>Examples of the changes</summary>' + li(r.samples) + '</details>' : '') +
         (r.unmatched_list.length ? '<details><summary>Items not found</summary>' + li(r.unmatched_list, r.unmatched - r.unmatched_list.length) + '</details>' : '') +
         (r.ambiguous_list.length ? '<details><summary>Matching more than one item</summary>' + li(r.ambiguous_list) + '</details>' : '') +
-        (r.warnings.length ? '<div class="msg e"><b>Sale price TP se kam:</b><br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
+        (r.warnings.length ? '<div class="msg e"><b>Sale price below TP:</b><br>' + li(r.warnings, r.more_warnings) + '</div>' : '');
       $('stxb').disabled = !(dry && r.ok && (r.tp + r.retail + r.wholesale) > 0);
       if (!dry && r.ok) { $('stf').value = ''; load(true); }
     } catch (e) { W.msg(m, e.message); $('stxb').disabled = true; }
@@ -135,9 +135,9 @@
   W.SCREENS.stocktp = async function () {
     var gs = []; try { gs = await W.api('GET', '/api/godowns'); } catch (e) {}
     $('main').innerHTML = '<style>' + CSS + '</style><div id="stp"><h2>Stock TP analysis</h2><div class="card">' + guide() +
-      '<div class="row2"><label style="flex:2;min-width:220px">Barcode (scan ya number + Enter)<input id="stbc" class="big" placeholder="Scan" autocomplete="off"></label>' +
+      '<div class="row2"><label style="flex:2;min-width:220px">Barcode (scan or type + Enter)<input id="stbc" class="big" placeholder="Scan" autocomplete="off"></label>' +
       '<label style="flex:2;min-width:200px">Find by name<input id="stq" class="big" placeholder="e.g. masala" autocomplete="off"></label></div>' +
-      '<div class="row2" style="margin-top:6px"><label>Godown<select id="stg"><option value="">Sab godown</option>' +
+      '<div class="row2" style="margin-top:6px"><label>Godown<select id="stg"><option value="">All godowns</option>' +
       gs.map(function (g) { return '<option value="' + g.id + '">' + E(g.name) + '</option>'; }).join('') + '</select></label>' +
       '<label class="chk"><input type="checkbox" id="sta"> Items with no stock too</label>' +
       '<button id="str" class="sec2">Refresh</button><a class="l" id="stx">Excel download</a></div><p class="muted" id="stat"></p><div id="stm"></div></div>' +

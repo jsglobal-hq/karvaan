@@ -105,7 +105,7 @@ def send_evening(db, c=None, made=False):
     for u, L in evening_lines(db, day).items():
         body = "\n".join(L + ["", "Close the shop, count the goods and enter them in the ERP: My work > Stock count.",
                               "Main goods only: flour (maida, fine, suji), sugar, ghee, oil, rice, pulses."])
-        AB.send(db, u, "Stock count ka waqt (%s)" % _hour(db), body, kind="task", go="mywork", c=c)
+        AB.send(db, u, "Stock count time (%s)" % _hour(db), body, kind="task", go="mywork", c=c)
         n += 1
     return n
 

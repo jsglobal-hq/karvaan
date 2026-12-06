@@ -321,7 +321,7 @@ def send_evening(db, c=None, made=False):
                            "  The main goods (flour, maida, fine, suji, sugar, ghee, oil, rice, pulses) are at the top of the list: do them for sure, then as many of the rest as you can.",
                            "  Then press 'Done'. Whatever is left will come again in the next list."]
         L += ["", "My work > Stock count."]
-        AB.send(db, u, "Stock count ka waqt (%s)" % AB._clock(), "\n".join(L), kind="task", go="mywork", c=c)
+        AB.send(db, u, "Stock count time (%s)" % AB._clock(), "\n".join(L), kind="task", go="mywork", c=c)
         n += 1
     return n
 

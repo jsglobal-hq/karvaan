@@ -299,7 +299,7 @@ def pending_loads(db, party_id):
             ls = lines("SELECT l.qty, l.rate, it.name, it.brand, it.weight_kg, it.unit FROM gslip_line l JOIN item it ON it.id=l.item_id WHERE l.slip_id=? ORDER BY l.id",
                        (s_["id"],))
             out.append({"kind": "slip", "sign": 1 if s_["kind"] == "sale" else -1, "number": s_["number"], "date": s_["sdate"] or str(s_["created_at"] or "")[:10],
-                        "what": "Goods out" if s_["kind"] == "sale" else "Maal wapas aaya", "by": s_["created_by"] or "", "note": s_["note"] or "",
+                        "what": "Goods out" if s_["kind"] == "sale" else "Goods back", "by": s_["created_by"] or "", "note": s_["note"] or "",
                         "vehicle": s_["vehicle_no"] or "", "lines": ls})
     if _has_t(db, "chalan"):
         cols = {r[1] for r in db.execute("PRAGMA table_info(chalan)")}
@@ -468,7 +468,7 @@ def plan_done(db, user, b):
         db.execute("UPDATE rplan SET done=1, done_by=?, done_at=?, note=? WHERE pdate=? AND party_id=?", (user["username"], _now(), note, d, p["id"]))
     else:
         db.execute("UPDATE rplan SET done=0, done_by='', done_at='', note=? WHERE pdate=? AND party_id=?", (note, d, p["id"]))
-    audit(db, user["username"], "recovery.contact", "%s %s %s%s" % (p["name"], d, "rabta ho gaya" if done else "rabta wapas", (": " + note) if note else ""))
+    audit(db, user["username"], "recovery.contact", "%s %s %s%s" % (p["name"], d, "contacted" if done else "contact undone", (": " + note) if note else ""))
     db.commit()
     return {"ok": True, "date": d, "party_id": p["id"], "done": done, "note": note}
 
@@ -617,6 +617,11 @@ class _Pdf:
         self.pages.append(self.cur)
 
     def text(self, x, y, s, size=9.0, bold=False, right=False, rgb=None):
+        try:
+            from .i18n import loc
+            s = loc(str(s if s is not None else ""))
+        except Exception:
+            pass
         s = _pdf_s(s)
         if right:
             x -= _pdf_w(s, size, bold)

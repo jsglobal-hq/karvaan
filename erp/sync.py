@@ -583,7 +583,7 @@ def _http(url, body=None, key=None, timeout=25, raw=False):
     data = json.dumps(body, default=str).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method="POST" if data is not None else "GET")
     req.add_header("Content-Type", "application/json")
-    req.add_header("User-Agent", "SamERP-shop-server/1")
+    req.add_header("User-Agent", "Karvaan-shop-server/1")
     if key:
         req.add_header("X-Sync-Key", key)
     try:

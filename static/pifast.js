@@ -120,8 +120,8 @@
       t('Cost Price', fp(P(f.r.rate)), f.inf && f.inf.last_rate ? 'last ' + fp(P(f.inf.last_rate)) + ' ' + esc(dmy(f.inf.last_rate_date)) : '') +
       t('Net TP', f.ntp ? fp(f.ntp) : '-', f.ltp ? (df >= 0 ? '+' : '') + fp(df) + ' (' + (Math.round(dp * 100) / 100) + '%)' : (f.st === 'new' ? 'new item' : ''), df > 0.5 ? 'up' : df < -0.5 ? 'dn' : '') +
       t('Last TP', f.ltp ? fp(f.ltp) : '-', f.inf && f.inf.last_date ? esc(dmy(f.inf.last_date)) : 'never bought') +
-      t('Vendor Last TP', f.vtp ? fp(f.vtp) : '-', f.vd ? esc(dmy(f.vd.date)) + ' ' + esc(f.vd.number || '') : 'is vendor se pehli baar') +
-      t('Sale Price / M.R.P.', fp(f.sale) + (f.mrp ? ' / ' + fp(f.mrp) : ''), f.old && f.old !== f.sale ? 'purani ' + fp(f.old) : '') +
+      t('Vendor Last TP', f.vtp ? fp(f.vtp) : '-', f.vd ? esc(dmy(f.vd.date)) + ' ' + esc(f.vd.number || '') : 'first time from this vendor') +
+      t('Sale Price / M.R.P.', fp(f.sale) + (f.mrp ? ' / ' + fp(f.mrp) : ''), f.old && f.old !== f.sale ? 'was ' + fp(f.old) : '') +
       t('GP Amount (%)', f.sale && f.ntp ? fp(f.gp) : '-', f.sale && f.ntp ? (Math.round(f.gpp * 100) / 100) + '%' : '', f.gp < 0 ? 'neg' : '');
   }
 
@@ -142,7 +142,7 @@
       '<label class="pf-chk" title="After saving: items with their own TP get this bill\'s Net TP as their TP (the other items already take their TP from the last bill)">' +
       '<input type="checkbox" id="pfntp"' + (lget('ntp', '1') === '1' ? ' checked' : '') + '> Update Net TP</label>' +
       '<input type="file" id="pffile" accept=".xlsx,.csv" style="display:none"></div>' +
-      '<div class="pf-keys">F4 = vendor &middot; F2 = is vendor ke items &middot; F1 = sab items &middot; F3 = receive note &middot; Ctrl+S = save &middot; Alt+L = item ledger &middot; Alt+T = TP analysis &middot; Alt+F9 = price inquiry</div>';
+      '<div class="pf-keys">F4 = vendor &middot; F2 = items of this vendor &middot; F1 = all items &middot; F3 = receive note &middot; Ctrl+S = save &middot; Alt+L = item ledger &middot; Alt+T = TP analysis &middot; Alt+F9 = price inquiry</div>';
     h2.parentNode.insertBefore(bar, h2.nextSibling);
     var det = D.createElement('div'); det.id = 'pfdet'; det.className = 'pf-det';
     var lg = D.createElement('div'); lg.id = 'pflg'; lg.className = 'pf-lg';
@@ -348,8 +348,8 @@
     if (!rows.length) { note('No item in the bill yet.'); return; }
     var c = {up: 0, dn: 0, 'new': 0, foc: 0};
     rows.forEach(function (f) { if (f.st) c[f.st]++; });
-    pop('TP ANALYSIS (is bill ke items)',
-      '<p>TP barha: <b style="color:#c2410c">' + c.up + '</b> &middot; TP ghata: <b style="color:#15803d">' + c.dn + '</b> &middot; Naye items: <b style="color:#2563eb">' + c['new'] + '</b>' + (c.foc ? ' &middot; Free: <b>' + c.foc + '</b>' : '') + '</p>' +
+    pop('TP ANALYSIS (items of this bill)',
+      '<p>TP up: <b style="color:#c2410c">' + c.up + '</b> &middot; TP down: <b style="color:#15803d">' + c.dn + '</b> &middot; New items: <b style="color:#2563eb">' + c['new'] + '</b>' + (c.foc ? ' &middot; Free: <b>' + c.foc + '</b>' : '') + '</p>' +
       '<table><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Cost price</th><th class="r">New Net TP</th><th class="r">Last TP</th><th class="r">Vendor last TP</th>' +
       '<th class="r">Farq Rs</th><th class="r">Farq %</th><th class="r">Sale price</th><th class="r">GP %</th><th>Status</th></tr>' + rows.map(function (f, i) {
         var d = f.ltp ? f.ntp - f.ltp : 0;

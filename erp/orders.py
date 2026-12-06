@@ -547,7 +547,7 @@ def print_loading(db, cid, auto=False):
             i, e(l["item"]), e(l["unit"]), P.fm(l["asked"]), (P.fm(l["kg"]) if l["kg"] else ""), P.fm(l["loaded"]) if l["loaded"] is not None else "")
     b += "<tr class='tot'><td></td><td>Total</td><td class='r'>%s</td><td class='r'>%s</td><td></td></tr></table>" % (P.fm(round(tq, 3)), P.fm(round(tk, 3)) if tk else "")
     b += "<p class='sub'>Load the goods, write how much was loaded, then press 'Loaded' on the phone (Loading).</p>"
-    b += "<div class='sig'><div>Load kiya (godown)</div><div>Driver</div><div>Check kiya</div></div>"
+    b += "<div class='sig'><div>Loaded by (godown)</div><div>Driver</div><div>Checked by</div></div>"
     return P.page(b, auto)
 
 
@@ -577,7 +577,7 @@ def print_order(db, oid, auto=False):
         b += ("<b>%s</b><table><tr><th>%s</th><th>%s</th><th>%s</th><th>%s</th></tr>" % (L("Chalan", "چالان"), L("Chalan", "چالان"), L("Tareekh", "تاریخ"), L("Maal", "مال"),
                                                                                          L("Haalat", "حالت"))
               + "".join("<tr><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (e(c["number"]), e(_dmy(c["date"])), e(c["items"]), _status_ur(c)) for c in o["chalans"]) + "</table>")
-    b += "<div class='sig'><div>%s</div><div>%s</div><div>%s</div></div>" % (L("Order liya", "آرڈر لیا"), L("Check kiya", "چیک کیا"), L("Gahak", "گاہک"))
+    b += "<div class='sig'><div>%s</div><div>%s</div><div>%s</div></div>" % (L("Order taken by", "آرڈر لیا"), L("Checked by", "چیک کیا"), L("Customer", "گاہک"))
     b += "<div class='thanks'>%s</div>" % L("Shukriya", "شکریہ")
     return U.page(b, auto)
 

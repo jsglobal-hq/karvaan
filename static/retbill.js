@@ -19,7 +19,7 @@
       var row = $('dr2').closest('.row');
       if (row) {
         row.insertAdjacentHTML('afterbegin', '<label>Sale invoice # (return against that bill)<input id="srinv" style="width:140px" autocomplete="off" placeholder="SI-000015 or 15"></label>' +
-          '<button type="button" class="sec2" id="srinvb" style="align-self:flex-end">Bill se bharein</button>');
+          '<button type="button" class="sec2" id="srinvb" style="align-self:flex-end">Fill from the bill</button>');
         $('srinv').onkeydown = function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fill(); } };
         $('srinvb').onclick = fill;
       }

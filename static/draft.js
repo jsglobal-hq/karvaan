@@ -15,7 +15,7 @@
   function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 10); }
   function user() { return (W.ME && W.ME.username) || ''; }
   function nowIso() { var d = (W.pkNow ? W.pkNow() : new Date()), p = function (n) { return (n < 10 ? '0' : '') + n; }; return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()); }
-  function when(t) { t = String(t || ''); var d = t.slice(0, 10), today = nowIso().slice(0, 10); return (d === today ? 'aaj ' : d.slice(8, 10) + '-' + d.slice(5, 7) + ' ') + t.slice(11, 16); }
+  function when(t) { t = String(t || ''); var d = t.slice(0, 10), today = nowIso().slice(0, 10); return (d === today ? 'today ' : d.slice(8, 10) + '-' + d.slice(5, 7) + ' ') + t.slice(11, 16); }
   function n0(x) { var v = parseFloat(x); return isFinite(v) ? v : 0; }
   function pname(id) { var p = (W.PARTS || []).filter(function (x) { return String(x.id) === String(id); })[0]; return p ? p.name : ''; }
   function fire(el, ev) { try { el.dispatchEvent(new Event(ev, {bubbles: true})); } catch (e) {} }

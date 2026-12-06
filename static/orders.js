@@ -195,7 +195,7 @@
       '<label style="display:block">Note<input id="onote" maxlength="300" style="width:100%;box-sizing:border-box" value="' + esc(OF.note) + '"></label>' +
       '<p class="muted" style="font-size:12.5px">Stock = the godown stock (in the books) minus goods already on chalans waiting to load. An order and chalan can be made even when stock is short.</p>' +
       '<div class="row"><button type="button" id="osave">' + (id ? 'Save changes' : 'Save order') + '</button>' + (id ? '' : '<button type="button" class="sec2" id="osave2">Save and make a chalan</button>') +
-      '<button type="button" class="sec2" id="oback">Wapas</button></div><div id="om"></div></div>';
+      '<button type="button" class="sec2" id="oback">Back</button></div><div id="om"></div></div>';
     $('ogd').value = String(OF.godown_id);
     searchSelect($('ocq'), $('ocp'), customers(), OF.party_id, function (v) { var n = v ? +v : ''; if (n === OF.party_id) return; OF.party_id = n; custInfo(); itemDays(); });
     if (id) { $('ocq').disabled = OF.lines.some(function (l) { return l.used > 0; }); $('ocp').disabled = $('ocq').disabled; }
@@ -308,9 +308,9 @@
       var d = String(l.cd).trim() === '' ? partyDays() : n0(l.cd); if (q) due[d] = (due[d] || 0) + q * n0(l.rate);
     });
     var dk = Object.keys(due).sort(function (a, b) { return a - b; });
-    var b = $('otot'); if (b) b.innerHTML = '<div><span>Item</span><b>' + n + '</b></div><div><span>Total</span><b>Rs ' + fm(t) + '</b></div>' + (kg ? '<div><span>Wazan</span><b>' + fq(kg) + ' kg</b></div>' : '') +
-      (short ? '<div style="background:#fef3c7"><span>Stock kam</span><b style="color:#92400e">' + short + ' item</b></div>' : '') +
-      (dk.length > 1 ? '<div><span>Payment kab (ek hi bill)</span>' + dk.map(function (d) { return '<div style="font-size:13px"><b style="display:inline;font-size:14px">' + d + ' din</b>: Rs ' + fm(due[d]) + '</div>'; }).join('') + '</div>' : '');
+    var b = $('otot'); if (b) b.innerHTML = '<div><span>Item</span><b>' + n + '</b></div><div><span>Total</span><b>Rs ' + fm(t) + '</b></div>' + (kg ? '<div><span>Weight</span><b>' + fq(kg) + ' kg</b></div>' : '') +
+      (short ? '<div style="background:#fef3c7"><span>Stock short</span><b style="color:#92400e">' + short + ' item</b></div>' : '') +
+      (dk.length > 1 ? '<div><span>When payment is due (one bill)</span>' + dk.map(function (d) { return '<div style="font-size:13px"><b style="display:inline;font-size:14px">' + d + ' days</b>: Rs ' + fm(due[d]) + '</div>'; }).join('') + '</div>' : '');
   }
   function party() { return customers().filter(function (x) { return OF && x.id == OF.party_id; })[0]; }
   function lockDays() { var p = party(); return p && p.lock_credit ? (+p.credit_days || 0) : null; }
@@ -375,7 +375,7 @@
     h += '<div class="card"><div style="margin-bottom:6px">' + statusChip(o.status) + '</div><div class="or-meta"><div><span>Customer:</span> <b>' + esc(o.party) + '</b>' + (o.phone ? ' &middot; ' + esc(o.phone) : '') + '</div>' +
       '<div><span>Godown:</span> ' + esc(o.godown) + '</div><div><span>Date:</span> ' + dmy(o.date) + '</div><div><span>Order taken by:</span> ' + esc(o.by) + ' ' + dmy(o.at).slice(10) + '</div>' +
       (o.note ? '<div><span>Note:</span> ' + esc(o.note) + '</div>' : '') +
-      (o.status === 'closed' || o.status === 'cancelled' ? '<div><span>' + (o.status === 'closed' ? 'Band kiya' : 'Cancel kiya') + ':</span> ' + esc(o.closed_by) + ' ' + dmy(o.closed_at) + (o.close_note ? ' (' + esc(o.close_note) + ')' : '') + '</div>' : '') +
+      (o.status === 'closed' || o.status === 'cancelled' ? '<div><span>' + (o.status === 'closed' ? 'Closed by' : 'Cancelled by') + ':</span> ' + esc(o.closed_by) + ' ' + dmy(o.closed_at) + (o.close_note ? ' (' + esc(o.close_note) + ')' : '') + '</div>' : '') +
       '</div><div class="or-tot"><div><span>Order amount</span><b>Rs ' + fm(o.total) + '</b></div><div><span>Loaded</span><b>Rs ' + fm(o.loaded_amount) + '</b></div>' +
       (o.loading ? '<div><span>On chalan (to load)</span><b>Rs ' + fm(o.loading_amount) + '</b></div>' : '') + '<div' + (o.pending && open ? ' style="background:#fef3c7"' : '') + '><span>Still to send</span><b>Rs ' + fm(open ? o.pending_amount : 0) + '</b></div></div>' +
       '<div class="row noprint">' + (open && pend && can('order') ? '<button type="button" id="omk">Make delivery chalan</button>' : '') +
@@ -384,7 +384,7 @@
       ((open || o.status === 'done') && can('order') && pend ? '<button type="button" class="sec2" id="ocl">Close the order (no more goods will go)</button>' : '') +
       (o.status !== 'cancelled' && can('order') && !o.chalans.some(function (c) { return c.status !== 'cancelled'; }) ? '<button type="button" class="sec2" id="ocn">Cancel the order</button>' : '') +
       (o.status === 'closed' && can('order') ? '<button type="button" class="sec2" id="oro">Open again</button>' : '') +
-      '<button type="button" class="sec2" id="olist">Sab orders</button></div><div id="ovm"></div>' +
+      '<button type="button" class="sec2" id="olist">All orders</button></div><div id="ovm"></div>' +
       '<div id="oclw" style="display:none;margin-top:8px"><label style="display:block">Reason (if any)<input id="ocln" maxlength="200" style="width:100%;box-sizing:border-box"></label><button type="button" id="oclok">Close order</button></div></div>';
     h += '<div class="card" id="ochp" style="display:none"></div>';
     h += '<div class="card"><h3 style="margin-top:0">Goods (items)</h3><div style="overflow-x:auto"><table class="or-tb"><tr><th>Item</th><th class="r">Order</th><th class="r">Loaded</th><th class="r">To load</th>' +
@@ -396,7 +396,7 @@
     h += '<div class="card"><h3 style="margin-top:0">Chalans</h3>' + (o.chalans.length ? '<div style="overflow-x:auto"><table class="or-tb"><tr><th>Chalan</th><th>Date</th><th>Goods</th><th>Status</th><th></th></tr>' +
       o.chalans.map(function (c) {
         return '<tr><td>' + esc(c.number) + '</td><td>' + dmy(c.date) + '</td><td class="l">' + esc(c.items) + (c.note ? '<div class="muted" style="font-size:12px">' + esc(c.note) + '</div>' : '') +
-          (c.loaded_by && c.status !== 'cancelled' ? '<div class="muted" style="font-size:12px">Load kiya: ' + esc(c.loaded_by) + ' ' + dmy(c.loaded_at) + '</div>' : '') + '</td><td>' + chStatus(c) + '</td>' +
+          (c.loaded_by && c.status !== 'cancelled' ? '<div class="muted" style="font-size:12px">Loaded by: ' + esc(c.loaded_by) + ' ' + dmy(c.loaded_at) + '</div>' : '') + '</td><td>' + chStatus(c) + '</td>' +
           '<td><a class="l" href="/print/chalan/' + c.id + '" target="_blank">Print</a>' + (c.status === 'to_load' && (can('load')) ? ' &middot; <a class="l" onclick="go(\'loading\',\'' + c.id + '\')">Load</a>' : '') + '</td></tr>';
       }).join('') + '</table></div>' : '<p class="muted">No chalan yet.</p>') + '</div>';
     m.innerHTML = h;
@@ -435,13 +435,13 @@
     p.innerHTML = '<h3 style="margin-top:0">Delivery chalan (for loading)</h3><p class="muted" style="margin-top:0">The chalan goes to the godown (Loading). Stock goes down in the books when they press "Loaded". ' +
       'A chalan can be made even when stock is short: they load the goods that are there.</p>' +
       '<div class="row"><label>From warehouse<select id="ccg">' + gs.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' +
-      '<label>Vehicle number<input id="ccv" maxlength="40" placeholder="e.g. LES-1234"></label><label>Driver<input id="ccd" maxlength="60"></label></div>' +
+      '<label>Vehicle number<input id="ccv" maxlength="40" placeholder="e.g. ABC-1234"></label><label>Driver<input id="ccd" maxlength="60"></label></div>' +
       o.lines.filter(function (l) { return l.pending > 0; }).map(function (l) {
         return '<div class="or-l"><div class="or-n"><b>' + esc(l.item) + '</b><span class="muted">pending: ' + fq(l.pending) + ' ' + esc(l.unit) + '</span></div>' +
           '<div class="or-in"><label>Send now (' + esc(l.unit) + ')<input class="cc-q" data-id="' + l.item_id + '" data-max="' + l.pending + '" inputmode="decimal" value="' + l.pending + '"></label>' +
           '<div class="or-a" id="cck' + l.item_id + '"></div></div><div class="or-s" id="ccs' + l.item_id + '"></div></div>';
       }).join('') +
-      '<label style="display:block">Godown ke liye note<input id="ccn" maxlength="300" style="width:100%;box-sizing:border-box"></label>' +
+      '<label style="display:block">Note for the godown<input id="ccn" maxlength="300" style="width:100%;box-sizing:border-box"></label>' +
       '<div class="row"><button type="button" id="ccb">Make the chalan and send it for loading</button><button type="button" class="sec2" id="ccx">Close</button></div><div id="ccm"></div>';
     $('ccg').value = String(o.godown_id);
     CST = {}; o.lines.forEach(function (l) { if (l.stock) CST[l.item_id] = l.stock; });
@@ -500,12 +500,12 @@
     var d;
     try { d = await get('/api/loading' + (LG ? '?godown_id=' + LG : '')); } catch (e) { if (!e.stale) m.innerHTML = '<h2>Loading: load a chalan</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     var gs = godowns();
-    var h = '<h2>Loading: load a chalan</h2><div class="card">' + (gs.length > 1 ? '<div class="row noprint" style="align-items:flex-end"><label>Godown<select id="lgg"><option value="">Sab godown</option>' +
+    var h = '<h2>Loading: load a chalan</h2><div class="card">' + (gs.length > 1 ? '<div class="row noprint" style="align-items:flex-end"><label>Godown<select id="lgg"><option value="">All godowns</option>' +
       gs.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label></div>' : '') +
       (d.waiting.length ? '<p class="muted" style="margin:4px 0">Load the goods on the vehicle, then open the chalan, write how much was loaded and press "Loaded".</p>' : '<p><b>Nothing to load right now.</b> New chalans will come in My work.</p>');
     d.waiting.forEach(function (c) {
       h += '<div class="or-card" data-c="' + c.id + '"><div class="nm">' + esc(c.number) + ' &middot; ' + esc(c.party) + '</div>' +
-        '<div class="sb">' + esc(c.godown) + (c.vehicle ? ' &middot; Gaari ' + esc(c.vehicle) : '') + (c.order ? ' &middot; Order ' + esc(c.order) : '') + ' &middot; ' + esc(c.made_by) + ' ne banaya ' + dmy(c.made_at) + '</div>' +
+        '<div class="sb">' + esc(c.godown) + (c.vehicle ? ' &middot; Vehicle ' + esc(c.vehicle) : '') + (c.order ? ' &middot; Order ' + esc(c.order) : '') + ' &middot; ' + esc(c.made_by) + ' made it on ' + dmy(c.made_at) + '</div>' +
         '<ul style="margin:6px 0 4px 18px;padding:0">' + c.lines.map(function (l) {
           return '<li><b>' + esc(l.item) + '</b>: ' + fq(l.asked) + ' ' + esc(l.unit) + (l.kg ? ' (' + fq(l.kg) + ' kg)' : '') +
             (l.state !== 'ok' ? ' <span class="or-c ' + (l.state === 'short' ? 'y' : 'r') + '">' + bookTxt(l) + '</span>' : '') + '</li>';
@@ -516,7 +516,7 @@
     if (d.done.length) {
       h += '<div class="card"><h3 style="margin-top:0">Last 2 days</h3><div style="overflow-x:auto"><table class="or-tb"><tr><th>Chalan</th><th>Customer</th><th>Status</th><th>When</th><th>By</th><th></th></tr>' +
         d.done.map(function (c) {
-          return '<tr><td>' + esc(c.number) + '</td><td class="l">' + esc(c.party) + (c.load_note ? '<div class="muted" style="font-size:12px">' + esc(c.load_note) + '</div>' : '') + '</td><td>' + (c.status === 'cancelled' ? '<span class="or-c r">' + (/^Load nahi hua/.test(c.load_note) ? 'Not loaded' : 'Cancel') + '</span>' : '<span class="or-c g">Loaded</span>') +
+          return '<tr><td>' + esc(c.number) + '</td><td class="l">' + esc(c.party) + (c.load_note ? '<div class="muted" style="font-size:12px">' + esc(c.load_note) + '</div>' : '') + '</td><td>' + (c.status === 'cancelled' ? '<span class="or-c r">' + (/^(Load nahi hua|Not loaded)/.test(c.load_note) ? 'Not loaded' : 'Cancel') + '</span>' : '<span class="or-c g">Loaded</span>') +
             '</td><td>' + dmy(c.loaded_at) + '</td><td>' + esc(c.loaded_by) + '</td>' +
             '<td><a class="l" href="/print/chalan/' + c.id + '" target="_blank">Print</a></td></tr>';
         }).join('') + '</table></div></div>';
@@ -534,9 +534,9 @@
     var c = LC, wait = c.status === 'to_load', mayLoad = can('load'), mayCancel = can('load') || can('order');
     var h = '<h2>' + (wait ? 'Load ' : 'Chalan ') + esc(c.number) + '</h2><div id="ldbox"></div><div class="card"><div class="or-meta"><div><span>Customer:</span> <b>' + esc(c.party) + '</b></div>' +
       '<div><span>Godown:</span> ' + esc(c.godown) + '</div>' + (c.order ? '<div><span>Order:</span> ' + esc(c.order) + '</div>' : '') +
-      '<div><span>Banaya:</span> ' + esc(c.made_by) + ' ' + dmy(c.made_at) + '</div>' + (c.note ? '<div><span>Note:</span> <b>' + esc(c.note) + '</b></div>' : '') + '</div>';
+      '<div><span>Made by:</span> ' + esc(c.made_by) + ' ' + dmy(c.made_at) + '</div>' + (c.note ? '<div><span>Note:</span> <b>' + esc(c.note) + '</b></div>' : '') + '</div>';
     if (!wait) {
-      h += '<div class="msg ' + (c.status === 'cancelled' ? 'e' : 'k') + '">' + (c.status === 'cancelled' ? esc(c.load_note || 'Cancel') : 'Load kiya: ' + esc(c.loaded_by) + ' ' + dmy(c.loaded_at) + (c.load_note ? '. ' + esc(c.load_note) : '')) + '</div>';
+      h += '<div class="msg ' + (c.status === 'cancelled' ? 'e' : 'k') + '">' + (c.status === 'cancelled' ? esc(c.load_note || 'Cancel') : 'Loaded by: ' + esc(c.loaded_by) + ' ' + dmy(c.loaded_at) + (c.load_note ? '. ' + esc(c.load_note) : '')) + '</div>';
       h += '<table class="or-tb"><tr><th>Item</th><th class="r">Ordered</th><th class="r">Loaded</th></tr>' + c.lines.map(function (l) {
         return '<tr><td class="l">' + esc(l.item) + '</td><td class="r">' + fq(l.asked) + ' ' + esc(l.unit) + '</td><td class="r">' + (l.loaded != null ? fq(l.loaded) : '') + '</td></tr>';
       }).join('') + '</table><div class="row" style="margin-top:8px"><a class="l" href="/print/chalan/' + c.id + '" target="_blank">Print</a><button type="button" class="sec2" id="ldback">Loading list</button></div></div>';
@@ -548,11 +548,11 @@
         (mayLoad ? '<div class="or-in"><label>How much loaded (' + esc(l.unit) + ')<input class="ld-q" data-id="' + l.item_id + '" data-max="' + l.asked + '" inputmode="decimal" value="' + l.asked + '"></label>' +
           '<span class="ld-k" id="ldk' + l.item_id + '"></span></div>' : '') + '</div>';
     }).join('');
-    if (mayLoad) h += '<div class="row"><label>Gaari number<input id="ldv" maxlength="40" value="' + esc(c.vehicle) + '"></label><label>Driver<input id="ldd" maxlength="60" value="' + esc(c.driver) + '"></label></div>' +
+    if (mayLoad) h += '<div class="row"><label>Vehicle number<input id="ldv" maxlength="40" value="' + esc(c.vehicle) + '"></label><label>Driver<input id="ldd" maxlength="60" value="' + esc(c.driver) + '"></label></div>' +
       '<label style="display:block">Note (agar ho)<input id="ldn" maxlength="200" style="width:100%;box-sizing:border-box"></label>';
     h += '<div class="row" style="margin-top:8px">' + (mayLoad ? '<button type="button" class="ok" id="ldok">Loaded</button>' : '') +
       (mayCancel ? '<button type="button" class="sec2" id="ldno">Cannot load</button>' : '') +
-      '<a class="l" href="/print/chalan/' + c.id + '?print=1" target="_blank">Loading slip</a><button type="button" class="sec2" id="ldback">Wapas</button></div>' +
+      '<a class="l" href="/print/chalan/' + c.id + '?print=1" target="_blank">Loading slip</a><button type="button" class="sec2" id="ldback">Back</button></div>' +
       '<div id="ldwhy" style="display:none;margin-top:8px"><label style="display:block">Why can\'t the goods be loaded?<input id="ldr" maxlength="200" style="width:100%;box-sizing:border-box"></label>' +
       '<button type="button" id="ldnc">Not loaded: cancel the chalan</button></div><div id="ldm"></div></div>';
     m.innerHTML = h;
@@ -582,8 +582,8 @@
         var r = await post('/api/loading/' + c.id + '/loaded', {lines: lines, vehicle: $('ldv').value, driver: $('ldd').value, note: $('ldn').value});
         await loadOne(c.id);
         $('ldbox').innerHTML = '<div class="or-box' + (r.short.length || (r.minus && r.minus.length) ? ' y' : '') + '"><div class="t">&#10004; ' + esc(r.number) + ' loaded</div><div>The stock is taken off the books. The sales bill is made from this delivery note (Chalans - make bill).</div>' +
-          (r.short.length ? '<div class="or-w">Not loaded: ' + r.short.map(esc).join(', ') + '. Yeh order pe baqi rahega.</div>' : '') +
-          (r.minus && r.minus.length ? '<div class="or-w"><b>Stock in the books went minus:</b> ' + r.minus.map(esc).join(', ') + '. Is maal ki purchase / stock entry check karwayein.</div>' : '') +
+          (r.short.length ? '<div class="or-w">Not loaded: ' + r.short.map(esc).join(', ') + '. This stays pending on the order.</div>' : '') +
+          (r.minus && r.minus.length ? '<div class="or-w"><b>Stock in the books went minus:</b> ' + r.minus.map(esc).join(', ') + '. Have the purchase / stock entry of these goods checked.</div>' : '') +
           '<div class="row" style="margin-top:8px"><button type="button" onclick="window.open(\'/print/chalan/' + r.id + '?print=1\',\'_blank\')">Print the chalan (for the driver)</button>' +
           '<button type="button" class="sec2" onclick="go(\'loading\',\'\')">Loading list</button></div></div>';
         W.scrollTo(0, 0);

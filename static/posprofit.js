@@ -33,10 +33,10 @@
     '@media print{.pp .noprint,.pp-chips{display:none!important}.pp table{font-size:11px}.pp td,.pp th{padding:3px 4px}.pp-kpi div{padding:4px 6px}.pp-kpi b{font-size:15px}}';
   D.head.appendChild(st);
 
-  var TAG = {nocost: ['No cost', 'Purchase cost is not in the ERP: its sale is not counted in profit'], loss: ['Nuqsan', 'Sold below cost'],
-    high: ['Margin too high', 'Margin above 30%: check the purchase price (piece / carton)'], low: ['Margin kam', 'Margin 2% se kam'], ok: ['Theek', ''],
+  var TAG = {nocost: ['No cost', 'Purchase cost is not in the ERP: its sale is not counted in profit'], loss: ['Loss', 'Sold below cost'],
+    high: ['Margin too high', 'Margin above 30%: check the purchase price (piece / carton)'], low: ['Margin low', 'Margin below 2%'], ok: ['OK', ''],
     'return': ['Returns only', 'Only returns in these days (the sale was earlier)']};
-  var SHOW = [['all', 'All items'], ['top', 'Most profit'], ['bottom', 'Least profit'], ['loss', 'Nuqsan'], ['nocost', 'No cost (wrong profit)'], ['high', 'Margin too high'], ['low', 'Margin kam']];
+  var SHOW = [['all', 'All items'], ['top', 'Most profit'], ['bottom', 'Least profit'], ['loss', 'Loss'], ['nocost', 'No cost (wrong profit)'], ['high', 'Margin too high'], ['low', 'Margin low']];
   var S = {from: '', to: '', counter: '', user: '', show: 'all', q: '', open: {}, d: null, bills: {}};
 
   W.SCREENS.posprofit = async function (arg) {
@@ -45,10 +45,10 @@
     else { S.from = S.from || t; S.to = S.to || t; }
     $('main').innerHTML = '<h2>Profit detail (item-wise)</h2><div class="card pp"><div class="row noprint">' +
       '<label>From<input id="ppf" type="date" value="' + esc(S.from) + '"></label><label>To<input id="ppt" type="date" value="' + esc(S.to) + '"></label>' +
-      '<label>Counter<select id="ppc"><option value="">Dono counter</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select></label>' +
-      '<label>Cashier<select id="ppu"><option value="">Sab cashier</option></select></label>' +
+      '<label>Counter<select id="ppc"><option value="">Both counters</option><option value="retail">Retail</option><option value="wholesale">Wholesale</option></select></label>' +
+      '<label>Cashier<select id="ppu"><option value="">All cashiers</option></select></label>' +
       '<button id="ppg" type="button">Show</button><button type="button" class="sec2" id="ppy">Yesterday</button><button type="button" class="sec2" id="ppn">Today</button>' +
-      '<button type="button" class="sec2" id="ppm">Is mahine</button><button type="button" class="sec2" onclick="window.print()">Print / PDF</button><button type="button" class="sec2" id="ppx">Excel (CSV)</button></div>' +
+      '<button type="button" class="sec2" id="ppm">This month</button><button type="button" class="sec2" onclick="window.print()">Print / PDF</button><button type="button" class="sec2" id="ppx">Excel (CSV)</button></div>' +
       '<div id="ppr"><p class="muted">Loading...</p></div></div>';
     $('ppc').value = S.counter;
     function go() { S.from = $('ppf').value || t; S.to = $('ppt').value || S.from; S.counter = $('ppc').value; S.user = $('ppu').value; S.open = {}; S.bills = {}; return run(); }
@@ -67,7 +67,7 @@
     var box = $('ppr'); if (!box) return;
     try { S.d = await get('/api/posprofit?' + qs()); } catch (e) { if (!e.stale) box.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
     var u = $('ppu');
-    if (u) { var keep = S.user; u.innerHTML = '<option value="">Sab cashier</option>' + S.d.users.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); u.value = keep; }
+    if (u) { var keep = S.user; u.innerHTML = '<option value="">All cashiers</option>' + S.d.users.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join(''); u.value = keep; }
     draw();
   }
 
@@ -91,7 +91,7 @@
     var h = '<div class="note"><b>' + esc(per) + '</b>' + (d.counter ? ' &middot; ' + esc(d.counter === 'retail' ? 'Retail counter' : 'Wholesale counter') : '') + (d.user ? ' &middot; ' + esc(d.user) : '') +
       ' &middot; ' + T.bills + ' bills &middot; ' + T.items + ' items.' + (T.ret_sale ? ' Counter returns are taken off: Rs ' + f0(-T.ret_sale) + ' (profit pe asar Rs ' + f0(T.ret_profit) + ').' : '') + '</div>';
     h += '<div class="pp-kpi">' + k('', 'Total sales', 'Rs ' + f0(T.sale), T.lines + ' lines') +
-      k('', 'Cost (items with a known cost)', 'Rs ' + f0(T.cost), 'Sale in items ki: Rs ' + f0(T.sale_known)) +
+      k('', 'Cost (items with a known cost)', 'Rs ' + f0(T.cost), 'Sale of these items: Rs ' + f0(T.sale_known)) +
       k('g', 'Real profit', 'Rs ' + f0(T.profit), T.margin != null ? 'Margin ' + T.margin + '%' : '') +
       k(T.sale_nocost ? 'o' : '', 'Cost not known (not in profit)', 'Rs ' + f0(T.sale_nocost), T.items_nocost + ' items, ' + T.lines_nocost + ' lines') +
       k(T.items_loss ? 'r' : '', 'Sold below cost (loss)', T.items_loss ? 'Rs ' + f0(-T.loss) : '0', T.items_loss + ' items') +
@@ -129,7 +129,7 @@
   function bills(i) {
     var b = S.bills[i];
     if (!b) return '<span class="muted">Loading bills...</span>';
-    return '<table><tr><th>Bill</th><th>Date</th><th>Waqt</th><th>Cashier</th><th>Counter</th><th class="n">Qty</th><th class="n">Sale rate</th><th class="n">Cost rate</th><th class="n">Sale</th><th class="n">Profit</th><th></th></tr>' +
+    return '<table><tr><th>Bill</th><th>Date</th><th>Time</th><th>Cashier</th><th>Counter</th><th class="n">Qty</th><th class="n">Sale rate</th><th class="n">Cost rate</th><th class="n">Sale</th><th class="n">Profit</th><th></th></tr>' +
       b.map(function (x) {
         return '<tr><td><b>' + esc(x.bill) + '</b>' + (x.kind === 'Return' ? ' <span class="tag t-low">return</span>' : '') + '</td><td>' + esc(dmy(x.date)) + '</td><td>' + esc(x.time) + '</td><td>' + esc(x.by) + '</td><td>' + esc(x.counter) + '</td>' +
           '<td class="n">' + f0(x.qty) + '</td><td class="n">' + (x.rate != null ? f2(x.rate) : '') + '</td><td class="n">' + (x.cost_rate != null ? f2(x.cost_rate) : '<span class="neg">no</span>') + '</td>' +

@@ -101,7 +101,7 @@
     ME2 = await api('GET', '/api/abot/me');
     var s = await mySub(), mine = s && ME2.subs.some(function (x) { return x.endpoint === s.endpoint; });
     var h = '<div class="ab"><h2>Bot / notifications</h2>';
-    h += '<div class="card"><h3>Is phone / computer pe notifications</h3><p>' + (mine ? '<span class="ok">are ON.</span> Your work and important news will come here.' :
+    h += '<div class="card"><h3>Notifications on this phone / computer</h3><p>' + (mine ? '<span class="ok">are ON.</span> Your work and important news will come here.' :
       '<span class="bad">are OFF.</span> Turn them on to hear about work at once.') + '</p><div class="row">' +
       (mine ? '<button type="button" class="sec2" id="ab-off">Turn off on this phone</button>' : '<button type="button" id="ab-on">Turn on notifications</button>') +
       '<button type="button" class="sec2" id="ab-test">Send a test</button></div><div id="ab-pm" class="muted" style="margin-top:6px"></div>';
@@ -126,7 +126,7 @@
     h += '<div class="card"><h3>Ask the bot</h3><div class="row">' + ME2.quick.map(function (q) { return '<button type="button" class="qb" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
       '</div><div class="row" style="margin-top:8px"><input id="ab-q" placeholder="e.g.: Naeem\'s ledger, how much oil is there, what did the store do today, which slips are pending" style="flex:1;min-width:200px"><button type="button" id="ab-ask">Ask</button></div>' +
       '<div id="ab-ans"></div><details style="margin-top:6px"><summary class="muted">What you can ask</summary><pre class="muted" style="white-space:pre-wrap">' + esc(ME2.help) + '</pre></details></div>';
-    h += '<div class="card"><h3>Bot ke messages</h3><div id="ab-in" class="msgs"><p class="muted">Loading...</p></div></div>';
+    h += '<div class="card"><h3>Bot messages</h3><div id="ab-in" class="msgs"><p class="muted">Loading...</p></div></div>';
     if (ME2.admin) h += '<div class="card" id="ab-adm"><h3>Bot settings (admin)</h3><p class="muted">Loading...</p></div>';
     h += '</div>';
     $('main').innerHTML = h;
@@ -203,13 +203,13 @@
     function inp(k, label, type, extra) { return '<label>' + esc(label) + '<input data-k="' + k + '" type="' + (type || 'text') + '" value="' + esc(c[k] == null ? '' : c[k]) + '"' + (extra || '') + '></label>'; }
     function sec(k, label, isSet) { return '<label>' + esc(label) + '<input data-s="' + k + '" type="password" autocomplete="new-password" placeholder="' + (isSet ? 'saved (leave empty to keep it)' : '') + '"></label>'; }
     var h = '<h3>Bot settings (admin)</h3>';
-    h += '<p>Bot ka pump: ' + (A.pump.ok ? '<span class="ok">running</span>' : '<span class="bad">not running</span>') + (A.pump.seen ? ' (aakhri: ' + esc(A.pump.seen) + ')' : '') +
+    h += '<p>Bot pump: ' + (A.pump.ok ? '<span class="ok">running</span>' : '<span class="bad">not running</span>') + (A.pump.seen ? ' (last: ' + esc(A.pump.seen) + ')' : '') +
       ' &nbsp; Shop server: ' + esc(A.shop) + '</p>';
     var tk = Object.keys(A.today || {});
-    if (tk.length) h += '<p class="muted">24 ghante: ' + tk.map(function (k) { return esc(k) + ' ' + A.today[k]; }).join(', ') + '</p>';
+    if (tk.length) h += '<p class="muted">Last 24 hours: ' + tk.map(function (k) { return esc(k) + ' ' + A.today[k]; }).join(', ') + '</p>';
     if (A.job_error) h += '<p class="muted">Aakhri job error: ' + esc(A.job_error) + '</p>';
-    h += '<h4>Waqt</h4><div class="grid">' + inp('open', 'Dukan khulti', 'time') + inp('close', 'Dukan band', 'time') + inp('morning', 'Subah ka message', 'time') +
-      inp('night', 'Raat ki report', 'time') + inp('audit_min', 'Audit har (minute)', 'number', ' min="3" max="120"') + inp('down_min', 'Shop server band alert (minute)', 'number', ' min="3" max="240"') +
+    h += '<h4>Times</h4><div class="grid">' + inp('open', 'Shop opens', 'time') + inp('close', 'Shop closes', 'time') + inp('morning', 'Morning message', 'time') +
+      inp('night', 'Night report', 'time') + inp('audit_min', 'Audit every (minutes)', 'number', ' min="3" max="120"') + inp('down_min', 'Alert when the shop server is down (minutes)', 'number', ' min="3" max="240"') +
       '</div><label class="ck"><input type="checkbox" data-k="hourly"' + (c.hourly ? ' checked' : '') + '> Send an hourly summary</label>';
     h += '<h4>Who gets the owner\'s reports (audit, accounts, alerts)</h4><div class="rtl">' + A.users.map(function (u) {
       return '<label class="ck"><input type="checkbox" data-rt="' + esc(u.username) + '"' + (eff.indexOf(u.username) >= 0 ? ' checked' : '') + '> <b>' + esc(u.name) +
@@ -218,8 +218,8 @@
     var U = A.ai_usage || {}, ud = U.day || {}, um = U.month || {};
     h += '<h4>AI (a bot that understands any question)</h4><label class="ck"><input type="checkbox" data-k="ai_on"' + (c.ai_on ? ' checked' : '') + '> AI on</label><div class="grid">' +
       sec('ai_key', 'Anthropic API key (console.anthropic.com)', c.ai_key_set) + inp('ai_model', 'Model') + inp('ai_daily', 'Most questions per day', 'number', ' min="10" max="5000"') +
-      inp('slip_late_h', 'Slip itne ghante bina bill ho to alert', 'number', ' min="1" max="72"') + '</div>' +
-      '<p class="muted">24 ghante: ' + (ud.questions || 0) + ' sawal, taqreeban $' + (ud.usd || 0) + ' &nbsp; 30 din: ' + (um.questions || 0) + ' sawal, taqreeban $' + (um.usd || 0) + '</p>' +
+      inp('slip_late_h', 'Alert when a slip has no bill after (hours)', 'number', ' min="1" max="72"') + '</div>' +
+      '<p class="muted">Last 24 hours: ' + (ud.questions || 0) + ' questions, about $' + (ud.usd || 0) + ' &nbsp; 30 days: ' + (um.questions || 0) + ' questions, about $' + (um.usd || 0) + '</p>' +
       (A.ai_error ? '<p class="bad">AI error: ' + esc(A.ai_error) + '</p>' : '') +
       (!c.ai_key_set ? '<p class="muted">Even without a key the bot understands commands and party / item names.</p>' : '');
     h += '<h4>Telegram</h4><label class="ck"><input type="checkbox" data-k="tg_on"' + (c.tg_on ? ' checked' : '') + '> Telegram on</label><div class="grid">' +
@@ -227,11 +227,11 @@
       '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ab-tgh">Set the Telegram webhook</button><span class="muted">' + esc(A.tg_hook || '') + '</span></div>' +
       (A.tg_error ? '<p class="bad">Telegram error: ' + esc(A.tg_error) + '</p>' : '') +
       (A.tg_chats.length ? '<p class="muted">Jude hue: ' + A.tg_chats.map(function (x) { return esc(x.username) + ' (' + esc(x.name) + ')'; }).join(', ') + '</p>' : '');
-    h += '<details class="wa"' + (c.wa_on ? ' open' : '') + '><summary>WhatsApp (Meta Cloud API) - zaroorat ho to</summary><label class="ck"><input type="checkbox" data-k="wa_on"' + (c.wa_on ? ' checked' : '') + '> WhatsApp on</label><div class="grid">' +
+    h += '<details class="wa"' + (c.wa_on ? ' open' : '') + '><summary>WhatsApp (Meta Cloud API) - if you need it</summary><label class="ck"><input type="checkbox" data-k="wa_on"' + (c.wa_on ? ' checked' : '') + '> WhatsApp on</label><div class="grid">' +
       inp('wa_phone_id', 'Phone number ID') + sec('wa_token', 'Access token', c.wa_token_set) + sec('wa_app_secret', 'App secret', c.wa_app_secret_set) +
       inp('wa_tpl', 'Template name') + inp('wa_lang', 'Template language') + inp('wa_ver', 'API version') + '</div>' +
       '<p class="muted">Webhook URL: <b>' + esc(A.webhook) + '</b> &nbsp; Verify token: <b>' + esc(A.verify) + '</b></p>' +
-      '<table id="ab-wan"><tr><th>WhatsApp number (923001234567)</th><th>ERP user</th><th>Aakhri message</th><th></th></tr>' +
+      '<table id="ab-wan"><tr><th>WhatsApp number (with country code)</th><th>ERP user</th><th>Last message</th><th></th></tr>' +
       A.wa_numbers.map(function (w) { return waRow(w.phone, w.username, w.last_in, A.users); }).join('') + '</table>' +
       '<div class="row" style="margin-top:6px"><button type="button" class="sec2" id="ab-waadd">+ Number</button><input id="ab-wat" placeholder="test number"><button type="button" class="sec2" id="ab-watb">Test WhatsApp</button></div>' +
       (A.wa_error ? '<p class="bad">WhatsApp error: ' + esc(A.wa_error) + '</p>' : '') + '</details>';

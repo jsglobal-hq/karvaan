@@ -38,7 +38,7 @@
     var m = $('main');
     if (!isAdm()) { m.innerHTML = '<h2>Bill edit</h2><div class="card"><div class="msg e">Only the admin can edit a bill.</div></div>'; return; }
     m.innerHTML = '<h2>Bill edit (number stays the same)</h2><div class="card"><div class="row">' +
-      '<label>Sale bill number<input id="ien" placeholder="SI-S00729 ya SI-000179" style="width:200px" autocomplete="off"></label>' +
+      '<label>Sale bill number<input id="ien" placeholder="e.g. SI-000179" style="width:200px" autocomplete="off"></label>' +
       '<button type="button" id="ieg">Open bill</button></div>' +
       '<p class="muted" style="margin:6px 0 0">Change the item, qty or rate, add / delete lines, then Save. The bill number, party, date, credit days and due date stay the same. ' +
       'The old version stays on record like a void bill.</p><div id="iebox"></div><div id="iem"></div></div>';
@@ -62,7 +62,7 @@
   function draw() {
     var r = E.inv, b = $('iebox'); if (!b || !r) return;
     var h = '<div class="ie-hd"><span>Bill <b>' + esc(r.number) + '</b></span><span>Date <b>' + esc(dmy(r.date)) + '</b></span><span>Party <b>' + esc(r.party || 'Walk-in') + '</b></span>' +
-      '<span>Due <b>' + esc(dmy(r.due_date)) + '</b> (' + (r.credit_days || 0) + ' din)</span><span>Banaya <b>' + esc(r.by || '') + '</b></span>' +
+      '<span>Due <b>' + esc(dmy(r.due_date)) + '</b> (' + (r.credit_days || 0) + ' days)</span><span>Made by <b>' + esc(r.by || '') + '</b></span>' +
       (r.narration ? '<span>Note <b>' + esc(r.narration) + '</b></span>' : '') + '</div>';
     if (r.why_not) { b.innerHTML = h + '<div class="msg e">This bill cannot be edited here: ' + esc(r.why_not) + '</div>'; return; }
     h += '<table class="ie-t"><tr><th>#</th><th>Item</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th><th></th></tr>';
@@ -108,7 +108,7 @@
     var b = $('iesave'); b.disabled = true; msg('Saving...', true);
     try {
       var r = await W.api('POST', '/api/invedit/' + E.inv.id, {lines: lines, note: ($('iewhy').value || '').trim()});
-      msg('&#10004; Bill <b>' + esc(r.number) + '</b> updated. Total ' + f2(r.old_total) + ' se <b>' + f2(r.total) + '</b>. Purana roop void bill ' + esc(r.old_copy) + ' is on record. ' +
+      msg('&#10004; Bill <b>' + esc(r.number) + '</b> updated. Total ' + f2(r.old_total) + ' to <b>' + f2(r.total) + '</b>. The old version is kept as void bill ' + esc(r.old_copy) + ' is on record. ' +
         '<a class="l" href="/print/invoice/' + r.id + '" target="_blank">Print / View</a>' + ((r.warnings || []).length ? '<br>' + r.warnings.map(esc).join('<br>') : ''), true);
       E.inv = null; $('iebox').innerHTML = '';
       try { W.loadMasters(); } catch (e) {}

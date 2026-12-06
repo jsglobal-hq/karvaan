@@ -228,10 +228,19 @@ def to_png(pages):
     return out
 
 
+def _loc(db, pages):
+    """currency and date format of Settings > Region on every text of the pages"""
+    try:
+        from .i18n import localize
+    except Exception:
+        return pages
+    return [[(it[:3] + (localize(db, it[3]),) + it[4:]) if it and it[0] == "text" and isinstance(it[3], str) else it for it in pg] for pg in pages]
+
+
 def build(db, u=None):
     day = AB._now().strftime("%d-%m-%Y")
     d = collect(db, u)
-    pages = layout(d, day)
+    pages = _loc(db, layout(d, day))
     return {"day": day, "data": d, "pdf": to_pdf(pages), "pngs": to_png(pages), "summary": summary(d)}
 
 
@@ -386,7 +395,7 @@ def rec_layout(d, day, only_late=False, kind="customer"):
 def rec_build(db, u=None, only_late=False, got=None, kind="customer"):
     day = AB._now().strftime("%d-%m-%Y")
     d = rec_collect(db, u, only_late, got, kind)
-    pages = rec_layout(d, day, only_late, kind)
+    pages = _loc(db, rec_layout(d, day, only_late, kind))
     return {"day": day, "data": d, "pdf": to_pdf(pages), "pngs": to_png(pages), "summary": rec_summary(d, only_late, kind),
             "base": LBL[kind]["base"]}
 
@@ -397,7 +406,7 @@ def t_bad_debts(db, u, out):
     if not (AB.can(u, "reports") or AB.can(u, "recover")):
         raise AI.Denied("This is not in your login.")
     r = build(db, u)
-    out.text("Bad debts and recovery (%s)" % r["day"], "\n".join(r["summary"]) + "\n\nPoori list PDF / tasveer mein.")
+    out.text("Bad debts and recovery (%s)" % r["day"], "\n".join(r["summary"]) + "\n\nThe full list is in the PDF / pictures.")
     stamp = r["day"]
     out.doc("Bad debts %s.pdf" % stamp, AI.doc_put(db, u, "baddebts.pdf", r["pdf"]))
     for i, png in enumerate(r["pngs"], 1):

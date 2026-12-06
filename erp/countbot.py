@@ -131,7 +131,7 @@ def part_text(db, rv):
         L.append("- Cannot be adjusted yet because a bill / approval is still pending: %d" % wait)
     top = _top(lines)
     if top:
-        L += ["", "Sab se bade farq:"] + ["%d. %s" % (i, _line_txt(l)) for i, l in enumerate(top, 1)]
+        L += ["", "Biggest differences:"] + ["%d. %s" % (i, _line_txt(l)) for i, l in enumerate(top, 1)]
     L += ["", "This is only a daily record: it will not be posted. Once the stock matches again and again we will save it (Stock > Count check > %s)." % rv["number"]]
     return "\n".join(L)
 
@@ -277,7 +277,7 @@ def plain_text(db, u, rest=""):
     L = []
     for x in st["lists"]:
         L.append("%s (%s, %s): %d / %d counted, %d left%s" % (x["list"], {"verify": "stock confirm", "daily": "daily"}.get(x["kind"], x["kind"]),
-                                                          {"open": "chal rahi", "submitted": "checking ke liye", "posted": "posted"}.get(x["status"], x["status"]),
+                                                          {"open": "running", "submitted": "for checking", "posted": "posted"}.get(x["status"], x["status"]),
                                                           x["counted"], x["items"], x["left"], (", aakhri %s" % x["last_count"][11:16]) if x["last_count"] else ""))
         if "with_difference" in x and x["with_difference"]:
             L.append("  difference in %d items: less Rs %s, more Rs %s" % (x["with_difference"], "{:,}".format(x["short_rs"]), "{:,}".format(x["extra_rs"])))
@@ -299,7 +299,7 @@ TOOL = ("stock_count", t_stock_count,
         "The store's stock count (count lists): which list is running, how many items are counted and how many left, the last count, difference from the books "
         "(how many items, less / more in rupees, the biggest differences), lists that came in for checking. 'count', 'stock count', 'how far has the store keeper got', "
         "'confirm list', 'difference of CS-000020' = this. A list number can be given.",
-        {"number": {"type": "string", "description": "list ka number, jaise CS-000020 ya 20 (khali = sab chalti / haal ki lists)"}}, [])
+        {"number": {"type": "string", "description": "list number, e.g. CS-000020 or 20 (empty = all running / recent lists)"}}, [])
 
 
 def install(g, ab):

@@ -236,7 +236,7 @@
     try {
       if (RET.indexOf(W.DT) >= 0 && $('dg') && !$('dvn')) {
         var lab = $('dg').closest('label');
-        if (lab) lab.insertAdjacentHTML('afterend', '<label>Vehicle number<input id="dvn" style="width:130px" autocomplete="off" placeholder="e.g. KHI-1234"></label>');
+        if (lab) lab.insertAdjacentHTML('afterend', '<label>Vehicle number<input id="dvn" style="width:130px" autocomplete="off" placeholder="e.g. ABC-1234"></label>');
       }
     } catch (x) {}
     return r;

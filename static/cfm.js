@@ -1056,7 +1056,7 @@ async function scrAging(kind) {
   setTitle(KINDS[kind][0], true);
   var m = main();
   m.innerHTML = '<div class="cf-filter or"><label>Head<select id="ag_f1">' + Object.keys(KINDS).map(function (k) { return '<option value="' + k + '">' + esc(KINDS[k][1]) + ' (' + esc(KINDS[k][0]) + ')</option>'; }).join('') + '</select></label>' +
-    '<label>Group<select id="ag_f4"><option value="">All groups (alag alag hisse)</option></select></label>' +
+    '<label>Group<select id="ag_f4"><option value="">All groups (each part)</option></select></label>' +
     '<label class="nw">Till Date<input type="date" id="ag_f2" value="' + S.to + '"></label><label class="chk"><input type="checkbox" id="ag_f3"' + (S.over ? ' checked' : '') + '> Overdue only</label>' +
     '<button class="cf-btn y" id="ag_go" type="button">' + ic('refresh') + ' Generate</button><span class="cf-sp"></span>' +
     '<span style="display:flex;gap:6px;flex-wrap:wrap"><button class="cf-btn sm y" data-x="excel" type="button">' + ic('file', 13) + ' Excel</button><button class="cf-btn sm p" data-x="print" type="button">' + ic('eye', 13) + ' Show / Print</button><button class="cf-btn sm r" data-x="pdf" type="button">' + ic('file', 13) + ' PDF</button></span></div>' +
@@ -1100,7 +1100,7 @@ async function scrAging(kind) {
     // v15t: the groups (heads) in the select, a summary of every group, then each group as its own section and each party in its own box
     var sel = $('ag_f4');
     if (sel) {
-      sel.innerHTML = '<option value="">All groups (alag alag hisse)</option>' + (d.heads || []).map(function (h) {
+      sel.innerHTML = '<option value="">All groups (each part)</option>' + (d.heads || []).map(function (h) {
         return '<option value="' + h.id + '">' + esc(h.name) + ' - ' + h.parties + ' parties - Rs ' + num(h.balance) + '</option>'; }).join('');
       sel.value = String(S.head || '');
     }

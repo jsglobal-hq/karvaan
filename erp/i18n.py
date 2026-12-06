@@ -59,6 +59,45 @@ def locale(db):
             "languages": ["en"] + languages()}
 
 
+_RS = re.compile(r"\bRs\.?(?![A-Za-z])( ?)(-?)(\d)?")
+_DMY = re.compile(r"\b(\d{2})-(\d{2})-(\d{4})\b")
+
+
+def localize(db, s):
+    """The server-side twin of region() in static/i18n.js, for what leaves the screens (WhatsApp, Telegram, phone
+    notifications, the bot's PDFs): 'Rs 1,200' becomes '$1,200' and '06-12-2026' the date format of Settings > Region."""
+    if not s or not isinstance(s, str):
+        return s
+    cur = (setting(db, "currency", "Rs") or "Rs").strip()[:6]
+    df = setting(db, "date_format", "DD-MM-YYYY")
+    if cur != "Rs" and "Rs" in s:
+        def money(m):
+            sp, neg, d = m.group(1), m.group(2), m.group(3)
+            if not d:
+                return cur + sp + neg
+            return neg + cur + (" " if cur[:1].isalpha() else "") + d
+        s = _RS.sub(money, s)
+    if df in DATE_FORMATS and df != "DD-MM-YYYY":
+        s = _DMY.sub(lambda m: df.replace("DD", m.group(1)).replace("MM", m.group(2)).replace("YYYY", m.group(3)), s)
+    return s
+
+
+PDF_CODES = {"€": "EUR", "₹": "INR", "৳": "BDT", "₺": "TRY", "₦": "NGN", "₱": "PHP"}     # the PDF fonts are Latin-1
+
+
+def loc(s):
+    """localize() with the ERP's own database, for the PDF writers (which are not given one)."""
+    db = _G.get("DB")
+    try:
+        s = localize(db, s) if db is not None else s
+        for k, v in PDF_CODES.items():
+            if k in s:
+                s = s.replace(k, v + " ")
+        return s
+    except Exception:
+        return s
+
+
 def api_locale(ctx):
     return locale(_G["DB"])
 

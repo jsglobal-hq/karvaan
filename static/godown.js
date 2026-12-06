@@ -258,7 +258,7 @@
       '<div class="gd-t o" data-k="purchase"><b>Goods in (Purchase)</b><span>Goods came from a vendor / mill</span></div>' +
       '<div class="gd-t rt" data-k="return"><b>Goods back (Return)</b><span>A customer returned goods</span></div>' +
       '<div class="gd-t vr" data-k="vreturn"><b>Goods returned (to mill / vendor)</b><span>Old / damaged goods sent back to the mill or vendor</span></div></div>';
-    h += '<div class="card"><h3 style="margin-top:0">Pichle 3 din ki slips</h3>' + (er ? '<div class="msg e">' + esc(er) + '</div>' : rs.length ? rs.map(card).join('') : '<p class="muted">No slip yet.</p>') + '</div>';
+    h += '<div class="card"><h3 style="margin-top:0">Slips of the last 3 days</h3>' + (er ? '<div class="msg e">' + esc(er) + '</div>' : rs.length ? rs.map(card).join('') : '<p class="muted">No slip yet.</p>') + '</div>';
     m.innerHTML = h;
     m.querySelectorAll('[data-dk]').forEach(function (b) { b.onclick = function () { W.go('godown', b.getAttribute('data-dk')); }; });
     m.querySelectorAll('[data-dx]').forEach(function (b) { b.onclick = function () { if (confirm('Remove this unfinished entry? It cannot be brought back.')) { ddrop(b.getAttribute('data-dx')); home(); } }; });

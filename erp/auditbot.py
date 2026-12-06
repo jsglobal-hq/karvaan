@@ -55,15 +55,15 @@ WINDOW = 23.5 * 3600                                               # WhatsApp: f
 
 # touchy actions from the activity log (table audit) that the owner hears about at once
 WATCH = {
-    "invoice.void": "Bill void (delete) kiya", "journal.void": "Voucher void (delete) kiya", "pos.delete": "Counter bill delete kiya",
-    "invoice.edit": "Posted bill edit kiya", "journal.edit": "Posted voucher edit kiya", "approval.edit": "Edited an entry waiting for approval",
-    "loss_ok": "Cost se neeche (loss) sale rate set kiya", "stock.adjust": "Stock adjustment kiya", "user.create": "Made a new user",
-    "user.role": "User ke rights badle", "user.delete": "User delete kiya", "user.active": "User band / chalu kiya",
-    "settings.backdate": "Back date ki setting badli", "security.unlock": "Security unlock ki", "books.clear": "Books clear kiye",
-    "item.merge": "Items merge kiye", "party.merge": "Parties merge kiye", "pos.recost": "Counter bill ki cost badli",
-    "item.costfix": "Item ki cost badli", "account.edit": "Account badla", "password.code": "Gave a password reset code",
-    "trip.void": "Mill trip void kiya", "trip.reopen": "Reopened a mill trip", "gslip.cancel": "Godown slip cancel ki",
-    "order.cancel": "Order cancel kiya", "pos.cash.fix_day": "Counter day fixed", "journal.move": "Moved a voucher to another account",
+    "invoice.void": "Voided (deleted) a bill", "journal.void": "Voided (deleted) a voucher", "pos.delete": "Deleted a counter bill",
+    "invoice.edit": "Edited a posted bill", "journal.edit": "Edited a posted voucher", "approval.edit": "Edited an entry waiting for approval",
+    "loss_ok": "Set a sale rate below cost (loss)", "stock.adjust": "Made a stock adjustment", "user.create": "Made a new user",
+    "user.role": "Changed a user's rights", "user.delete": "Deleted a user", "user.active": "Turned a user off / on",
+    "settings.backdate": "Changed the back-date setting", "security.unlock": "Unlocked security", "books.clear": "Cleared the books",
+    "item.merge": "Merged items", "party.merge": "Merged parties", "pos.recost": "Changed the cost of a counter bill",
+    "item.costfix": "Changed an item's cost", "account.edit": "Changed an account", "password.code": "Gave a password reset code",
+    "trip.void": "Voided a mill trip", "trip.reopen": "Reopened a mill trip", "gslip.cancel": "Cancelled a godown slip",
+    "order.cancel": "Cancelled an order", "pos.cash.fix_day": "Counter day fixed", "journal.move": "Moved a voucher to another account",
 }
 
 
@@ -432,8 +432,14 @@ def deliveries(db, c, limit=25):
         sys.stderr.write("v18c bot: ai requests failed: %r\n" % (e,))
     rows = db.execute("SELECT * FROM abot_out WHERE state='new' AND next_at<=? AND channel IN ('push','wa','wa_tpl','tg','tg_api','wa_doc','tg_doc') "
                       "ORDER BY oid LIMIT ?", (now, limit)).fetchall()
+    try:
+        from .i18n import localize as _loc                         # currency and date format of Settings > Region
+    except Exception:
+        _loc = lambda db, x: x
     for r in rows:
         d = None
+        r = dict(r)
+        r["title"], r["body"] = _loc(db, r.get("title")), _loc(db, r.get("body"))
         try:
             if r["channel"] == "push":
                 if key is None:
@@ -728,7 +734,7 @@ def j_watch(db, c):
         for f in bad:
             lines.append("%d wrong passwords: user '%s' (in 15 minutes)" % (f["n"], f["username"]))
         if lines:
-            send(db, u["username"], "Dhyan dein: %d hassas kaam" % (len(mine) + len(bad)), "\n".join(lines), kind="alert", go="audit", c=c)
+            send(db, u["username"], "Attention: %d sensitive items" % (len(mine) + len(bad)), "\n".join(lines), kind="alert", go="audit", c=c)
 
 
 def findings(db, day):
@@ -824,7 +830,7 @@ def j_down(db, c):
     if gap > lim and not since:
         kv_set(db, "down_since", seen_at)
         at = dt.datetime.fromtimestamp(seen_at).strftime("%H:%M")
-        send_many(db, report_to(db, c), "Shop server se rabta toot gaya",
+        send_many(db, report_to(db, c), "Lost contact with the shop server",
                   "Last contact at %s (%d minutes ago).\nCheck the shop PC, power or internet. The shop's entries are not coming online, "
                   "and the Door Check alerts may also stop." % (at, gap // 60), kind="alert", prio="urgent", c=c)
     elif gap <= lim and since:
@@ -865,7 +871,7 @@ def j_hourly(db, c):
     L = activity_lines(D)
     if D.get("by"):
         L.append("")
-        L.append("Kis ne kitni entry: " + ", ".join("%s %d" % (u, n) for u, n in sorted(D["by"].items(), key=lambda x: -x[1])))
+        L.append("Entries by user: " + ", ".join("%s %d" % (u, n) for u, n in sorted(D["by"].items(), key=lambda x: -x[1])))
     if dg:
         L.append("")
         L.append("Choti ghaltiyan / shak (%d):" % len(dg))
@@ -878,7 +884,7 @@ def j_hourly(db, c):
         sl, last = AI.new_slip_lines(db, int(kv(db, "slip_seen", "0") or 0))
         if sl:
             L.append("")
-            L.append("Godown / store ki entries (%d):" % len(sl))
+            L.append("Warehouse / store entries (%d):" % len(sl))
             L += sl[:25]
             if len(sl) > 25:
                 L.append("... and %d more" % (len(sl) - 25))
@@ -966,7 +972,7 @@ def recovery_text(db, u, day="aaj"):
         for i, x in enumerate(due[:10], 1):
             L.insert(i, "%d. %s - %s late (%d din)%s" % (i, x["name"], money_r(x.get("late")), x.get("days") or 0, (", " + x["phone"]) if x.get("phone") else ""))
         return ("Recovery: today's list was not made", "\n".join(L) + "\n\nIn the app: Recovery > Today's list, choose the parties.")
-    t = "Aaj ki recovery: %d party, %s" % (len(rows), money_r(P.get("total")))
+    t = "Today's collections: %d parties, %s" % (len(rows), money_r(P.get("total")))
     if P.get("done_count"):
         t += " (%d done)" % P["done_count"]
     return (t, "\n".join(L) + "\n\nOnce contacted, press 'Contacted' in the app.")
@@ -996,7 +1002,7 @@ def owner_brief(db, u, c, day):
         items = [it for it in MW.compute(db, u) if not it["soft"]]
         if items:
             L.append("")
-            L.append("Pending kaam:")
+            L.append("Pending work:")
             L += ["- %s: %d" % (it["label"], it["n"]) for it in items[:10]]
     except Exception:
         pass
@@ -1013,7 +1019,7 @@ def owner_brief(db, u, c, day):
         L.append(rt[0])
     L.append("")
     L.append("Shop server: " + shop_state(db))
-    send(db, u["username"], "Subah bakhair! %s ki shuruat" % dt.date.fromisoformat(day).strftime("%d-%m-%Y"), "\n".join(L), kind="morning", go="dash", c=c)
+    send(db, u["username"], "Good morning! Start of %s" % dt.date.fromisoformat(day).strftime("%d-%m-%Y"), "\n".join(L), kind="morning", go="dash", c=c)
 
 
 def shop_state(db):
@@ -1076,7 +1082,7 @@ def night_text(db, u, day):
                 s += ", SHORT %s" % money_r(-so)
             elif so > 0:
                 s += ", more %s" % money_r(so)
-            s += ", " + ("band" if r.get("status") == "Closed" else "NOT CLOSED" if r.get("status") == "Open" else "band kar ke phir bill bane")
+            s += ", " + ("closed" if r.get("status") == "Closed" else "NOT CLOSED" if r.get("status") == "Open" else "close it, then bills can be made")
             if r.get("deleted_n"):
                 s += ", %d bill delete" % r["deleted_n"]
             L.append(s)
@@ -1173,13 +1179,13 @@ def tick(db, force=False):
 
 
 # ---------------------------------------------------------------- asking the bot ("aaj", "kaam", "recovery", "stock dalda" ...)
-HELP = [("aaj", "today's summary so far", "reports"), ("cash", "cash, bank and counters", "reports"), ("audit", "aaj ki ghaltiyan / shak", "audit"),
+HELP = [("today", "today's summary so far", "reports"), ("cash", "cash, bank and counters", "reports"), ("audit", "today's mistakes / doubts", "audit"),
         ("counter", "counter staff: sale, short, closed or not", "reports"), ("approval", "entries waiting for approval", "approve"),
-        ("kaam", "mera pending kaam", ""), ("recovery", "aaj ki recovery list", "recover"), ("stock <naam>", "item ka stock aur rate", "view"),
-        ("party <naam>", "party balance", "recover"), ("kal", "yesterday's full summary", "reports"),
-        ("ledger <naam>", "a party's full ledger, with PDF (just the name is enough)", "recover"),
+        ("work", "my pending work", ""), ("recovery", "today's collection list", "recover"), ("stock <name>", "stock and rate of an item", "view"),
+        ("party <name>", "party balance", "recover"), ("yesterday", "yesterday's full summary", "reports"),
+        ("ledger <name>", "a party's full ledger, with PDF (just the name is enough)", "recover"),
         ("pending", "which slips have no bill yet, and since when", "reports"), ("store", "the store keeper's entries today", "reports"),
-        ("bill <number>", "kisi bill / slip ki tafseel", "view")]
+        ("bill <number>", "detail of a bill / slip", "view")]
 
 
 def help_text(u):
@@ -1220,7 +1226,7 @@ def answer(db, u, text):
         _need(u, "audit")
         fs = findings(db, day)
         if not fs:
-            return ("Aaj ka audit", "No mistake or doubt found today.", "smartaudit", "")
+            return ("Today's audit", "No mistake or doubt found today.", "smartaudit", "")
         fs.sort(key=lambda f: {"high": 0, "medium": 1}.get(f.get("level"), 2))
         ev = [f for f in fs if f.get("check") not in QUIET_CHECKS and f.get("level") in ("high", "medium")]
         L = ["%s %s: %s%s" % ("[!]" if f.get("level") == "high" else "-", f.get("check"), _short(f.get("detail"), 170), (" (%s)" % f["by"]) if f.get("by") else "")
@@ -1235,8 +1241,8 @@ def answer(db, u, text):
             L.append("No new mistake or doubt (in bills or entries) found today.")
         if cnt:
             L.append("")
-            L.append("Baqi (ginti): " + ", ".join("%s %d" % (k, n) for k, n in sorted(cnt.items(), key=lambda x: -x[1])))
-        return ("Aaj ka audit: %d" % len(fs), "\n".join(L), "smartaudit", "")
+            L.append("Others (count): " + ", ".join("%s %d" % (k, n) for k, n in sorted(cnt.items(), key=lambda x: -x[1])))
+        return ("Today's audit: %d" % len(fs), "\n".join(L), "smartaudit", "")
     if w in ("counter", "counters", "pos"):
         if not (can(u, "reports") or can(u, "pos")):
             _need(u, "reports")
@@ -1250,7 +1256,7 @@ def answer(db, u, text):
             so = r.get("short_over") or 0
             L.append("- %s: %s (%d bill), counter pe %s, %s%s" % (r["user"], money_r(r["sales"]), r["bills"], money_r(r.get("still_at_counter")),
                                                               r.get("status"), (", short %s" % money_r(-so)) if so < 0 else (", more %s" % money_r(so)) if so > 0 else ""))
-        return ("Counter aaj", "\n".join(L), "possum", "")
+        return ("Registers today", "\n".join(L), "possum", "")
     if w in ("approval", "approvals", "pending", "approve"):
         _need(u, "approve")
         ps = db.execute("SELECT * FROM pending WHERE status='pending' ORDER BY id DESC LIMIT 25").fetchall()
@@ -1263,8 +1269,8 @@ def answer(db, u, text):
         from . import mywork as MW
         items = [it for it in MW.compute(db, u) if not it["soft"]]
         if not items:
-            return ("Mera kaam", "You have no pending work right now.", "mywork", "")
-        return ("Mera kaam (%d)" % sum(it["n"] for it in items), "\n".join("- %s: %d" % (it["label"], it["n"]) for it in items[:15]), "mywork", "")
+            return ("My work", "You have no pending work right now.", "mywork", "")
+        return ("My work (%d)" % sum(it["n"] for it in items), "\n".join("- %s: %d" % (it["label"], it["n"]) for it in items[:15]), "mywork", "")
     if w in ("recovery", "vasooli", "wasooli", "list"):
         if not (can(u, "recover") or can(u, "reports")):
             _need(u, "recover")

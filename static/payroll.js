@@ -268,7 +268,7 @@
     var h = '<h2>Daily wages (labour)</h2><div class="card"><p class="muted" style="margin-top:0">Labourers paid in cash the same day: by the day (dihari) or by the bag / carton. ' +
       'Type the name (a new name is added to the list by itself), choose the work, type days or bags. The rate comes from <a class="l" onclick="go(\'wagesetup\')">Labourers and work rates</a> and can be changed here.</p>' +
       '<div class="row"><label>Date<input type="date" id="wgd" value="' + esc(WG.date || today()) + '"></label><label>Paid from<select id="wgf">' + opts(CONF.cash_accounts, WG.acc || '1100', 'code', 'name') + '</select></label>' +
-      '<label style="flex:1;min-width:220px">Note (optional)<input id="wgn" value="' + esc(WG.note || '') + '" placeholder="e.g. unloading AFTAB TRADERS truck"></label></div>' +
+      '<label style="flex:1;min-width:220px">Note (optional)<input id="wgn" value="' + esc(WG.note || '') + '" placeholder="e.g. unloading a supplier truck"></label></div>' +
       '<datalist id="wgll">' + CONF.labourers.filter(function (l) { return l.active; }).map(function (l) { return '<option value="' + esc(l.name) + '">'; }).join('') + '</datalist>' +
       '<div style="overflow-x:auto"><table class="pay-w"><tr><th>#</th><th>Labourer</th><th>Work</th><th class="r">Days / bags</th><th class="r">Rate (Rs)</th><th class="r">Amount</th><th>Note</th><th></th></tr>';
     WG.rows.forEach(function (r, i) {

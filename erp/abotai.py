@@ -124,10 +124,10 @@ def _age(since, now=None):
         return ""
     m = max(0, int((now - since) / 60))
     if m < 60:
-        return "%d minute" % m
+        return "%d min" % m
     if m < 48 * 60:
-        return "%d ghante" % (m // 60)
-    return "%d din" % (m // 1440)
+        return "%d h" % (m // 60)
+    return "%d days" % (m // 1440)
 
 
 def _hours(since):
@@ -354,7 +354,7 @@ class Out:
 
 def _choices(kind, rows, label):
     return {"ambiguous": True, "kind": kind, "choices": [{"n": i + 1, "name": label(r)} for i, r in enumerate(rows)],
-            "note": "Kai milte julte naam hain: user se poochein kaun sa (number ke saath list dein)."}
+            "note": "Several similar names: ask the user which one (give a numbered list)."}
 
 
 def _not_found(kind, q):
@@ -456,7 +456,7 @@ def t_party_ledger(db, u, out, party, date_from=None, date_to=None, items=True, 
     its = _bill_items(db, {r["jid"] for r in rows if r["vtype"] in ("SI", "PI", "SR", "PR")}) if items else {}
     close = rows[-1]["bal"] if rows else op
     td, tc = sum(r["dr"] for r in rows), sum(r["cr"] for r in rows)
-    period = "%s se %s tak" % (_dmy(frm) if frm else "shuru", _dmy(to or _today()))
+    period = "%s to %s" % (_dmy(frm) if frm else "start", _dmy(to or _today()))
     late = ""
     if kind == "party" and pk == "customer":
         try:
@@ -593,7 +593,7 @@ def t_item_movements(db, u, out, item, date_from=None, date_to=None):
         bal += r["qty"]
         L.append("%s %s %s %s%s = %s" % (_dmy(r["mdate"])[:5], "+" if r["qty"] > 0 else "-", _q(abs(r["qty"])), r["number"] or r["doc_type"] or "",
                                        (" " + _short(r["pname"], 22)) if r["pname"] else "", _q(bal)))
-    out.text("Stock ki aamad-o-raft: %s" % _ilabel(it), "%s se %s\nOpening: %s\n%s\nClosing: %s %s" % (_dmy(frm), _dmy(to), _q(op), "\n".join(L[-60:]), _q(bal), it["unit"] or ""))
+    out.text("Stock in and out: %s" % _ilabel(it), "%s to %s\nOpening: %s\n%s\nClosing: %s %s" % (_dmy(frm), _dmy(to), _q(op), "\n".join(L[-60:]), _q(bal), it["unit"] or ""))
     return {"item": _ilabel(it), "opening": qn(op), "closing": qn(bal), "moves": len(rows), "note": "The bot is sending the list itself."}
 
 
@@ -678,7 +678,7 @@ def user_report_text(db, u_row, frm, to, money=True):
     if w:
         L.append("*Waiting for approval: %d*" % len(w))
         for x in w:
-            L.append("- %s %s%s, %s se" % (x["number"], _short(x["label"], 40), (" " + _rs(x["amount"])) if (money and x["amount"]) else "", _age(x["created_at"])))
+            L.append("- %s %s%s, for %s" % (x["number"], _short(x["label"], 40), (" " + _rs(x["amount"])) if (money and x["amount"]) else "", _age(x["created_at"])))
     other = {k: n for k, n in R["acts"].items() if k.split(".")[0] in ("item", "party", "count", "label", "stock", "gatepass", "barcode")}
     if other:
         L.append("Work pending: " + ", ".join("%s %d" % (k, n) for k, n in sorted(other.items(), key=lambda x: -x[1])[:8]))
@@ -699,7 +699,7 @@ def t_user_activity(db, u, out, user="", date_from=None, date_to=None):
         _need(u, "reports")
     L, R = user_report_text(db, us, frm, to, money=AB.can(u, "reports"))
     head = "%s (%s) - %s" % (us["full_name"] or us["username"], us["username"], _dmy(frm) if frm == to else "%s se %s" % (_dmy(frm), _dmy(to)))
-    out.text("Kaam: " + head, "\n".join(L) if L else "Is waqt mein koi entry nahi.")
+    out.text("Work: " + head, "\n".join(L) if L else "No entries in this time.")
     return {"user": us["username"], "slips": len(R["slips"]), "bills": len(R["bills"]), "vouchers": len(R["vouchers"]),
             "waiting_approval": len([x for x in R["waiting"] if x["status"] == "pending"]),
             "slips_not_billed": len([s for s in R["slips"] if s["status"] == "open"]), "note": "The bot is sending the report itself."}
@@ -737,19 +737,19 @@ def pending_text(db, money=True, short=False):
         L.append("*Godown slips without a bill: %d* (oldest since %s)" % (len(P["slips"]), _age(old["created_at"])))
         if not short:
             for s in P["slips"][:30]:
-                L.append("- %s %s: %s (%s) - %s se, %s" % (s["number"], SLIP_KIND.get(s["kind"], s["kind"]), _short(s["pname"] or "", 26),
+                L.append("- %s %s: %s (%s) - for %s, %s" % (s["number"], SLIP_KIND.get(s["kind"], s["kind"]), _short(s["pname"] or "", 26),
                                                          _short(_slip_lines(db, s["id"]), 60), _age(s["created_at"]), s["created_by"]))
     if P["approvals"]:
         L.append("*Waiting for approval: %d* (oldest since %s)" % (len(P["approvals"]), _age(P["approvals"][0]["created_at"])))
         if not short:
             for x in P["approvals"][:30]:
-                L.append("- %s %s%s - %s, %s se" % (x["number"], _short(x["label"], 40), (" " + _rs(x["amount"])) if (money and x["amount"]) else "",
+                L.append("- %s %s%s - %s, for %s" % (x["number"], _short(x["label"], 40), (" " + _rs(x["amount"])) if (money and x["amount"]) else "",
                                                    x["created_by"], _age(x["created_at"])))
     if P["recv"]:
         L.append("*Receive (GRN) bill not made: %d*" % len(P["recv"]))
         if not short:
             for r in P["recv"][:15]:
-                L.append("- %s %s, %s se" % (r["number"], _short(r["pname"] or "", 28), _age(r["created_at"] or r["rdate"])))
+                L.append("- %s %s, for %s" % (r["number"], _short(r["pname"] or "", 28), _age(r["created_at"] or r["rdate"])))
     if P["trips"]:
         L.append("*Mill trip draft: %d*" % len(P["trips"]))
         if not short:
@@ -764,7 +764,7 @@ def pending_text(db, money=True, short=False):
 def t_pending_work(db, u, out):
     _need(u, "reports", "approve", "post")
     L, P = pending_text(db, money=AB.can(u, "reports"))
-    out.text("Pending kaam (%s)" % dt.datetime.now().strftime("%d-%m %H:%M"), "\n".join(L) if L else "Koi slip ya bill pending nahi.")
+    out.text("Pending work (%s)" % dt.datetime.now().strftime("%d-%m %H:%M"), "\n".join(L) if L else "No slip or bill is pending.")
     return {"slips_open": len(P["slips"]), "approvals_waiting": len(P["approvals"]), "trip_drafts": len(P["trips"]), "receive_open": len(P["recv"]),
             "oldest_slip_age": _age(P["slips"][0]["created_at"]) if P["slips"] else "", "note": "The bot is sending the list itself."}
 
@@ -991,7 +991,7 @@ def t_receivables(db, u, out, kind="customer", only_late=False, limit=40, pdf=Tr
             sys.stderr.write("v18g recovery phone list failed: %r\n" % (e,))
             r = None
         if r:
-            out.text(title, "\n".join(r["summary"]) + "\n\nPoori list PDF / tasveer mein.")
+            out.text(title, "\n".join(r["summary"]) + "\n\nThe full list is in the PDF / pictures.")
             out.doc("%s %s.pdf" % (r["base"], r["day"]), doc_put(db, u, "recovery.pdf", r["pdf"]))
             for i, png in enumerate(r["pngs"], 1):
                 out.doc("%s %s page %d.png" % (r["base"], r["day"], i), doc_put(db, u, "recovery.png", png))
@@ -1114,7 +1114,7 @@ def t_my_work(db, u, out):
     return {"work": [{"what": it["label"], "count": it["n"]} for it in MW.compute(db, u) if not it["soft"]][:20]}
 
 
-SCHEMA = ("ONLY for this sql_query tool's raw rows: money columns are in PAISA (divide by 100), quantities x1000 (divide by 1000); every other tool already gives Rupees. Tables (SQLite). Live journals only: journal.voided=0 AND journal.reversal_of IS NULL. "
+SCHEMA = ("ONLY for this sql_query tool's raw rows: money columns are in PAISA (divide by 100), quantities x1000 (divide by 1000); every other tool already gives whole currency units. Tables (SQLite). Live journals only: journal.voided=0 AND journal.reversal_of IS NULL. "
           "account(id,code,name,type,parent_id,is_group,party_id); party(id,name,kind[customer|supplier|transporter],phone,city,credit_days,account_id,active); "
           "item(id,name,brand,unit,weight_kg,sale_price,wholesale_price,category,active); journal(id,vno,vdate,vtype[SI,PI,SR,PR,RV,PV,JV,TRP,FRT,OB,VOID],narration,"
           "ref_type,ref_id,voided,reversal_of,created_by,created_at,approved_by); journal_line(id,journal_id,account_id,debit,credit,due_date,memo); "
@@ -1161,16 +1161,16 @@ TOOLS = [
       "date_from": {"type": "string", "description": "YYYY-MM-DD, khali = shuru se"}, "date_to": {"type": "string", "description": "YYYY-MM-DD, khali = aaj"},
       "items": {"type": "boolean", "description": "bills ke items saath (default true)"}, "pdf": {"type": "boolean", "description": "PDF bhi (default true)"}}, ["party"]),
     ("party_info", t_party_info, "Short party summary: balance, overdue, last payment, phone, credit days.", {"party": {"type": "string"}}, ["party"]),
-    ("item_stock", t_item_stock, "Item ka stock (bori / kg), aakhri purchase rate, average cost. Naam adhoora ya ghalat spelling bhi chalega.",
+    ("item_stock", t_item_stock, "Stock of an item (bags / kg), last purchase rate, average cost. A partial or misspelt name works too.",
      {"item": {"type": "string"}}, ["item"]),
     ("item_movements", t_item_movements, "Where an item's stock came from and went, and when (with bill number and party).",
      {"item": {"type": "string"}, "date_from": {"type": "string"}, "date_to": {"type": "string"}}, ["item"]),
-    ("user_activity", t_user_activity, "Kisi user (jaise store wala, counter wala, accountant) ne kya entries ki: godown slips (sale / purchase / return), bills, "
+    ("user_activity", t_user_activity, "What entries a user (e.g. the store keeper, the cashier, the accountant) made: warehouse slips (sale / purchase / return), bills, "
      "vouchers, entries waiting for approval, whether bills were made and how long they are pending. Empty user = the one asking.",
      {"user": {"type": "string", "description": "username ya naam, jaise store, counter1"}, "date_from": {"type": "string"}, "date_to": {"type": "string"}}, []),
     ("pending_work", t_pending_work, "What is pending and since when: godown slips without a bill (no rate entered yet), entries waiting for approval, "
-     "receive (GRN), mill trip drafts; slip se bill banne ka average waqt.", {}, []),
-    ("bill_detail", t_bill_detail, "Kisi bill / voucher / godown slip / trip ka number de kar poori tafseel (number adhoora bhi chalega, jaise 1234 ya SS-45).",
+     "receiving (GRN), mill trip drafts; the average time from slip to bill.", {}, []),
+    ("bill_detail", t_bill_detail, "Full detail of a bill / voucher / warehouse slip / trip by its number (a partial number works too, e.g. 1234 or SS-45).",
      {"number": {"type": "string"}}, ["number"]),
     ("sales_report", t_sales_report, "Sale or purchase report for a period: by item / party / day / user, with profit (for the owner).",
      {"date_from": {"type": "string"}, "date_to": {"type": "string"}, "kind": {"type": "string", "enum": ["sale", "purchase"]},
@@ -1187,9 +1187,9 @@ TOOLS = [
      {"kind": {"type": "string", "enum": ["customer", "vendor"]}, "only_late": {"type": "boolean"}, "limit": {"type": "integer"}}, []),
     ("collections", t_collections, "Collections: how much recovery (payment) came from customers on a day / in a time, party wise, cash or bank. 'how much recovery yesterday', "
      "'how much payment came today' = this.", {"date_from": {"type": "string"}, "date_to": {"type": "string"}}, []),
-    ("audit_findings", t_audit, "Smart audit ki ghaltiyan / shak kisi din ki.", {"date": {"type": "string"}}, []),
+    ("audit_findings", t_audit, "Smart audit mistakes / doubts of a day.", {"date": {"type": "string"}}, []),
     ("counter_report", t_counter, "Counter (POS) sale, short / over, closed or not.", {"date": {"type": "string"}}, []),
-    ("my_work", t_my_work, "Is user ka apna pending kaam (My work).", {}, []),
+    ("my_work", t_my_work, "This user's own pending work (My work).", {}, []),
     ("sql_query", t_sql, "Owner / admin only: any other question with no tool above, one SELECT query on the ERP database. " + SCHEMA,
      {"sql": {"type": "string"}}, ["sql"]),
 ]
@@ -1223,7 +1223,7 @@ def run_tool(db, u, name, args, out):
         sys.stderr.write("v18c bot tool %s failed: %r\n" % (name, e))
         res = {"error": "this part has not run yet"}
     if isinstance(res, dict) and name != "sql_query":
-        res = dict(res, amounts="Rupees (already in Rupees: do not divide or multiply by 100)")
+        res = dict(res, amounts="currency units (already in currency units: do not divide or multiply by 100)")
     s = json.dumps(res, ensure_ascii=False, default=str)
     if len(s) > 9000:
         s = s[:9000] + "...(baqi kaat diya)"
@@ -1238,7 +1238,7 @@ def system_prompt(db, u):
             "Today is %s, time %s. Asked by: %s (%s), rights: %s.\n"
             "Rules:\n"
             "- Always answer in the same language the user writes in; short, clear, WhatsApp style (*bold*). No long introduction.\n"
-            "- Amounts from tools (except sql_query) are already in Rupees: write the number exactly as it is, never divide by 100, never add paisa (.xx).\n"
+            "- Amounts from tools (except sql_query) are already in the shop's currency (" + (setting(db, "currency", "Rs") or "Rs") + "): write the number exactly as it is with that currency, never divide by 100, never add cents (.xx).\n"
             "- Take every ERP number from the tools; never guess or make up a number. If the question is reversed, incomplete or misspelt, work out what is meant.\n"
             "- Only a party name = its ledger (party_ledger). Only an item name = stock (item_stock). The name of a user / staff member or 'store keeper' = "
             "user_activity (store keeper = username 'store'). 'pending', 'no rate yet', 'bills not made' = pending_work.\n"
@@ -1458,7 +1458,7 @@ def deliver(db, jid):
 def job_view(db, jid, username):
     j = db.execute("SELECT * FROM abot_ai WHERE oid=? AND username=?", (jid, username)).fetchone()
     if not j:
-        raise ErpError("Nahi mila")
+        raise ErpError("Not found")
     if j["state"] not in ("done", "fail") or (j["state"] == "fail" and not j["answer"]):
         return {"done": False}
     outs = json.loads(j["outs"] or "[]")
@@ -1523,19 +1523,19 @@ def _period(ws, low):
 
 def _help(u, asked=""):
     lead = ("Did not fully understand '%s'.\n\n" % _short(asked, 60)) if asked else ""
-    ex = ["- *naam* (jaise: naeemullah) = us party ka ledger + PDF",
+    ex = ["- *name* (e.g. corner market) = that party's ledger + PDF",
           "- *dues* / recovery / who owes how much = list of all parties (PDF + picture)",
           "- *late dues* = only the overdue ones",
           "- *payables* / vendors = whom we owe and how much (PDF + picture)",
           "- *bad debts* = old / new bad debts and parties that never paid (PDF + picture)",
           "- *labour* = bags in + out each day, labour paid, cost per bag",
-          "- *stock cheeni* = item ka stock (spelling ki fikar nahi)",
+          "- *stock sugar* = stock of an item (spelling does not matter)",
           "- *today's sale* / this month's purchase / profit",
           "- *pending* = which slips have no bill yet, and since when",
-          "- *store* = store wale ki entries",
+          "- *store* = the store keeper's entries",
           "- *cash* = cash, bank, counters",
-          "- *bill SI-S01691* = kisi bill ki tafseel"]
-    note = "\n\n(AI chalu hone ke baad bot har tarah ka sawal, ulta seedha, khud samjhega.)"
+          "- *bill SI-S01691* = detail of a bill"]
+    note = "\n\n(With AI on, the bot understands any kind of question by itself.)"
     return ("Did not understand" if asked else "Karvaan bot", lead + "Ask like this:\n" + "\n".join(ex) + note, "abot", "")
 
 
@@ -1646,7 +1646,7 @@ def _plain(db, u, text, out):
     # 7) a party's ledger / balance
     if W & W_LEDGER or ("balance" in W and nrest):
         if not nrest:
-            return ("Kis ka?", "Also write the party name, e.g.: ledger naeemullah", "abot", "")
+            return ("Whose?", "Also write the party name, e.g.: ledger corner market", "abot", "")
         if "balance" in W and not W & W_LEDGER:
             return AB.answer(db, u, "party " + rest)
         return _plain_tool(t_party_ledger(db, u, out, rest, *(x.isoformat() for x in (_period(ws, low) or ()))), "Ledger")
@@ -1655,7 +1655,7 @@ def _plain(db, u, text, out):
         if not nrest:
             return ("Kaun sa item?", "Also write the item name, e.g.: stock sugar", "abot", "")
         if not _item_hit(db, u, rest, 0.6):
-            return ("Nahi mila", "No item named '%s' was found. Please check the name." % rest, "abot", "")
+            return ("Not found", "No item named '%s' was found. Please check the name." % rest, "abot", "")
         return _plain_tool(t_item_stock(db, u, out, rest), "Stock")
     # 9) the short commands the bot always knew (aaj, kal, cash, audit, counter, kaam, ...)
     if len(ws) <= 3:
@@ -1676,7 +1676,7 @@ def _plain_tool(r, what):
     if r.get("ambiguous"):
         return ("Kaun sa?", "\n".join("%d) %s" % (c["n"], c["name"]) for c in r["choices"]) + "\n\nPoora naam likh kar dobara bhejein.", "abot", "")
     if r.get("not_found"):
-        return ("Nahi mila", "'%s' was not found. Please check the name." % r.get("asked"), "abot", "")
+        return ("Not found", "'%s' was not found. Please check the name." % r.get("asked"), "abot", "")
     if r.get("not_allowed"):
         return ("Not allowed", r["not_allowed"], "abot", "")
     return ("", "", "abot", "")
@@ -1710,6 +1710,14 @@ def _fit(s, w, size, bold=False):
     return s + "..."
 
 
+def _region(s):
+    try:
+        from .i18n import loc
+        return loc(s)
+    except Exception:
+        return s
+
+
 class Pdf:
     W, H = 595.28, 841.89
 
@@ -1722,7 +1730,7 @@ class Pdf:
         self.pages.append(self.cur)
 
     def text(self, x, y, s, size=9, bold=False, align="l", gray=0):
-        s = str(s or "")
+        s = _region(str(s or ""))
         w = _tw(s, size, bold)
         x = x - w if align == "r" else x - w / 2 if align == "c" else x
         self.cur.append("%s BT /%s %.1f Tf %.2f %.2f Td (%s) Tj ET%s" % ("%.2f g" % gray if gray else "", "F2" if bold else "F1", size, x, y, _pdf_s(s), " 0 g" if gray else ""))
@@ -1952,7 +1960,7 @@ def day_store_lines(db, day):
             x["open"] += r["n"]
     L = ["Godown slips aaj:"]
     for un, x in sorted(by.items(), key=lambda t: -t[1]["n"]):
-        L.append("- %s: %d (%s)%s" % (un, x["n"], ", ".join("%s %d" % kv for kv in x["kinds"].items()), (", %d ka bill baqi" % x["open"]) if x["open"] else ""))
+        L.append("- %s: %d (%s)%s" % (un, x["n"], ", ".join("%s %d" % kv for kv in x["kinds"].items()), (", %d not billed" % x["open"]) if x["open"] else ""))
     return L
 
 

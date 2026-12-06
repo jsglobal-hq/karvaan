@@ -24,8 +24,9 @@
 
 ## Next
 - [x] International business words (warehouse, delivery note, check, register) for English screens
-- [ ] Translate the longer screens (reports, purchase, stock, payroll) and get each language checked by native speakers
-- [ ] Currency and date format in the WhatsApp / Telegram bot messages and their PDFs
+- [x] Translate the longer screens (reports, purchase, stock, payroll)
+- [ ] Get each language checked by native speakers (good first issue)
+- [x] Currency and date format in the WhatsApp / Telegram bot messages and their PDFs
 - [ ] Tax (VAT / GST) on bills
 - [ ] Company logo on printed bills
 - [ ] Books start date from settings (today fixed in `erp/dash2.py` and `erp/abotbd.py`)

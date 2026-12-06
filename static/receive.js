@@ -86,7 +86,7 @@
     }
     h += '<div class="card"><h3 style="margin-top:0">Goods received (last 10 days)</h3>' + (rs.length ? rs.map(function (r) {
       return '<div class="rv-card" data-r="' + r.id + '"><div class="nm">' + esc(r.number) + ' &middot; ' + esc(r.party) + ' ' + statusChip(r) + '</div>' +
-        '<div class="sb">' + dmy(r.at) + ' &middot; ' + esc(r.by) + (r.po ? ' &middot; ' + esc(r.po) : '') + (r.vehicle ? ' &middot; Gaari ' + esc(r.vehicle) : '') + '</div>' +
+        '<div class="sb">' + dmy(r.at) + ' &middot; ' + esc(r.by) + (r.po ? ' &middot; ' + esc(r.po) : '') + (r.vehicle ? ' &middot; Vehicle ' + esc(r.vehicle) : '') + '</div>' +
         '<div class="sb">' + r.lines.map(function (l) { return esc(l.item) + ' ' + fq(l.qty) + ' ' + esc(l.unit) + (l.damaged ? ' (' + fq(l.damaged) + ' toota)' : ''); }).join('; ') + '</div>' +
         (mayBill && r.status === 'open' ? '<div class="row" style="margin-top:6px"><button type="button" data-bill="' + r.id + '">Make purchase bill</button></div>' : '') + '</div>';
     }).join('') : '<p class="muted">Nothing yet.</p>') + '</div>';
@@ -122,7 +122,7 @@
       '<div class="card">' + (F.po ? '<div><b>' + esc(F.po.party) + '</b> <span class="muted">' + esc(F.po.number) + '</span></div>' :
         '<label style="display:block">Vendor (who sent the goods)<input id="rvq" type="search" placeholder="Find the party (vendor or customer)" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:4px"><select id="rvp"></select></label>') +
       '<div class="row">' + (gs2.length > 1 ? '<label>Godown<select id="rvg">' + gs2.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label>' : '') +
-      '<label>Gaari number<input id="rvv" maxlength="40"></label><label>Driver<input id="rvd" maxlength="60"></label><label>Bilty<input id="rvb" maxlength="60"></label></div></div>' +
+      '<label>Vehicle number<input id="rvv" maxlength="40"></label><label>Driver<input id="rvd" maxlength="60"></label><label>Bilty<input id="rvb" maxlength="60"></label></div></div>' +
       '<div class="card"><h3 style="margin-top:0">Goods (write how much was unloaded)</h3>' +
       '<div class="row"><label style="flex:1">More items<input id="rvit" list="itemdl" autocomplete="off" placeholder="Type the name or scan the barcode, then Enter"></label></div><div id="rvitm"></div>' +
       '<div id="rvlines"></div><label style="display:block">Note<input id="rvn" maxlength="300" style="width:100%;box-sizing:border-box" placeholder="e.g. 2 bags were wet"></label>' +
@@ -196,7 +196,7 @@
         (l.pending == null ? '<a data-x="' + i + '" title="Hatayein">&times;</a>' : '') + '</div>' +
         (l.pending != null ? '<div class="muted" style="font-size:13px">Pending on the P.O.: <b>' + fq(l.pending) + ' ' + esc(it.unit) + '</b></div>' : '') +
         '<div class="rv-in"><label>Unloaded (' + esc(it.unit) + ')<input class="rv-q" data-i="' + i + '" inputmode="decimal" value="' + esc(l.qty) + '"></label>' +
-        '<label>Toota / kharab<input class="rv-dm" data-i="' + i + '" inputmode="decimal" value="' + esc(l.dmg) + '"></label><span class="rv-k" id="rvk' + i + '"></span></div></div>';
+        '<label>Broken / damaged<input class="rv-dm" data-i="' + i + '" inputmode="decimal" value="' + esc(l.dmg) + '"></label><span class="rv-k" id="rvk' + i + '"></span></div></div>';
     }).join('') + '<div class="row" style="margin:6px 0"><button type="button" class="sec2" id="rvmore">+ Add another item</button></div>' : '<p class="muted">Write the item name above.</p>';
     if ($('rvmore')) $('rvmore').onclick = function () { var it = $('rvit'); if (it) { it.value = ''; it.focus(); keepVisible(it); } };
     box.querySelectorAll('.rv-q').forEach(function (x) { x.oninput = function () { F.lines[+x.getAttribute('data-i')].qty = x.value; calc(+x.getAttribute('data-i')); }; calc(+x.getAttribute('data-i')); });
@@ -236,14 +236,14 @@
     var m = $('main'), r;
     try { r = await get('/api/recv/' + id); } catch (e) { m.innerHTML = '<div class="msg e">' + esc(e.message) + '</div>'; return; }
     var h = '<h2>' + esc(r.number) + '</h2><div class="card"><div><b>' + esc(r.party) + '</b> ' + statusChip(r) + '</div><div class="muted">' + dmy(r.at) + ' &middot; ' + esc(r.by) +
-      (r.po ? ' &middot; ' + esc(r.po) : '') + (r.vehicle ? ' &middot; Gaari ' + esc(r.vehicle) : '') + (r.driver ? ' &middot; ' + esc(r.driver) : '') + (r.bilty ? ' &middot; Bilty ' + esc(r.bilty) : '') + '</div>' +
+      (r.po ? ' &middot; ' + esc(r.po) : '') + (r.vehicle ? ' &middot; Vehicle ' + esc(r.vehicle) : '') + (r.driver ? ' &middot; ' + esc(r.driver) : '') + (r.bilty ? ' &middot; Bilty ' + esc(r.bilty) : '') + '</div>' +
       (r.note ? '<div>Note: ' + esc(r.note) + '</div>' : '') + (r.cancel_note ? '<div class="msg e">Cancel: ' + esc(r.cancel_note) + '</div>' : '') +
-      '<table style="margin-top:8px"><tr><th>Item</th><th class="r">Utra</th><th class="r">Toota / kharab</th><th class="r">Theek</th></tr>' + r.lines.map(function (l) {
+      '<table style="margin-top:8px"><tr><th>Item</th><th class="r">Unloaded</th><th class="r">Broken / damaged</th><th class="r">Good</th></tr>' + r.lines.map(function (l) {
         return '<tr><td>' + esc(l.item) + ' <span class="muted">(' + esc(l.unit) + ')</span></td><td class="r">' + fq(l.qty) + '</td><td class="r">' + (l.damaged ? fq(l.damaged) : '') + '</td><td class="r"><b>' + fq(l.good) + '</b></td></tr>';
       }).join('') + '</table><div class="row" style="margin-top:8px"><a class="l" href="/print/recv/' + r.id + '" target="_blank">Print</a>' +
       (r.status === 'open' && can('purchase') ? '<button type="button" id="rvbill">Make purchase bill</button>' : '') +
       (r.status === 'open' && (r.by === (W.ME || {}).username || can('approve')) ? '<button type="button" class="sec2" id="rvcan">Cancel</button>' : '') +
-      '<button type="button" class="sec2" id="rvlist">Wapas</button></div><div id="rvm"></div></div>';
+      '<button type="button" class="sec2" id="rvlist">Back</button></div><div id="rvm"></div></div>';
     m.innerHTML = h;
     $('rvlist').onclick = function () { W.go('receive', ''); };
     if ($('rvbill')) $('rvbill').onclick = function () { W.SCREENS.recvbill(r.id); };

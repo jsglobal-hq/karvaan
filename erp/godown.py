@@ -255,7 +255,7 @@ def print_slip(db, sid, auto=False):
     if rated and tot:
         b += "<tr><td colspan='5' class='r'><b>Total</b></td><td class='r'><b>%s</b></td></tr>" % P.fm(round(tot, 2))
     b += "</table>"
-    who = "Received by (party)" if d["kind"] == "sale" else "Maal dene wala (party)"
+    who = "Received by (party)" if d["kind"] == "sale" else "Goods from (party)"
     b += "<div class='sig'><div>Godown incharge</div><div>Driver</div><div>%s</div></div>" % who
     b += "<p style='font-size:12px;color:#555'>Driver: take this slip with the goods and bring it back with the party's sign / stamp.</p>"
     return P.page(b, auto)
