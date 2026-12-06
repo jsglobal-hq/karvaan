@@ -97,18 +97,18 @@
   // ---------------------------------------------------------------- the screen
   var ME2 = null;
   W.SCREENS.abot = async function () {
-    $('main').innerHTML = '<div class="ab"><h2>Bot / notifications</h2><p class="muted">Load ho raha hai...</p></div>';
+    $('main').innerHTML = '<div class="ab"><h2>Bot / notifications</h2><p class="muted">Loading...</p></div>';
     ME2 = await api('GET', '/api/abot/me');
     var s = await mySub(), mine = s && ME2.subs.some(function (x) { return x.endpoint === s.endpoint; });
     var h = '<div class="ab"><h2>Bot / notifications</h2>';
     h += '<div class="card"><h3>Is phone / computer pe notifications</h3><p>' + (mine ? '<span class="ok">ON hain.</span> Aap ka kaam aur zaroori baatein yahan aayengi.' :
-      '<span class="bad">OFF hain.</span> ON karein taake kaam ki khabar foran mile.') + '</p><div class="row">' +
-      (mine ? '<button type="button" class="sec2" id="ab-off">Is phone pe band karein</button>' : '<button type="button" id="ab-on">Notifications ON karein</button>') +
+      '<span class="bad">are OFF.</span> Turn them on to hear about work at once.') + '</p><div class="row">' +
+      (mine ? '<button type="button" class="sec2" id="ab-off">Turn off on this phone</button>' : '<button type="button" id="ab-on">Turn on notifications</button>') +
       '<button type="button" class="sec2" id="ab-test">Test bhejein</button></div><div id="ab-pm" class="muted" style="margin-top:6px"></div>';
     if (ME2.subs.length) h += '<p class="muted" style="margin-top:8px">Aap ke devices: ' + ME2.subs.map(function (x) {
       return esc(x.device || 'device') + ' (' + esc(x.made_at) + ')' + (s && x.endpoint === s.endpoint ? ' - ye wala' : '');
     }).join(', ') + '</p>';
-    if (isIOS() && !standalone()) h += '<p class="muted">iPhone: pehle Safari > Share > "Add to Home Screen", phir home screen wali app se ON karein.</p>';
+    if (isIOS() && !standalone()) h += '<p class="muted">iPhone: first Safari > Share > "Add to Home Screen", then turn it on from the app on the home screen.</p>';
     h += '</div>';
     if (ME2.tg_on || ME2.tg.length) {
       h += '<div class="card"><h3>Telegram</h3>' + (ME2.tg.length ? '<p><span class="ok">Juda hua</span>: ' + ME2.tg.map(function (x) { return esc(x.name || x.chat); }).join(', ') +
@@ -126,8 +126,8 @@
     h += '<div class="card"><h3>Bot se poochein</h3><div class="row">' + ME2.quick.map(function (q) { return '<button type="button" class="qb" data-q="' + esc(q) + '">' + esc(q) + '</button>'; }).join('') +
       '</div><div class="row" style="margin-top:8px"><input id="ab-q" placeholder="jaise: naeem ka ledger, dalda kitna hai, store ne aaj kya kiya, kaun si slips pending hain" style="flex:1;min-width:200px"><button type="button" id="ab-ask">Poochein</button></div>' +
       '<div id="ab-ans"></div><details style="margin-top:6px"><summary class="muted">Kya kya pooch sakte hain</summary><pre class="muted" style="white-space:pre-wrap">' + esc(ME2.help) + '</pre></details></div>';
-    h += '<div class="card"><h3>Bot ke messages</h3><div id="ab-in" class="msgs"><p class="muted">Load ho raha hai...</p></div></div>';
-    if (ME2.admin) h += '<div class="card" id="ab-adm"><h3>Bot settings (admin)</h3><p class="muted">Load ho raha hai...</p></div>';
+    h += '<div class="card"><h3>Bot ke messages</h3><div id="ab-in" class="msgs"><p class="muted">Loading...</p></div></div>';
+    if (ME2.admin) h += '<div class="card" id="ab-adm"><h3>Bot settings (admin)</h3><p class="muted">Loading...</p></div>';
     h += '</div>';
     $('main').innerHTML = h;
 
@@ -299,7 +299,7 @@
       var me = await api('GET', '/api/abot/me'); if (!me.vapid) return;
       if (s && me.subs.some(function (x) { return x.endpoint === s.endpoint; })) return;
       var b = D.createElement('div'); b.id = 'abot-nb';
-      b.innerHTML = '<span style="flex:1;min-width:180px">&#128276; Apne kaam ki notifications is phone pe paayein</span><button class="y">ON karein</button><button class="n">Baad mein</button>';
+      b.innerHTML = '<span style="flex:1;min-width:180px">&#128276; Get notifications about your work on this phone</span><button class="y">Turn on</button><button class="n">Later</button>';
       D.body.appendChild(b);
       b.querySelector('.n').onclick = function () { try { localStorage.setItem('abot_nb', Date.now()); } catch (e) {} b.remove(); };
       b.querySelector('.y').onclick = async function () {

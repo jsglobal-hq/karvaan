@@ -49,7 +49,7 @@
   /* ---------- menu ---------- */
   if (Array.isArray(W.MENU)) {
     var stk = W.MENU.filter(function (g) { return g.k === 'stk'; })[0];
-    if (stk && !stk.items.some(function (x) { return x[1] === 'receive'; })) stk.items.unshift(['sec', 'Maal aana'], ['Maal receive karein (gaari se utra)', 'receive', '', 'grn']);
+    if (stk && !stk.items.some(function (x) { return x[1] === 'receive'; })) stk.items.unshift(['sec', 'Goods arriving'], ['Receive goods (unloaded from the vehicle)', 'receive', '', 'grn']);
     var pur = W.MENU.filter(function (g) { return g.k === 'pur'; })[0];
     if (pur && !pur.items.some(function (x) { return x[1] === 'receive'; })) {
       var at = pur.items.findIndex(function (x) { return x[1] === 'doc' && x[2] === 'PI'; });
@@ -70,12 +70,12 @@
 
   async function home() {
     var m = $('main');
-    m.innerHTML = '<h2>Maal receive karein</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Receive goods</h2><div class="card"><p class="muted">Please wait...</p></div>';
     var pos = [], rs = [];
     try { pos = (await get('/api/po')).filter(function (p) { return p.status === 'Pending' || p.status === 'Partially Received'; }); } catch (e) {}
-    try { rs = await get('/api/recv?days=10'); } catch (e) { m.innerHTML = '<h2>Maal receive karein</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
+    try { rs = await get('/api/recv?days=10'); } catch (e) { m.innerHTML = '<h2>Receive goods</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     var mayRecv = can('grn'), mayBill = can('purchase');
-    var h = '<h2>Maal receive karein</h2>' + FLASH; FLASH = '';
+    var h = '<h2>Receive goods</h2>' + FLASH; FLASH = '';
     if (mayRecv) {
       h += '<div class="card"><p class="muted" style="margin-top:0">Gaari aaye to maal utarwayein, gin lein, phir yahan likhein kitna utra. Is se stock nahi badalta: purchase wala isi se bill banayega.</p>' +
         '<div class="row"><button type="button" id="rvnew">Bina P.O. maal aaya</button></div>' +

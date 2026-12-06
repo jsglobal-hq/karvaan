@@ -11,7 +11,7 @@ Monthly staff
 - Pay salary:         Dr employee, Cr cash / bank (payment voucher), never more than what we owe him.
 No attendance: the salary is fixed; a short month or a fine is typed as a deduction, overtime / Eid money as a bonus.
 
-Daily wages (mazdoori)
+Daily wages (labour)
 - Labourers are paid in cash the same day. One wage entry = one day's work of one or more labourers: day wage (dihari) or by the
   bag / carton (loading, unloading) at the rate of that work. Dr the work's expense account (Daily Wages 5350, Loading and
   Unloading 5600 ...), Cr cash / bank (expense voucher). Nothing stays to pay.
@@ -35,7 +35,7 @@ def _db():
 
 STAFF_GROUP = ("2160", "Staff Salary Accounts")
 SALARY_ACC = ("5300", "Salaries and Wages")
-WAGE_ACC = ("5350", "Daily Wages (Mazdoori)")
+WAGE_ACC = ("5350", "Daily Wages")
 LOADING_ACC = ("5600", "Loading and Unloading")
 WORK_DEFAULT = [("Day wage (dihari)", "day", 0, WAGE_ACC[0]), ("Bag loading / unloading", "bag", 0, LOADING_ACC[0]),
                 ("Carton loading / unloading", "carton", 0, LOADING_ACC[0])]
@@ -801,7 +801,7 @@ def install(g):
     route("POST", "/api/payroll/labourer", "master")(gd(api_labourer))
     route("POST", "/api/payroll/work", "master")(gd(api_work))
     route("GET", "/api/payroll/wages", "view")(api_wages)
-    route("POST", "/api/payroll/wages", "post", approve=True, label="Daily wages (mazdoori)")(gd(api_wages_save))
+    route("POST", "/api/payroll/wages", "post", approve=True, label="Daily wages (labour)")(gd(api_wages_save))
     route("POST", "/api/payroll/wages/(\\d+)/void", "void", approve=True, label="Delete daily wages entry")(gd(api_wages_void))
     route("GET", "/api/payroll/wage-report", "reports")(api_wage_report)
     route("GET", "/print/salary-slip/(\\d+)(?:/(\\d+))?", "reports")(print_slip_route)

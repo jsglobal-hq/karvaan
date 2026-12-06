@@ -370,7 +370,7 @@ def w_udhaar(db, u, P):
         rows = _cached(db, "udhaar", lambda: _udhaar(db))
     except Exception:
         return None
-    return _item("udhaar", "Counter", "Counter udhaar to collect (late)", "Collect the cash from these customers (POS: F3 Udhaar).", rows,
+    return _item("udhaar", "Counter", "Counter credit to collect (late)", "Collect the cash from these customers (POS: F3 Udhaar).", rows,
                  ["posudhaar", ""] if "reports" in P else ["pos", ""], amount=round(sum(x["amount"] for x in rows), 2))
 
 

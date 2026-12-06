@@ -1,6 +1,6 @@
 /* Karvaan v18j - dashboard: gross profit split by where it came from (mill direct trip, counter POS, sale bills).
    Manesh, 20-11-2026: "daily profit aur gross profit ... mill trip ka alg krke counter pos ka alg aur direct sale bill ka alg teeno ki detail".
-   Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). Copying or reuse of this software is not allowed. */
+   Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). */
 (function () {
   'use strict';
   var W = window, D = document;
@@ -20,7 +20,7 @@
     }).join('');
     var t = d.total || {};
     return '<div class="card" id="' + id + '" style="margin:6px 0 14px"><h3 style="margin-top:0">' + esc(title) + '</h3>' +
-      '<div style="overflow-x:auto"><table><tbody><tr><th>Kahan se</th><th class="r">Bills</th><th class="r">Sale</th><th class="r">Cost</th><th class="r">Gross profit</th><th class="r">Margin</th></tr>' +
+      '<div style="overflow-x:auto"><table><tbody><tr><th>Source</th><th class="r">Bills</th><th class="r">Sale</th><th class="r">Cost</th><th class="r">Gross profit</th><th class="r">Margin</th></tr>' +
       rows + '<tr style="font-weight:700;border-top:2px solid #cbd5e1"><td>Total</td><td class="r">' + fm(t.bills) + '</td><td class="r">' + fm(t.sale) + '</td><td class="r">' + fm(t.cost) +
       '</td><td class="r">' + fm(t.profit) + '</td><td class="r">' + pc(t.margin) + '</td></tr></tbody></table></div>' +
       '<div class="muted" style="font-size:11.5px;margin-top:6px">Mill direct trip = mill trip ke sale bills · Counter = POS bills aur counter returns · ' +
@@ -34,9 +34,9 @@
     ['dch-today', 'dch-month'].forEach(function (i) { var e = $(i); if (e) e.parentNode.removeChild(e); });
     var hs = box.querySelectorAll('h3'), month = null;
     for (var i = 0; i < hs.length; i++) if (/^\s*this month/i.test(hs[i].textContent)) { month = hs[i]; break; }
-    var today = table(d.today, 'Aaj ka gross profit: kahan se aaya', 'dch-today');
+    var today = table(d.today, 'Gross profit today: where it came from', 'dch-today');
     if (month) month.insertAdjacentHTML('beforebegin', today); else box.insertAdjacentHTML('beforeend', today);
-    box.insertAdjacentHTML('beforeend', table(d.month, 'Is mahine ka gross profit: kahan se aaya', 'dch-month'));
+    box.insertAdjacentHTML('beforeend', table(d.month, 'Gross profit this month: where it came from', 'dch-month'));
   }
   var f = W.SCREENS.dash;
   if (typeof f === 'function') {
@@ -69,8 +69,8 @@
       if (!MOB.d || Date.now() - MOB.at > 30000) { MOB.d = await W.api('GET', '/api/dashboard/channels'); MOB.at = Date.now(); }
       var box = $('mown'), fig = box && box.querySelector('.fig');
       if (!fig || $('dch-mob') || !MOB.d) return;
-      fig.insertAdjacentHTML('afterend', '<div id="dch-mob">' + mobRows(MOB.d.today, 'Aaj ka gross profit kahan se aaya') +
-        mobRows(MOB.d.month, 'Is mahine ka gross profit kahan se aaya') + '</div>');
+      fig.insertAdjacentHTML('afterend', '<div id="dch-mob">' + mobRows(MOB.d.today, 'Gross profit today: where it came from') +
+        mobRows(MOB.d.month, 'Gross profit this month: where it came from') + '</div>');
     } catch (e) {} finally { MOB.busy = false; }
   }
   function mobCheck() { var b = $('mown'); if (b && !$('dch-mob') && b.querySelector('.fig')) mobDraw(); }

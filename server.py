@@ -784,6 +784,13 @@ except Exception:
     import traceback as _tb62
     sys.stderr.write('v18b trip freight not loaded: ' + _tb62.format_exc())
 
+try:                                                     # languages: the screens in the user's language (English is the base)
+    from erp import i18n as _i18n
+    _i18n.install(globals())
+except Exception:
+    import traceback as _tb63
+    sys.stderr.write('i18n not loaded: ' + _tb63.format_exc())
+
 def _bad_input(e):
     """v12j: a clear message when the error only means a wrong value was typed or sent (not a fault in the program)."""
     import re as _re

@@ -190,12 +190,12 @@
       (ret ? 'SALE RETURN' : mill ? 'MILL PICKUP - ' + esc(P.info.name.toUpperCase()) : cu ? 'UDHAAR - ' + esc(cu.name) : esc(P.info.name.toUpperCase())) + '</span>' +
       '<span>' + esc(P.info.user) + ' &middot; ' + esc(dmy(P.info.date)) + '</span>' +
       (P.info.can_choose ? fk('F2', esc(P.info.counters[other])) : '') +
-      fk('F3', 'udhaar') + fk('F4', ret ? 'back to sale' : 'sale return') +
-      (ret ? '' : fk('F7', 'payment: cash / card / bank', true) + fk('Shift+F7', mill ? 'normal sale (dukaan se)' : 'mill pickup (maal mill se)', !!mill)) +
+      fk('F3', 'credit (udhaar)') + fk('F4', ret ? 'back to sale' : 'sale return') +
+      (ret ? '' : fk('F7', 'payment: cash / card / bank', true) + fk('Shift+F7', mill ? 'normal sale (from the shop)' : 'mill pickup (goods from the mill)', !!mill)) +
       (ret ? '' : fk('Shift+F2', 'hold bill')) + fk('F6', 'counter cash') + fk('F8', 'reprint') +
       '<span class="p2-hint" style="cursor:pointer" onclick="p2Bills()"><span class="p2-k">F10</span> my bills</span>' +
       fk('F9', 'printing ' + (printOn() ? 'ON' : 'OFF')) + '</div>' +
-      heldBar() + (ret ? '' : '<div class="p2-rule">Din mein seth / owner ko cash dena ho: F6 &gt; Cash taken out now (raqam + kis ne liya). Counter Close NAHI karna. Close sirf raat ko, din ke aakhir mein EK baar.</div>') +                 // v15p2: cash given in between is not a closing
+      heldBar() + (ret ? '' : '<div class="p2-rule">To give cash to the owner during the day: F6 &gt; Cash taken out now (amount + who took it). Do NOT close the counter. Close only once, at the end of the day.</div>') +                 // v15p2: cash given in between is not a closing
       (mill ? '<div class="p2-millbar">Customer pays here and lifts the goods at the mill:<select id="p2mill" onchange="p2SetMill(this.value)">' +
         (P.info.mills || []).map(function (m) { return '<option value="' + m.id + '"' + (String(m.id) === String(P.mill) ? ' selected' : '') + '>' + esc(m.name) + '</option>'; }).join('') +
         '</select><span style="font-weight:400">The shop stock is not touched. Two slips print: one for the customer, one for the mill.</span></div>' : '') +
@@ -897,7 +897,7 @@
       if (!b.acct) { if (m) m.innerHTML = '<div class="msg e">Paid to whom? Choose the expense, supplier or vehicle</div>'; if (sel) sel.focus(); return; }
     }
     if (kind === 'close') {
-      if (!W.confirm('Ye din ki AAKHRI closing hai?\n\nDin mein seth / owner ko cash dena ho to Close NAHI karein: "Cash taken out now" mein raqam aur naam likhein.\n\nOK = haan, din khatam, counter band karein.')) return;   // v15p2
+      if (!W.confirm('Is this the LAST closing of the day?\n\nTo give cash to the owner during the day, do NOT close: write the amount and name in "Cash taken out now".\n\nOK = yes, the day is over, close the counter.')) return;   // v15p2
       var tt = $('p2tot'), typed = tt && tt.value.trim() !== '', cnt = 0;
       var exp = (P.info.cash && P.info.cash.expected) || 0;
       if (typed) {                                           // v13c: the total counted, typed straight in (no note count needed)
@@ -1031,7 +1031,7 @@
           '<td class="r">' + (r.owes ? '<b>Rs ' + fm(r.owes) + '</b>' : '<span class="muted">0</span>') + '</td><td class="r">' + (r.oldest ? esc(dmy(r.oldest)) + ' (' + r.days + ' days)' : '') + '</td></tr>';
       }).join('') +
       '<tr class="' + (U.ri === U.rows.length ? 'on' : '') + '" style="cursor:pointer" onclick="p2UdPick(' + U.rows.length + ')"><td colspan="4"><b>+ New customer</b>' + (U.q ? ' (' + esc(U.q) + ')' : '') + '</td></tr></table>' +
-      (U.q ? '' : '<p class="muted" style="margin:4px 0 0">Counter udhaar customers, the most owing first. Type a name or mobile to find any customer. &uarr; &darr; choose, Enter = open.</p>');
+      (U.q ? '' : '<p class="muted" style="margin:4px 0 0">Counter credit customers, the most owing first. Type a name or mobile to find any customer. &uarr; &darr; choose, Enter = open.</p>');
     var on = el.querySelector('tr.on'); if (on && on.scrollIntoView) on.scrollIntoView({block: 'nearest'});
   }
   function udPick(i) {
@@ -1390,8 +1390,8 @@
   W.SCREENS.posudhaar = async function (arg) {
     var all = arg === 'all';
     var d = await get('/api/pos2/udhaar' + (all ? '?all=1' : ''));
-    $('main').innerHTML = '<h2>Counter udhaar (who owes)</h2><div class="card"><div class="row noprint" style="align-items:center">' +
-      '<button type="button" class="' + (all ? 'sec2' : '') + '" onclick="go(\'posudhaar\',\'\')">Counter udhaar customers</button>' +
+    $('main').innerHTML = '<h2>Counter credit (who owes)</h2><div class="card"><div class="row noprint" style="align-items:center">' +
+      '<button type="button" class="' + (all ? 'sec2' : '') + '" onclick="go(\'posudhaar\',\'\')">Counter credit customers</button>' +
       '<button type="button" class="' + (all ? '' : 'sec2') + '" onclick="go(\'posudhaar\',\'all\')">All customers who owe</button>' +
       '<button type="button" class="sec2" onclick="window.print()">Print</button></div>' +
       '<p>' + d.count + ' customers owe <b>Rs ' + f2(d.total) + '</b>' + (all ? '' : ' (customers given udhaar at the counter or added there)') + '.</p>' +
@@ -1520,6 +1520,6 @@
   }
   if (pg && !pg.items.some(function (x) { return x[1] === 'posudhaar'; })) {
     var cr = pg.items.findIndex(function (x) { return x[1] === 'poscash'; });
-    pg.items.splice(cr < 0 ? pg.items.length : cr + 1, 0, ['Counter udhaar (who owes)', 'posudhaar', '', 'reports']);
+    pg.items.splice(cr < 0 ? pg.items.length : cr + 1, 0, ['Counter credit (who owes)', 'posudhaar', '', 'reports']);
   }
 })();

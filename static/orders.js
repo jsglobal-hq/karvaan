@@ -116,11 +116,11 @@
     var sal = W.MENU.filter(function (g) { return g.k === 'sal'; })[0];
     if (sal && !sal.items.some(function (x) { return x[1] === 'orders'; })) {
       var at = sal.items.findIndex(function (x) { return x[1] === 'chlist'; });
-      sal.items.splice(at < 0 ? sal.items.length : at + 1, 0, ['sec', 'Order aur loading'], ['Orders (order book)', 'orders', '', 'order'], ['Naya order', 'orders', 'new', 'order'],
-        ['Loading: chalan load karein', 'loading', '', 'load']);
+      sal.items.splice(at < 0 ? sal.items.length : at + 1, 0, ['sec', 'Orders and loading'], ['Orders (order book)', 'orders', '', 'order'], ['New order', 'orders', 'new', 'order'],
+        ['Loading: load a chalan', 'loading', '', 'load']);
     }
     var stk = W.MENU.filter(function (g) { return g.k === 'stk'; })[0];
-    if (stk && !stk.items.some(function (x) { return x[1] === 'loading'; })) stk.items.unshift(['Loading: chalan load karein', 'loading', '', 'load']);
+    if (stk && !stk.items.some(function (x) { return x[1] === 'loading'; })) stk.items.unshift(['Loading: load a chalan', 'loading', '', 'load']);
   }
 
   var FLASH = '', OPENCH = false;
@@ -138,12 +138,12 @@
   var LF = {status: 'active', q: '', mine: false};
   async function orderList() {
     var m = $('main');
-    m.innerHTML = '<h2>Orders</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Orders</h2><div class="card"><p class="muted">Please wait...</p></div>';
     var L;
     try { L = await get('/api/orders?status=' + LF.status + (LF.mine && W.ME ? '&by=' + encodeURIComponent(W.ME.username) : '') + '&q=' + encodeURIComponent(LF.q)); }
     catch (e) { if (!e.stale) m.innerHTML = '<h2>Orders</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     var h = '<h2>Orders</h2><div class="card"><div class="row noprint" style="align-items:flex-end">' +
-      (can('order') ? '<button type="button" id="olnew">Naya order</button>' : '') +
+      (can('order') ? '<button type="button" id="olnew">New order</button>' : '') +
       '<label>Dikhayein<select id="olst"><option value="active">Khule (maal baqi)</option><option value="done">Mukammal (sab load)</option><option value="closed">Band</option>' +
       '<option value="cancelled">Cancel</option><option value="all">Sab</option></select></label>' +
       '<label style="flex:1;min-width:180px">Dhoondein<input id="olq" type="search" placeholder="Customer ya order number" value="' + esc(LF.q) + '"></label>' +
@@ -185,7 +185,7 @@
     }
     itemDL();
     var gs2 = godowns();
-    m.innerHTML = '<h2>' + (id ? 'Order badlein ' + esc(OF.number) : 'Naya order') + '</h2>' +
+    m.innerHTML = '<h2>' + (id ? 'Order badlein ' + esc(OF.number) : 'New order') + '</h2>' +
       '<div class="card"><div class="row" style="align-items:flex-start">' +
       '<label style="flex:2;min-width:240px">Customer<input id="ocq" type="search" class="or-q2" placeholder="Customer dhoondein (naam ya phone)" autocomplete="off"><select id="ocp"></select></label>' +
       '<label>Godown<select id="ogd">' + gs2.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label></div>' +
@@ -496,11 +496,11 @@
     css(); await masters();
     if (/^\d+$/.test(String(arg || ''))) return loadOne(+arg);
     var m = $('main');
-    m.innerHTML = '<h2>Loading: chalan load karein</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Loading: load a chalan</h2><div class="card"><p class="muted">Please wait...</p></div>';
     var d;
-    try { d = await get('/api/loading' + (LG ? '?godown_id=' + LG : '')); } catch (e) { if (!e.stale) m.innerHTML = '<h2>Loading: chalan load karein</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
+    try { d = await get('/api/loading' + (LG ? '?godown_id=' + LG : '')); } catch (e) { if (!e.stale) m.innerHTML = '<h2>Loading: load a chalan</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     var gs = godowns();
-    var h = '<h2>Loading: chalan load karein</h2><div class="card">' + (gs.length > 1 ? '<div class="row noprint" style="align-items:flex-end"><label>Godown<select id="lgg"><option value="">Sab godown</option>' +
+    var h = '<h2>Loading: load a chalan</h2><div class="card">' + (gs.length > 1 ? '<div class="row noprint" style="align-items:flex-end"><label>Godown<select id="lgg"><option value="">Sab godown</option>' +
       gs.map(function (g) { return '<option value="' + g.id + '">' + esc(g.name) + '</option>'; }).join('') + '</select></label></div>' : '') +
       (d.waiting.length ? '<p class="muted" style="margin:4px 0">Maal gaari pe load karein, phir chalan kholein, jitna load hua likhein aur "Load ho gaya" dabayein.</p>' : '<p><b>Abhi load karne ko kuch nahi.</b> Naye chalan My work mein aayenge.</p>');
     d.waiting.forEach(function (c) {

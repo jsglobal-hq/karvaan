@@ -136,7 +136,7 @@
       ok: function (a) { return a === 'new'; },
       get: function () { var o = W.ordDraftGet ? W.ordDraftGet() : null; return o ? {o: o} : null; },
       count: function (st) { return ((st.o || {}).lines || []).filter(function (l) { return l && l.item_id; }).length; },
-      label: function (a, st) { var n = AD.orders.count(st), p = pname((st.o || {}).party_id); return {label: 'Naya order' + (p ? ': ' + p : ''), sum: n + ' item'}; },
+      label: function (a, st) { var n = AD.orders.count(st), p = pname((st.o || {}).party_id); return {label: 'New order' + (p ? ': ' + p : ''), sum: n + ' item'}; },
       prep: function (a, st) { W.__orderDraft = st.o; },
       hold: 'osave', saved: /^\/api\/orders$/
     },
@@ -228,9 +228,9 @@
     if (CUR !== c || !sameScreen()) return;
     var old = main.querySelector('.dr-bar'); if (old) old.remove();
     var h = '<div class="card dr-bar" style="border-left:4px solid #f59e0b;padding:8px 12px">';
-    h += '<div class="row" style="align-items:center;gap:8px;margin:0"><b style="font-size:13px">' + (continued ? 'Draft se continue: pichli adhi entry wapas aa gayi.' : 'Draft (adhi entry)') + '</b>' +
-      '<span id="drstate" class="muted" style="font-size:12px">' + (continued ? 'Draft saved' : 'Likhte hi khud save hota hai') + '</span>' +
-      '<button type="button" class="sec2" id="drhold" style="margin-left:auto">Hold (baad mein poori karein)</button></div>';
+    h += '<div class="row" style="align-items:center;gap:8px;margin:0"><b style="font-size:13px">' + (continued ? 'Draft se continue: pichli adhi entry wapas aa gayi.' : 'Draft (unfinished entry)') + '</b>' +
+      '<span id="drstate" class="muted" style="font-size:12px">' + (continued ? 'Draft saved' : 'Saves by itself as you type') + '</span>' +
+      '<button type="button" class="sec2" id="drhold" style="margin-left:auto">Hold (finish later)</button></div>';
     if (list.length) {
       h += '<div style="margin-top:6px;font-size:13px">' + (list.length === 1 ? 'Ek adhi entry pari hai:' : list.length + ' adhi entries pari hain:') + '</div>' + list.slice(0, 8).map(function (d) {
         return '<div class="row" style="align-items:center;gap:8px;margin:4px 0;font-size:13px"><span><b>' + esc(d.label) + '</b> <span class="muted">' + esc(d.sum || '') + ' &middot; ' + when(d.t) +

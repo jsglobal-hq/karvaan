@@ -32,7 +32,7 @@
       ['sec', 'Purchase tools'], ['Purchase TP analysis', 'tpana', '', 'purchase'], ['Price and stock inquiry', 'inquiry', '', 'view']);
   }
   var trs = grp('trans');
-  if (trs && !has(trs, 'fares')) trs.items.splice(1, 0, ['Vehicle fares (fixed kiraya)', 'fares', '', 'view']);
+  if (trs && !has(trs, 'fares')) trs.items.splice(1, 0, ['Vehicle fares (fixed fare)', 'fares', '', 'view']);
   var stk = grp('stk');
   // v11f: everything is bought through the purchase invoice; the GRN screens are taken off the menu (two ways confused people)
   if (stk) stk.items = stk.items.filter(function (x) { return x[1] !== 'grn' && x[1] !== 'grnlist' && !(x[1] === 'polist' && x[2] === 'receive'); });
@@ -100,7 +100,7 @@
     var r = await _doc.apply(this, arguments);
     if (t === 'SI' && W.DT === 'SI' && $('dp') && !$('dveh')) {
       var row = $('dp').closest('.row');
-      if (row) row.insertAdjacentHTML('beforeend', '<label>Delivery vehicle<select id="dveh">' + vehOpts('', '-- Gaadi chunein (zaroori) --').replace('</option>', '</option><option value="own">Customer khud le gaya (apni gaadi)</option>') + '</select></label>' +
+      if (row) row.insertAdjacentHTML('beforeend', '<label>Delivery vehicle<select id="dveh">' + vehOpts('', '-- Choose vehicle (required) --').replace('</option>', '</option><option value="own">Customer took it (own vehicle)</option>') + '</select></label>' +
         '<label>Delivery fare paid by<select id="dfp"><option value="us">We pay (freight expense)</option><option value="customer">Customer pays</option></select></label>');
     }
     return r;
@@ -313,7 +313,7 @@
     function noFare(r) { return !(r.kg > 0) && ((r['in'] === '' && r.in_all === '') || (r.out === '' && r.out_all === '')); }
     var nKg = d.items.filter(function (r) { return r.kg > 0; }).length, nPc = d.items.length - nKg, nNf = d.items.filter(noFare).length;
     function autoKg(r, k) { var x = k === 'in' ? kin : kout; return r.kg > 0 && x !== '' && x != null ? 'auto ' + W.fm(Math.round(x * r.kg / 50 * 100) / 100) : ''; }
-    $('main').innerHTML = '<h2>Vehicle fares (fixed kiraya)</h2><div class="card"><div class="row">' +
+    $('main').innerHTML = '<h2>Vehicle fares (fixed fare)</h2><div class="card"><div class="row">' +
       '<label>Vehicle<select id="fav"><option value="0">All vehicles (default)</option>' + vehOpts(vid, '').replace(/^<option value="">[^<]*<\/option>/, '') + '</select></label>' +
       '<label>Mill trip freight (Rs per 50 kg)<input id="fat" type="number" min="0" step="any" style="width:130px" value="' + esc(d.trip_rate50) + '" placeholder="' + esc(all ? '' : (d.trip_rate50_all !== '' ? 'all: ' + d.trip_rate50_all : 'not set')) + '"' + (canSet ? '' : ' disabled') + '></label>' +
       '<label>Kg goods to shop (Rs per 50 kg)<input id="fkin" type="number" min="0" step="any" style="width:130px" value="' + esc(d.kg_in50) + '" placeholder="' + esc(all ? '' : (d.kg_in50_all !== '' ? 'all: ' + d.kg_in50_all : 'not set')) + '"' + (canSet ? '' : ' disabled') + '></label>' +

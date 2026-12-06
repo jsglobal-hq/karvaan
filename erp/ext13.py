@@ -145,7 +145,7 @@ def _logout_wrap(fn):
     return w
 
 
-WHERE = (("/api/pos2/mill", "Mill pickups"), ("/api/pos2/udhaar", "Counter udhaar"), ("/api/pos2/cash-report", "Counter cash report"),
+WHERE = (("/api/pos2/mill", "Mill pickups"), ("/api/pos2/udhaar", "Counter credit"), ("/api/pos2/cash-report", "Counter cash report"),
          ("/api/pos2", "Counter POS"), ("/api/counter", "Counter POS"), ("/api/pos", "Counter POS"), ("/print/pos2", "Counter POS (printing)"),
          ("/api/cfm/cashbook", "Cash book"), ("/api/cashbook", "Cash book"), ("/api/ledger", "Ledger / statement"),
          ("/api/cfm/head-statement", "Head statement"), ("/api/cfm/vouchers", "Vouchers"), ("/api/daybook", "Day book"),

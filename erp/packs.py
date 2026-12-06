@@ -508,6 +508,7 @@ def install(g):
         return
     try:                                                            # v17t: weight labels can never be an item's barcode
         guard_install()
+        ensure(g["DB"])                                             # a brand-new database has no item_pack table yet
         for line in clashes(g["DB"]):
             sys.stderr.write("v17t weight label clash: %s\n" % line)
     except Exception:

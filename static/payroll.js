@@ -47,7 +47,7 @@
     W.MENU.splice(at < 0 ? W.MENU.length : at, 0, {k: 'pay', t: 'Payroll', items: [
       ['sec', 'Monthly staff'], ['Staff (monthly salary)', 'staff', '', 'reports'], ['Salary sheet (month)', 'salsheet', '', 'reports'],
       ['Advance to staff', 'saladv', '', 'reports'], ['Staff statement', 'staffst', '', 'reports'],
-      ['sec', 'Daily wages'], ['Daily wages (mazdoori)', 'wages', '', 'post'], ['Labourers and work rates', 'wagesetup', '', 'view'], ['Labour report', 'wagerep', '', 'reports']]});
+      ['sec', 'Daily wages'], ['Daily wages (labour)', 'wages', '', 'post'], ['Labourers and work rates', 'wagesetup', '', 'view'], ['Labour report', 'wagerep', '', 'reports']]});
   }
 
   /* ================= Staff (monthly salary) ================= */
@@ -248,7 +248,7 @@
     $('stbody').innerHTML = t + '<tr class="tot"><td></td><td></td><td>Closing</td><td></td><td></td><td class="r">' + bt(s.closing) + '</td></tr></table></div>';
   };
 
-  /* ================= Daily wages (mazdoori) ================= */
+  /* ================= Daily wages (labour) ================= */
   var WG = {rows: [], from: '', to: ''};
   async function wconf() { CONF = await get('/api/payroll/wage-conf'); return CONF; }
   function workOf(id) { return (CONF ? CONF.work : []).filter(function (w) { return String(w.id) === String(id); })[0]; }
@@ -261,11 +261,11 @@
   }
   W.SCREENS.wages = async function () {
     css(); var m = $('main');
-    try { await wconf(); } catch (e) { m.innerHTML = '<h2>Daily wages (mazdoori)</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
+    try { await wconf(); } catch (e) { m.innerHTML = '<h2>Daily wages (labour)</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     if (!WG.rows.length) WG.rows = [newRow(), newRow(), newRow()];
     if (!WG.from) { WG.from = today(); WG.to = today(); }
     var works = CONF.work.filter(function (w) { return w.active; });
-    var h = '<h2>Daily wages (mazdoori)</h2><div class="card"><p class="muted" style="margin-top:0">Labourers paid in cash the same day: by the day (dihari) or by the bag / carton. ' +
+    var h = '<h2>Daily wages (labour)</h2><div class="card"><p class="muted" style="margin-top:0">Labourers paid in cash the same day: by the day (dihari) or by the bag / carton. ' +
       'Type the name (a new name is added to the list by itself), choose the work, type days or bags. The rate comes from <a class="l" onclick="go(\'wagesetup\')">Labourers and work rates</a> and can be changed here.</p>' +
       '<div class="row"><label>Date<input type="date" id="wgd" value="' + esc(WG.date || today()) + '"></label><label>Paid from<select id="wgf">' + opts(CONF.cash_accounts, WG.acc || '1100', 'code', 'name') + '</select></label>' +
       '<label style="flex:1;min-width:220px">Note (optional)<input id="wgn" value="' + esc(WG.note || '') + '" placeholder="e.g. unloading AFTAB TRADERS truck"></label></div>' +

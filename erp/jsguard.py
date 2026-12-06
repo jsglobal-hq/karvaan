@@ -15,8 +15,8 @@ from http.cookies import SimpleCookie
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))        # the erp folder (has static/)
 STATIC = os.path.join(HERE, "static")
-OPEN_UI = {"/ui/login.js"}                                                   # needed by the login page
-NOTICE = "/* Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). Copying or reuse of this software is not allowed. */\n"
+OPEN_UI = {"/ui/login.js", "/ui/i18n.js"}                                    # needed by the login page
+NOTICE = "/* Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). */\n"
 _G = {}
 _CACHE = {}
 
@@ -156,7 +156,7 @@ def page(headers):
 
 
 def ui_open(path, headers):
-    return path in OPEN_UI or bool(_user(headers))
+    return path in OPEN_UI or path.startswith("/ui/i18n/") or bool(_user(headers))
 
 
 def ui_body(path, body):

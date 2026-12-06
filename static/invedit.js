@@ -24,7 +24,7 @@
   (function () {
     if (!Array.isArray(W.MENU)) return;
     var g = W.MENU.filter(function (x) { return x.k === 'sal'; })[0];
-    if (g && g.items && !g.items.some(function (x) { return x[1] === 'invedit'; })) g.items.push(['Bill edit (number wahi rahega)', 'invedit', '', 'billedit']);
+    if (g && g.items && !g.items.some(function (x) { return x[1] === 'invedit'; })) g.items.push(['Bill edit (number stays the same)', 'invedit', '', 'billedit']);
     if (typeof W.can === 'function' && !W.can._v17pt) {           // v17pt: only the admin / owner sees it
       var cn = W.can;
       W.can = function (p) { return p === 'billedit' ? isAdm() : cn.apply(this, arguments); };
@@ -37,7 +37,7 @@
   W.SCREENS.invedit = async function (arg) {
     var m = $('main');
     if (!isAdm()) { m.innerHTML = '<h2>Bill edit</h2><div class="card"><div class="msg e">Bill edit sirf admin kar sakta hai.</div></div>'; return; }
-    m.innerHTML = '<h2>Bill edit (number wahi rahega)</h2><div class="card"><div class="row">' +
+    m.innerHTML = '<h2>Bill edit (number stays the same)</h2><div class="card"><div class="row">' +
       '<label>Sale bill number<input id="ien" placeholder="SI-S00729 ya SI-000179" style="width:200px" autocomplete="off"></label>' +
       '<button type="button" id="ieg">Bill kholein</button></div>' +
       '<p class="muted" style="margin:6px 0 0">Item, qty ya rate badlein, line add / delete karein, phir Save. Bill ka number, party, date, credit days aur due date wahi rahenge. ' +

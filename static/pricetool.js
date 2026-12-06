@@ -66,7 +66,7 @@
 
   W.SCREENS.pricetool = async function (arg) {
     var m = $('main');
-    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Please wait...</p></div>';
     try { if (typeof W.loadMasters === 'function' && !(W.PARTS && W.PARTS.length)) await W.loadMasters(); } catch (e) {}
     var bills = [];
     try {
@@ -98,7 +98,7 @@
       '<label>Round<br><select id="ptrd"><option value="0.01">paisa</option><option value="1">Rs 1</option><option value="5">Rs 5</option><option value="10">Rs 10</option></select></label>' +
       '<button type="button" class="sec2" id="ptset">Set (ticked rows)</button>' +
       '<label style="margin-left:10px">GP kis par<br><select id="ptbs"><option value="cost">Cost (purchase + transport)</option><option value="tp">TP</option><option value="last">Last purchase</option></select></label>' +
-      '<label>Dikhao<br><select id="ptf"><option value="">Sab rows</option><option value="rlo">Retail GP % kam</option><option value="rhi">Retail GP % zyada</option>' +
+      '<label>Show<br><select id="ptf"><option value="">Sab rows</option><option value="rlo">Retail GP % kam</option><option value="rhi">Retail GP % zyada</option>' +
       '<option value="wlo">Wholesale GP % kam</option><option value="whi">Wholesale GP % zyada</option><option value="below">Cost se kam price</option>' +
       '<option value="nor">Retail price nahi</option><option value="now">Wholesale price nahi</option><option value="chg">Sirf badli hui</option></select></label>' +
       '<label>GP %<br><input id="ptfv" class="w1" type="number" step="any" value="' + esc(lget('fv', '5')) + '"></label></div>' +

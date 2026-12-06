@@ -152,9 +152,9 @@
   /* ---------- menu ---------- */
   if (Array.isArray(W.MENU)) {
     var stk = W.MENU.filter(function (g) { return g.k === 'stk'; })[0];
-    if (stk && !stk.items.some(function (x) { return x[1] === 'godown'; })) stk.items.unshift(['Godown entry (maal gaya / aaya / wapas)', 'godown', '', 'grn']);
+    if (stk && !stk.items.some(function (x) { return x[1] === 'godown'; })) stk.items.unshift(['Godown entry (goods out / in / back)', 'godown', '', 'grn']);
     var sal = W.MENU.filter(function (g) { return g.k === 'sal'; })[0];
-    if (sal && !sal.items.some(function (x) { return x[1] === 'gslips'; })) sal.items.unshift(['Godown slips (bill banayein)', 'gslips', '', 'post']);
+    if (sal && !sal.items.some(function (x) { return x[1] === 'gslips'; })) sal.items.unshift(['Godown slips (make bill)', 'gslips', '', 'post']);
   }
 
   /* ---------- the phone app's home: the tiles (mobile.js draws the home; the tiles are added when it appears) ---------- */
@@ -244,7 +244,7 @@
 
   async function home() {
     var m = $('main');
-    m.innerHTML = '<h2>Godown entry</h2><p class="muted">Intezar karein...</p>';
+    m.innerHTML = '<h2>Godown entry</h2><p class="muted">Please wait...</p>';
     var rs = [], er = '';
     try { rs = await get('/api/gslip?days=3'); } catch (e) { er = netErr(e) ? 'Internet nahi hai. Slips net aane par dikhengi; nayi entry abhi bhi bharein, woh phone mein mehfooz rahegi.' : e.message; }
     var h = '<h2>Godown entry</h2>' + FLASH; FLASH = '';
@@ -518,7 +518,7 @@
   };
   async function list(k) {
     var m = $('main');
-    m.innerHTML = '<h2>Godown slips</h2><p class="muted">Intezar karein...</p>';
+    m.innerHTML = '<h2>Godown slips</h2><p class="muted">Please wait...</p>';
     var open = [], done = [];
     try { open = await get('/api/gslip?status=open'); done = await get('/api/gslip?days=3'); } catch (e) { m.innerHTML = '<h2>Godown slips</h2><div class="msg e">' + esc(e.message) + '</div>'; return; }
     done = done.filter(function (r) { return r.status !== 'open'; });

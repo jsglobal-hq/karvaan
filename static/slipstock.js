@@ -1,6 +1,6 @@
 /* Karvaan v18l - godown slips in the godown stock: a card on the Stock screen and on the stock count check.
    Manesh, 25-11-2026: "challan bnate stock plus minus ho taake stock ka balance mila sakein".
-   Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). Copying or reuse of this software is not allowed. */
+   Copyright (c) 2026 Manesh Kumar. Licensed under FSL-1.1-ALv2 (see LICENSE.md). */
 (function () {
   'use strict';
   var W = window, D = document;
@@ -24,7 +24,7 @@
       var it = (d && d.items) || [];
       var h = '<div class="card" id="ssk-st" style="border-left:4px solid #b45309">';
       if (!it.length) {
-        h += '<div class="muted">Koi godown slip bill ke intezar mein nahi: neeche ka stock hi godown ka stock hai.</div></div>';
+        h += '<div class="muted">No godown slip is waiting for a bill: the stock below is the stock in the godown.</div></div>';
       } else {
         h += '<h3 style="margin-top:0">Godown mein asal stock (khuli slips ke saath)</h3>' +
           '<p class="muted" style="margin:0 0 6px">' + d.open_slips + ' godown slip ka bill abhi nahi bana. Neeche ka "Total" sirf bill wala stock hai; ' +

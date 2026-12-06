@@ -196,7 +196,7 @@
       var b = D.createElement('button');
       b.type = 'button';
       b.className = 'cf-btn xs';
-      b.title = 'Bill edit: number wahi rahega';
+      b.title = 'Bill edit: the number stays the same';
       b.textContent = 'Edit';
       b.onclick = function (e) { e.preventDefault(); e.stopPropagation(); W.go('invedit', num); };
       var first = acts.querySelector('[data-act="print"]');

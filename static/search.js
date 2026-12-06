@@ -196,7 +196,7 @@
       function order() { W.__orderParty = p.id; W.go('orders', 'new'); }
       var alt = [];
       if (mayKhata) alt.push({label: 'Khata', run: khata});
-      if (mayOrder && p.kind === 'customer') alt.push({label: 'Naya order', run: order});
+      if (mayOrder && p.kind === 'customer') alt.push({label: 'New order', run: order});
       return {label: p.name, sub: kind + (p.city ? ' - ' + p.city : '') + (p.phone ? ' - ' + p.phone : '') + (mayKhata ? ' - Balance Rs ' + fm(p.balance) : ''),
         alt: alt, run: mayKhata ? khata : order};
     });

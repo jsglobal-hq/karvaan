@@ -44,10 +44,10 @@
 
   /* ---------- home ---------- */
   async function home() {
-    shell('<h2>Karvaan</h2><p class="muted">Load ho raha hai...</p>');
+    shell('<h2>Karvaan</h2><p class="muted">Loading...</p>');
     var H = M.home = await get('/api/mobile/home'), c = H.can, t = [];
     var h = '<h2>Salaam, ' + E(H.name) + '</h2>';
-    if (c.order) { t.push(tile('Naya order', 'Customer ka order likhein', "go('orders','new')")); t.push(tile('Mere orders', (H.open_orders || 0) + ' khule order', "go('orders')")); }
+    if (c.order) { t.push(tile('New order', 'Customer ka order likhein', "go('orders','new')")); t.push(tile('Mere orders', (H.open_orders || 0) + ' khule order', "go('orders')")); }
     if (c.recover) { t.push(tile('Recovery list', 'Kis se paise lene hain', "go('mobile','due')")); if (!H.office) t.push(tile('Mera cash', 'Rs ' + fm(H.my_cash) + ' mere paas', "go('mobile','cash')")); }
     if (c.load) t.push(tile('Chalan load karein', (H.to_load || 0) + ' chalan baqi', "go('loading')", H.to_load > 0));
     if (c.grn) t.push(tile('Maal receive (GRN)', 'Purchase ka maal utarna', "go('receive')"));
@@ -161,7 +161,7 @@
 
   /* ---------- v17px12d: one day's recovery list: who to contact, contacted or not ---------- */
   async function planScreen(which) {
-    shell(back('due', 'Recovery list') + '<p class="muted">Load ho raha hai...</p>');
+    shell(back('due', 'Recovery list') + '<p class="muted">Loading...</p>');
     var L = await get('/api/recovery/plan?date=' + (which === 'ra' ? 'aaj' : 'kal')), day = which === 'ra' ? 'Aaj' : 'Kal';
     M.plan = L.date;
     var cnt = { today: which === 'ra' ? L.count : null, tomorrow: which === 'rk' ? L.count : null };
@@ -245,7 +245,7 @@
 
   /* ---------- recovery: one party, money received ---------- */
   async function partyScreen(pid) {
-    shell(back('due', 'Recovery list') + '<p class="muted">Load ho raha hai...</p>');
+    shell(back('due', 'Recovery list') + '<p class="muted">Loading...</p>');
     var P = await get('/api/recovery/party/' + pid);
     if (!M.accs) { try { M.accs = (await get('/api/recovery/accounts')).accounts; } catch (e) { M.accs = [{ code: 'cash', name: 'Cash (mere paas)' }]; } }
     var ph = phone92(P.phone);
@@ -308,7 +308,7 @@
   /* ---------- v17px12c: the party's whole ledger (khata) ---------- */
   function drcr(v) { v = +v || 0; return fm(Math.abs(v)) + (v > 0.004 ? ' Dr' : v < -0.004 ? ' Cr' : ''); }
   async function ledgerScreen(pid) {
-    shell(back('p' + pid, 'Party') + '<p class="muted">Load ho raha hai...</p>');
+    shell(back('p' + pid, 'Party') + '<p class="muted">Loading...</p>');
     var F = M.lg && M.lg.pid === pid ? M.lg : (M.lg = { pid: pid, from: '', to: '' });
     var L = await get('/api/recovery/ledger/' + pid + '?from=' + encodeURIComponent(F.from) + '&to=' + encodeURIComponent(F.to));
     F.from = L.from; F.to = L.to;
@@ -338,7 +338,7 @@
 
   /* ---------- v17px12: one bill (or payment) in full ---------- */
   async function billScreen(jid) {
-    shell(back('due', 'Recovery list') + '<p class="muted">Load ho raha hai...</p>');
+    shell(back('due', 'Recovery list') + '<p class="muted">Loading...</p>');
     var B = await get('/api/recovery/bill/' + jid), bk = back('p' + B.party_id, B.party), ph = phone92(B.phone);
     var bill = B.kind === 'bill', row = function (a, b, c) { return '<tr' + (c ? ' class="' + c + '"' : '') + '><td>' + a + '</td><td class="r">' + b + '</td></tr>'; };
     var h = '<div class="noprint">' + bk + '</div><div id="mbill"><h2 style="margin-bottom:2px">' + E(B.title || 'Bill') + ' ' + E(B.number) + '</h2>' +
@@ -391,7 +391,7 @@
 
   /* ---------- recovery: my cash, hand in at the shop ---------- */
   async function cashScreen() {
-    shell(back() + '<p class="muted">Load ho raha hai...</p>');
+    shell(back() + '<p class="muted">Loading...</p>');
     var C = await get('/api/recovery/mine');
     var h = back() + '<h2>Mera recovery cash</h2><div class="fig"><div><span>Mere paas (approve hua)</span><b>Rs ' + fm(C.cash) + '</b></div><div><span>Approval mein</span><b>Rs ' + fm(C.pending_total) + '</b></div></div>' +
       '<div class="card" style="margin-top:10px"><h3 style="margin-top:0">Shop par jama karayein</h3><label>Raqam (Rs)<input id="mhamt" class="big" inputmode="decimal" value="' + (+C.cash > 0 ? C.cash : '') + '"></label>' +
@@ -412,7 +412,7 @@
 
   /* ---------- approvals on the phone ---------- */
   async function apprScreen() {
-    shell(back() + '<p class="muted">Load ho raha hai...</p>');
+    shell(back() + '<p class="muted">Loading...</p>');
     var L = await get('/api/approvals?status=pending');
     var h = back() + '<h2>Approvals (' + L.length + ')</h2>' + (L.map(function (r) {
       var st = r.stage === 'check' ? '<span class="badge o">Accountant ka check baqi</span>' : '<span class="badge" style="background:#dbeafe;color:#1e3a8a">Final approval</span>';
@@ -440,7 +440,7 @@
 
   /* ---------- owner: which salesman has which parties ---------- */
   async function repsScreen() {
-    shell(back() + '<p class="muted">Load ho raha hai...</p>');
+    shell(back() + '<p class="muted">Loading...</p>');
     var R = await get('/api/mobile/reps'), F = { q: '', only: false };
     var h = back() + '<h2>Salesman ki parties</h2><p class="muted" style="margin-top:0">Jis salesman ke naam parties hon, wo sirf apni parties ke order aur recovery dekhta hai. Jis ke naam koi party na ho wo sab dekhta hai.</p>' +
       '<div class="card"><div class="row1"><select id="mru" class="big" style="flex:1"><option value="">-- Salesman chunein --</option>' + R.users.map(function (u) { return '<option value="' + E(u.username) + '">' + E(u.name) + ' (' + u.parties + ' parties)</option>'; }).join('') + '<option value="-">(kisi ke naam nahi)</option></select></div>' +
@@ -559,6 +559,7 @@
   /* the menu line, the service worker, and the app opening on its own home screen */
   function menu() {
     if (!Array.isArray(W.MENU)) return false;
+    if (W.IC && !W.IC.mob) W.IC.mob = 'M7 2h10v20H7zM11 18h2';
     if (!W.MENU.some(function (g) { return g.k === 'mob'; })) W.MENU.splice(1, 0, { k: 'mob', t: 'Mobile app', go: ['mobile'], p: 'view' });
     return true;
   }

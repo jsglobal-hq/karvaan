@@ -97,7 +97,7 @@
       if (!b.taken_by) return bad('Kis ne liya? Naam likhein');
     }
     if (kind === 'close') {
-      if (!W.confirm('Ye din ki AAKHRI closing hai?\n\nDin mein seth / owner ko cash dena ho to Close NAHI karein: "Cash taken out now" mein likhein.\n\nOK = haan, counter band karein.')) return;
+      if (!W.confirm('Is this the LAST closing of the day?\n\nTo give cash to the owner during the day, do NOT close: write it in "Cash taken out now".\n\nOK = yes, close the counter.')) return;
       var typed = $('cltot').value.trim() !== '', cnt = 0;
       if (typed) { cnt = n0($('cltot').value); if (cnt < 0) return bad('Cash minus nahi ho sakta'); b.amount = cnt; }
       else {

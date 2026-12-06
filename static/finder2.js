@@ -113,7 +113,7 @@
     s._f2 = 1;
     var all = null, mine = false;
     function grab() { all = [].map.call(s.options, function (o) { return {v: o.value, t: o.text, g: o.parentNode && o.parentNode.tagName === 'OPTGROUP' ? o.parentNode.label : ''}; }); }
-    var q = D.createElement('input'); q.type = 'search'; q.className = 'f2-sq'; q.autocomplete = 'off'; q.placeholder = 'Search (dhoondein)...';
+    var q = D.createElement('input'); q.type = 'search'; q.className = 'f2-sq'; q.autocomplete = 'off'; q.placeholder = 'Search...';
     q.style.maxWidth = Math.max(140, s.offsetWidth || 0) + 'px';
     s.parentNode.insertBefore(q, s);
     try { new MutationObserver(function () { if (!mine && !q.value) all = null; }).observe(s, {childList: true, subtree: true}); } catch (e) {}
@@ -164,7 +164,7 @@
     var box = t.previousElementSibling;
     if (!box || !box.classList || !box.classList.contains('f2-tf')) {
       box = D.createElement('div'); box.className = 'f2-tf';
-      box.innerHTML = '<input type="search" autocomplete="off" placeholder="Is list mein dhoondein (search in this list)"><span></span>';
+      box.innerHTML = '<input type="search" autocomplete="off" placeholder="Search in this list"><span></span>';
       t.parentNode.insertBefore(box, t);
     }
     var inp = box.querySelector('input'), cnt = box.querySelector('span');

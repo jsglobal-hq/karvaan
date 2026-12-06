@@ -53,7 +53,7 @@
     var m = $('main'); arg = String(arg || '');
     var aft = AFTER; AFTER = null;
     if (!arg) return list();
-    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Please wait...</p></div>';
     var src, lines;
     try {
       if (/^\d+$/.test(arg)) {
@@ -182,7 +182,7 @@
   /* no bill chosen: the recent purchase bills */
   async function list() {
     var m = $('main');
-    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Intezar karein...</p></div>';
+    m.innerHTML = '<h2>Update Product Price</h2><div class="card"><p class="muted">Please wait...</p></div>';
     var d = new Date(); d.setDate(d.getDate() - 45);
     var L;
     try { L = await W.api('GET', '/api/invoices?type=PI&from=' + d.toISOString().slice(0, 10)); }
