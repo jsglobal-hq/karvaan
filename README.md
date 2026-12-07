@@ -12,7 +12,9 @@ Karvaan runs a real wholesale business and a flour mill every day. It is built f
 
 ## Try it in one minute
 
-Requires Python 3.10 or newer. Nothing to install.
+**Live demo: [karvaan.imatched.net](https://karvaan.imatched.net)**. Log in as **demo / demo1234** (filled in for you). Everyone shares the same sample shop and it resets every hour, so try anything: ring a sale at the register, receive stock, look at the reports.
+
+To run it on your own computer: Python 3.10 or newer, nothing to install.
 
 ```bash
 git clone https://github.com/jsglobal-hq/karvaan.git

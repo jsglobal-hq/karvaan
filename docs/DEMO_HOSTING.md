@@ -1,5 +1,7 @@
 # Hosting the public demo
 
+The public demo runs at https://karvaan.imatched.net with the Linux server setup below.
+
 The live demo is a normal Karvaan install that runs the sample shop from `tools/demo_data.py` with `KARVAAN_DEMO=1`.
 In demo mode the login page shows the demo username and password, and the writes that would lock other visitors out
 (passwords, users, the books lock date, sync and file imports) are turned off. Everything else works.
