@@ -8,7 +8,7 @@
 
 Karvaan runs a real wholesale business and a flour mill every day. It is built for the way small and medium businesses actually work: goods on credit, every bill with its own payment terms, cash registers, warehouses, trucks, fuel pumps and daily collections.
 
-![Karvaan dashboard](docs/screenshots/dashboard.png)
+![Karvaan in 18 seconds: scan items, a promotion and an ID check at the register, cash and change, then the dashboard](docs/screenshots/tour.gif)
 
 ## Try it in one minute
 
@@ -70,7 +70,7 @@ Every name and number in the screenshots is invented by `tools/demo_data.py`.
 
 ## Languages
 
-Every screen is written in English; `static/i18n.js` swaps the words for the user's language from `static/i18n/<code>.json` before the page is drawn. The menus, dashboard, sale invoice and POS counter are translated today; words not yet in a list stay in English. The translations are a first draft: native speakers, your corrections are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md#translations).
+Every screen is written in English; `static/i18n.js` swaps the words for the user's language from `static/i18n/<code>.json` before the page is drawn. Every screen and help text is translated, about 2,200 phrases per language; a word not yet in a list stays in English. The translations are a first draft: native speakers, your corrections are very welcome. See [CONTRIBUTING.md](CONTRIBUTING.md#translations).
 
 ## Status
 
