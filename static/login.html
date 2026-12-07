@@ -14,6 +14,20 @@ html,body{margin:0;min-height:100%;background:#f4f6fa;color:#1b2430;font-family:
 #login button{width:100%;margin-top:16px;padding:11px;border:0;border-radius:8px;background:#1f3a5f;color:#fff;font-size:15px;cursor:pointer}
 #lm{margin-top:10px;color:#9b2f2f;font-size:13px}
 #se-copy{position:fixed;right:14px;bottom:10px;z-index:9999;font-size:11px;color:#8a96a3}
+
+/* Depth (light 3D look) for the log-in page; the same look as inside. To take it away, delete this block. */
+html body #se-login .se-pane{background:#eaeef6 radial-gradient(900px 400px at 50% -140px,#fff 0,rgba(255,255,255,0) 70%) no-repeat}
+html body #se-login .se-form{max-width:440px;padding:30px 28px 26px;border:1px solid #d6deee;border-radius:16px;background:linear-gradient(180deg,#fff,#fbfcff);
+box-shadow:inset 0 1px 0 #fff,0 2px 0 #d4dcec,0 24px 36px -22px rgba(22,38,94,.35)}
+html body #se-login .se-in input{box-shadow:inset 0 1px 2px rgba(22,38,94,.10),0 1px 0 #fff}
+html body #se-login .se-in input:focus{box-shadow:inset 0 1px 2px rgba(22,38,94,.08),0 0 0 3px rgba(29,78,216,.18)}
+html body #se-login .se-btn{background:linear-gradient(180deg,#2b4cbf 0%,#1e3a8a 100%);
+box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 2px 0 #142a6b,0 10px 16px -10px rgba(22,38,94,.5);transition:transform .06s ease,box-shadow .06s ease}
+html body #se-login .se-btn:active{transform:translateY(2px);box-shadow:inset 0 1px 2px rgba(8,15,48,.25)}
+html body #se-login .se-btn:disabled{transform:none}
+html body #se-login .se-logo{box-shadow:inset 0 1px 0 #fff,0 2px 6px rgba(8,15,48,.3)}
+@media (max-width:860px){html body #se-login .se-form{padding:24px 18px 20px;margin-top:6px}}
+@media (prefers-reduced-motion:reduce){html body #se-login .se-btn{transition:none}}
 </style>
 <script src="/ui/i18n.js?v=2"></script>
 </head>
