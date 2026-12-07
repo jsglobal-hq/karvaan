@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "L'apparence des montants et des dates à l'écran et sur papier. Chaque utilisateur peut toujours choisir une langue dans la barre du haut.",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "Le nouveau fuseau horaire s'applique après redémarrage de l'ERP (Linux / Mac). Les anciennes saisies gardent leurs dates.",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "Le serveur du magasin et le site en ligne tiennent une seule comptabilité. Les saisies de l'un arrivent sur l'autre en une seconde. Sans internet, les deux continuent ; les saisies passent ensuite d'elles-mêmes. Les factures du serveur sont numérotées SI-S{0} JV-S{1} ...",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Rien à vérifier. Les lignes modifiées sur les deux ordinateurs, ou créées deux fois sous le même nom, apparaîtraient ici."
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Rien à vérifier. Les lignes modifiées sur les deux ordinateurs, ou créées deux fois sous le même nom, apparaîtraient ici.",
+ "Log in to Karvaan.": "Connectez-vous à Karvaan.",
+ "Stores, gas stations, distribution and wholesale": "Magasins, stations-service, distribution et vente en gros",
+ "Enter your username.": "Saisissez votre nom d'utilisateur.",
+ "Enter your password.": "Saisissez votre mot de passe.",
+ "Public demo": "Démo publique",
+ "The username and password are filled in. Just press Log in.": "Le nom d'utilisateur et le mot de passe sont déjà remplis. Appuyez simplement sur Se connecter.",
+ "Everyone shares this sample shop. It resets every hour.": "Tout le monde partage cette boutique d'exemple. Elle est réinitialisée toutes les heures.",
+ "Demo shop, resets every hour.": "Boutique de démo, réinitialisée toutes les heures.",
+ "Get Karvaan": "Obtenir Karvaan",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "Cette fonction est désactivée dans la démo publique pour que chaque visiteur puisse continuer à l'utiliser. Installez Karvaan pour l'essayer."
 }

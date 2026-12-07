@@ -1,0 +1,32 @@
+# Karvaan public demo on a Linux server (systemd). See docs/DEMO_HOSTING.md.
+# The code lives in /opt/karvaan/app (owned by the user "karvaan"); the sample shop is rebuilt at every start.
+[Unit]
+Description=Karvaan public demo
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=karvaan
+Group=karvaan
+WorkingDirectory=/opt/karvaan/app
+Environment=KARVAAN_DEMO=1 HOST=127.0.0.1 PORT=8711
+Environment=ERP_DB=/var/lib/karvaan-demo/demo.db ERP_SECURE_COOKIE=1 PYTHONDONTWRITEBYTECODE=1
+StateDirectory=karvaan-demo
+ExecStartPre=/bin/rm -rf /opt/karvaan/app/data/mywork_keep
+ExecStartPre=/usr/bin/python3 tools/demo_data.py --force /var/lib/karvaan-demo/demo.db
+ExecStart=/usr/bin/python3 server.py
+Restart=always
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=full
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+MemoryMax=400M
+CPUQuota=60%
+
+[Install]
+WantedBy=multi-user.target

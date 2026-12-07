@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "ہر اسکرین اور چھپے کاغذ پر رقم اور تاریخیں کیسی دکھیں۔ ہر صارف اوپر کی پٹی میں اب بھی زبان چن سکتا ہے۔",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "نیا ٹائم زون ERP دوبارہ شروع ہونے کے بعد استعمال ہوتا ہے (Linux / Mac)۔ پرانے اندراجات اپنی تاریخیں رکھتے ہیں۔",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "شاپ سرور اور آن لائن سائٹ ایک ہی کھاتے رکھتے ہیں۔ کسی ایک پر کیے اندراجات ایک سیکنڈ میں دوسرے پر پہنچتے ہیں۔ انٹرنیٹ کے بغیر دونوں کام کرتے رہتے ہیں؛ اندراجات بعد میں خود منتقل ہو جاتے ہیں۔ شاپ سرور پر بنے بلوں کے نمبر SI-S{0} JV-S{1} ... ہوتے ہیں۔",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "چیک کرنے کو کچھ نہیں۔ دونوں کمپیوٹروں پر بدلی گئی یا ایک ہی نام سے دو بار بنی سطریں یہاں دکھتیں۔"
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "چیک کرنے کو کچھ نہیں۔ دونوں کمپیوٹروں پر بدلی گئی یا ایک ہی نام سے دو بار بنی سطریں یہاں دکھتیں۔",
+ "Log in to Karvaan.": "Karvaan میں لاگ اِن کریں۔",
+ "Stores, gas stations, distribution and wholesale": "دکانیں، پیٹرول پمپ، ڈسٹری بیوشن اور ہول سیل",
+ "Enter your username.": "اپنا یوزر نیم لکھیں۔",
+ "Enter your password.": "اپنا پاس ورڈ لکھیں۔",
+ "Public demo": "پبلک ڈیمو",
+ "The username and password are filled in. Just press Log in.": "یوزر نیم اور پاس ورڈ پہلے سے لکھے ہیں۔ بس لاگ ان دبائیں۔",
+ "Everyone shares this sample shop. It resets every hour.": "یہ نمونے کی دکان سب مل کر استعمال کرتے ہیں۔ یہ ہر گھنٹے نئے سرے سے بنتی ہے۔",
+ "Demo shop, resets every hour.": "ڈیمو دکان، ہر گھنٹے نئے سرے سے بنتی ہے۔",
+ "Get Karvaan": "Karvaan حاصل کریں",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "یہ پبلک ڈیمو میں بند ہے تاکہ ہر آنے والا اسے استعمال کر سکے۔ آزمانے کے لیے Karvaan انسٹال کریں۔"
 }

@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "كيف تظهر المبالغ والتواريخ في كل شاشة وورقة مطبوعة. لا يزال بإمكان كل مستخدم اختيار اللغة من الشريط العلوي.",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "تُستخدم المنطقة الزمنية الجديدة بعد إعادة تشغيل ERP (Linux / Mac). تحتفظ القيود القديمة بتواريخها.",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "يحتفظ خادم المتجر والموقع على الإنترنت بمجموعة دفاتر واحدة. تصل القيود من أحدهما إلى الآخر خلال ثانية. بلا إنترنت يستمر الاثنان بالعمل؛ وتنتقل القيود لاحقًا تلقائيًا. فواتير خادم المتجر مرقّمة SI-S{0} JV-S{1} ...",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "لا شيء للتحقق. الصفوف المعدّلة على الحاسوبين، أو المُنشأة مرتين بالاسم نفسه، ستظهر هنا."
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "لا شيء للتحقق. الصفوف المعدّلة على الحاسوبين، أو المُنشأة مرتين بالاسم نفسه، ستظهر هنا.",
+ "Log in to Karvaan.": "سجّل الدخول إلى Karvaan.",
+ "Stores, gas stations, distribution and wholesale": "المتاجر ومحطات الوقود والتوزيع وتجارة الجملة",
+ "Enter your username.": "أدخل اسم المستخدم.",
+ "Enter your password.": "أدخل كلمة المرور.",
+ "Public demo": "عرض تجريبي عام",
+ "The username and password are filled in. Just press Log in.": "اسم المستخدم وكلمة المرور مكتوبان مسبقًا. فقط اضغط تسجيل الدخول.",
+ "Everyone shares this sample shop. It resets every hour.": "يتشارك الجميع هذا المتجر التجريبي. تُعاد تهيئته كل ساعة.",
+ "Demo shop, resets every hour.": "متجر تجريبي، تُعاد تهيئته كل ساعة.",
+ "Get Karvaan": "احصل على Karvaan",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "هذه الميزة متوقفة في العرض التجريبي العام حتى يتمكن كل زائر من استخدامه. ثبّت Karvaan لتجربتها."
 }

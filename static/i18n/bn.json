@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "প্রতিটি স্ক্রিন ও ছাপা কাগজে টাকা ও তারিখ কেমন দেখাবে। প্রতিটি ব্যবহারকারী ওপরের বারে এখনও ভাষা বাছতে পারেন।",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "নতুন টাইম জোন ERP আবার চালু হওয়ার পরে ব্যবহার হয় (Linux / Mac)। পুরোনো এন্ট্রি তাদের তারিখ রাখে।",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "শপ সার্ভার ও অনলাইন সাইট একই খাতা রাখে। যেকোনো একটিতে করা এন্ট্রি এক সেকেন্ডে অন্যটিতে যায়। ইন্টারনেট ছাড়াও দুটোই চলে; এন্ট্রি পরে নিজে থেকে চলে যায়। শপ সার্ভারে করা বিলের নম্বর SI-S{0} JV-S{1} ...",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "যাচাইয়ের কিছু নেই। দুই কম্পিউটারে বদলানো বা একই নামে দুবার তৈরি সারি এখানে দেখাত।"
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "যাচাইয়ের কিছু নেই। দুই কম্পিউটারে বদলানো বা একই নামে দুবার তৈরি সারি এখানে দেখাত।",
+ "Log in to Karvaan.": "Karvaan-এ লগ ইন করুন।",
+ "Stores, gas stations, distribution and wholesale": "দোকান, পেট্রোল পাম্প, ডিস্ট্রিবিউশন ও পাইকারি",
+ "Enter your username.": "আপনার ইউজারনেম লিখুন।",
+ "Enter your password.": "আপনার পাসওয়ার্ড লিখুন।",
+ "Public demo": "পাবলিক ডেমো",
+ "The username and password are filled in. Just press Log in.": "ইউজারনেম ও পাসওয়ার্ড আগে থেকেই লেখা আছে। শুধু লগ ইন চাপুন।",
+ "Everyone shares this sample shop. It resets every hour.": "এই নমুনা দোকানটি সবাই মিলে ব্যবহার করে। প্রতি ঘণ্টায় এটি নতুন করে শুরু হয়।",
+ "Demo shop, resets every hour.": "ডেমো দোকান, প্রতি ঘণ্টায় নতুন করে শুরু হয়।",
+ "Get Karvaan": "Karvaan নিন",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "পাবলিক ডেমোতে এটি বন্ধ, যাতে প্রত্যেক দর্শনার্থী ব্যবহার করতে পারেন। চেষ্টা করতে Karvaan ইনস্টল করুন।"
 }

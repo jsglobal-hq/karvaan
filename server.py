@@ -820,6 +820,13 @@ except Exception:
     import traceback as _tb67
     sys.stderr.write('convenience store module not loaded: ' + _tb67.format_exc())
 
+try:                                                     # public demo (KARVAAN_DEMO=1): login hint, demo note, account and lock writes off. Keep it last.
+    from erp import demo as _demo
+    _demo.install(globals())
+except Exception:
+    import traceback as _tb68
+    sys.stderr.write('demo mode not loaded: ' + _tb68.format_exc())
+
 def _bad_input(e):
     """v12j: a clear message when the error only means a wrong value was typed or sent (not a fault in the program)."""
     import re as _re
@@ -908,7 +915,7 @@ if __name__ == "__main__":
     pw = auth.ensure_admin(DB)
     port = int(os.environ.get("PORT", "8000"))
     try:
-        srv = ThreadingHTTPServer(("0.0.0.0", port), H)
+        srv = ThreadingHTTPServer((os.environ.get("HOST", "0.0.0.0"), port), H)   # HOST=127.0.0.1: only this computer (behind a web server)
     except OSError:
         print(f"\nThe ERP is already running (port {port} is in use). Open http://localhost:{port} in the browser.")
         sys.exit(3)

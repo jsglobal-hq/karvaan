@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "Jinsi pesa na tarehe zinavyoonekana kwenye kila skrini na karatasi iliyochapishwa. Kila mtumiaji bado anaweza kuchagua lugha kwenye upau wa juu.",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "Saa za eneo mpya zinatumika baada ya ERP kuanzishwa upya (Linux / Mac). Maingizo ya zamani yanabaki na tarehe zao.",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "Seva ya duka na tovuti ya mtandaoni zinaweka vitabu vimoja. Maingizo kwenye kimoja yanafika kwa kingine ndani ya sekunde. Bila intaneti vyote vinaendelea kufanya kazi; maingizo yanavuka yenyewe baadaye. Ankara za seva ya duka zina nambari SI-S{0} JV-S{1} ...",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Hakuna cha kukagua. Safu zilizobadilishwa kwenye kompyuta zote mbili, au zilizotengenezwa mara mbili kwa jina moja, zingeonekana hapa."
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Hakuna cha kukagua. Safu zilizobadilishwa kwenye kompyuta zote mbili, au zilizotengenezwa mara mbili kwa jina moja, zingeonekana hapa.",
+ "Log in to Karvaan.": "Ingia kwenye Karvaan.",
+ "Stores, gas stations, distribution and wholesale": "Maduka, vituo vya mafuta, usambazaji na jumla",
+ "Enter your username.": "Andika jina lako la mtumiaji.",
+ "Enter your password.": "Andika nenosiri lako.",
+ "Public demo": "Onyesho la umma",
+ "The username and password are filled in. Just press Log in.": "Jina la mtumiaji na nenosiri vimeshajazwa. Bonyeza tu Ingia.",
+ "Everyone shares this sample shop. It resets every hour.": "Kila mtu anatumia duka hili la mfano. Linaanzishwa upya kila saa.",
+ "Demo shop, resets every hour.": "Duka la onyesho, linaanzishwa upya kila saa.",
+ "Get Karvaan": "Pata Karvaan",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "Hii imezimwa kwenye onyesho la umma ili kila mgeni aendelee kulitumia. Sakinisha Karvaan ili kuijaribu."
 }

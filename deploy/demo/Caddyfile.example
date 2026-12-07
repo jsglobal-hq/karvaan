@@ -1,0 +1,9 @@
+# Add this block to /etc/caddy/Caddyfile (put your own name), then: sudo systemctl reload caddy
+# Caddy gets the HTTPS certificate by itself once the name points at the server.
+demo.example.com {
+	encode gzip
+	request_body {
+		max_size 5MB
+	}
+	reverse_proxy 127.0.0.1:8711
+}

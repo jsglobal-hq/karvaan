@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "Para ve tarihlerin her ekranda ve basılı kâğıtta nasıl görüneceği. Her kullanıcı yine de üst çubuktan dil seçebilir.",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "Yeni saat dilimi ERP yeniden başlatılınca kullanılır (Linux / Mac). Eski kayıtlar tarihlerini korur.",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "Dükkan sunucusu ve çevrimiçi site tek bir defter tutar. Birinde yapılan kayıtlar bir saniyede diğerine geçer. İnternet olmadan ikisi de çalışır; kayıtlar sonra kendiliğinden aktarılır. Dükkan sunucusunda yapılan faturalar SI-S{0} JV-S{1} ... diye numaralanır.",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Kontrol edilecek bir şey yok. İki bilgisayarda değişen veya aynı adla iki kez oluşturulan satırlar burada listelenirdi."
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Kontrol edilecek bir şey yok. İki bilgisayarda değişen veya aynı adla iki kez oluşturulan satırlar burada listelenirdi.",
+ "Log in to Karvaan.": "Karvaan'a giriş yapın.",
+ "Stores, gas stations, distribution and wholesale": "Mağazalar, akaryakıt istasyonları, dağıtım ve toptan satış",
+ "Enter your username.": "Kullanıcı adınızı girin.",
+ "Enter your password.": "Şifrenizi girin.",
+ "Public demo": "Herkese açık demo",
+ "The username and password are filled in. Just press Log in.": "Kullanıcı adı ve şifre dolduruldu. Sadece Giriş yap düğmesine basın.",
+ "Everyone shares this sample shop. It resets every hour.": "Bu örnek dükkânı herkes ortak kullanır. Her saat sıfırlanır.",
+ "Demo shop, resets every hour.": "Demo dükkân, her saat sıfırlanır.",
+ "Get Karvaan": "Karvaan'ı edinin",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "Her ziyaretçi kullanmaya devam edebilsin diye bu özellik herkese açık demoda kapalı. Denemek için Karvaan'ı kurun."
 }

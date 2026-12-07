@@ -325,7 +325,7 @@
 
   V.login = {
     html: function (d) {
-      return '<h1 class="se-h">' + greet() + '</h1><p class="se-sub">Log in to the Karvaan.</p>' +
+      return '<h1 class="se-h">' + greet() + '</h1><p class="se-sub">Log in to Karvaan.</p>' +
         (d.flash ? '<div class="se-flash">' + '<div class="se-msg ok">' + ic('check') + '<span>' + esc(d.flash) + '</span></div></div>' : '') +
         '<form id="se-f" novalidate>' +
         field('Username', 'se-u', { ac: 'username', value: LAST.user, attrs: ' autocapitalize="none" spellcheck="false"' }) +

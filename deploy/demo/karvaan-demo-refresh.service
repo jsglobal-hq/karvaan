@@ -1,0 +1,8 @@
+# Every hour: take the newest code from GitHub, then restart the demo (which rebuilds the sample shop).
+[Unit]
+Description=Karvaan demo: newest code and fresh sample shop
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/sbin/runuser -u karvaan -- /usr/bin/git -C /opt/karvaan/app pull -q --ff-only
+ExecStart=/bin/systemctl restart karvaan-demo.service

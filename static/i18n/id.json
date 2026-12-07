@@ -2241,5 +2241,15 @@
  "How money and dates look on every screen and printed paper. Each user can still pick a language in the top bar.": "Cara uang dan tanggal tampil di setiap layar dan kertas cetak. Setiap pengguna tetap bisa memilih bahasa di bilah atas.",
  "A new time zone is used after the ERP is started again (Linux / Mac). Old entries keep their dates.": "Zona waktu baru dipakai setelah ERP dijalankan ulang (Linux / Mac). Entri lama tetap dengan tanggalnya.",
  "The shop server and the online site keep one set of books. Entries made on either go to the other within a second. Without internet both keep working; the entries go across by themselves later. Bills made on the shop server are numbered SI-S{0} JV-S{1} ...": "Server toko dan situs online memakai satu pembukuan. Entri di salah satu sampai ke yang lain dalam sedetik. Tanpa internet keduanya tetap jalan; entrinya menyeberang sendiri nanti. Nota di server toko bernomor SI-S{0} JV-S{1} ...",
- "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Tidak ada yang perlu dicek. Baris yang diubah di kedua komputer, atau dibuat dua kali dengan nama sama, akan tampil di sini."
+ "Nothing to check. Rows changed on both computers, or made twice with the same name, would be listed here.": "Tidak ada yang perlu dicek. Baris yang diubah di kedua komputer, atau dibuat dua kali dengan nama sama, akan tampil di sini.",
+ "Log in to Karvaan.": "Masuk ke Karvaan.",
+ "Stores, gas stations, distribution and wholesale": "Toko, SPBU, distribusi, dan grosir",
+ "Enter your username.": "Masukkan nama pengguna Anda.",
+ "Enter your password.": "Masukkan kata sandi Anda.",
+ "Public demo": "Demo publik",
+ "The username and password are filled in. Just press Log in.": "Nama pengguna dan kata sandi sudah terisi. Cukup tekan Masuk.",
+ "Everyone shares this sample shop. It resets every hour.": "Toko contoh ini dipakai bersama semua orang. Datanya diatur ulang setiap jam.",
+ "Demo shop, resets every hour.": "Toko demo, diatur ulang setiap jam.",
+ "Get Karvaan": "Dapatkan Karvaan",
+ "This is turned off in the public demo, so every visitor can keep using it. Install Karvaan to try it.": "Fitur ini dimatikan di demo publik agar setiap pengunjung tetap bisa memakainya. Pasang Karvaan untuk mencobanya."
 }
